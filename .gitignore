@@ -1,0 +1,14 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# Local plugin backup/cache
+addons/.godot_ai_update/
+
+# Exported builds & local signing keys
+build/
+*.apk
+*.aab
+*.keystore
+*.jks
+*.pck
