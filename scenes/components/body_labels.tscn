@@ -1,0 +1,31 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/body_labels.gd" id="1_labels"]
+
+[node name="BodyLabels" type="Node3D"]
+script = ExtResource("1_labels")
+
+[node name="Header" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.45, 0)
+
+[node name="TitleLabel" type="Label3D" parent="Header"]
+text = "TWACHA SHARIR"
+font_size = 56
+pixel_size = 0.0021
+outline_size = 3
+outline_modulate = Color(0.02, 0.08, 0.2, 0.9)
+modulate = Color(0.75, 0.93, 1, 1)
+
+[node name="SubtitleLabel" type="Label3D" parent="Header"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.145, 0)
+text = "Seven Layers of Skin"
+font_size = 28
+pixel_size = 0.0017
+outline_size = 2
+outline_modulate = Color(0.01, 0.05, 0.14, 0.85)
+modulate = Color(0.42, 0.78, 1, 0.92)
+
+[node name="Labels" type="Node3D" parent="."]
+
+[node name="Connectors" type="MeshInstance3D" parent="."]
+cast_shadow = 0

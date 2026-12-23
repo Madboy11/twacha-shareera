@@ -1,9 +1,10 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/main_scene.gd" id="1_main"]
 [ext_resource type="Shader" path="res://shaders/blue_mesh_floor.gdshader" id="2_floor_shader"]
 [ext_resource type="PackedScene" path="res://scenes/components/floating_body.tscn" id="3_body"]
 [ext_resource type="PackedScene" path="res://scenes/components/vr_rig.tscn" id="4_rig"]
+[ext_resource type="PackedScene" path="res://scenes/components/body_labels.tscn" id="5_labels"]
 
 [sub_resource type="Environment" id="Environment_dark"]
 background_mode = 1
@@ -19,6 +20,7 @@ glow_hdr_threshold = 1.05
 glow_blend_mode = 1
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_floor"]
+render_priority = -10
 shader = ExtResource("2_floor_shader")
 shader_parameter/zone_center = Vector2(0, 0)
 shader_parameter/visible_radius = 10.0
@@ -42,6 +44,18 @@ size = Vector2(24, 24)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
 size = Vector3(24, 0.2, 24)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_info"]
+bg_color = Color(0.015, 0.05, 0.12, 0.88)
+border_width_left = 1
+border_width_top = 2
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.28, 0.86, 1, 0.8)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_main")
@@ -89,6 +103,8 @@ shape = SubResource("BoxShape3D_floor")
 
 [node name="FloatingBody" parent="." instance=ExtResource("3_body")]
 
+[node name="BodyLabels" parent="." instance=ExtResource("5_labels")]
+
 [node name="VRRig" parent="." instance=ExtResource("4_rig")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2.65)
 
@@ -96,13 +112,71 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2.65)
 
 [node name="HintLabel" type="Label" parent="HUD"]
 anchors_preset = 2
+anchor_left = 0.0
 anchor_top = 1.0
+anchor_right = 0.0
 anchor_bottom = 1.0
-offset_left = 18.0
-offset_top = -36.0
-offset_right = 760.0
+offset_left = 22.0
+offset_top = -34.0
+offset_right = 680.0
 offset_bottom = -12.0
 grow_vertical = 0
-theme_override_colors/font_color = Color(0.65, 0.84, 1, 0.65)
+theme_override_colors/font_color = Color(0.65, 0.84, 1, 0.78)
 theme_override_font_sizes/font_size = 13
-text = "Desktop Fallback: WASD/Arrows Move | Click/RMB Look | Space Rotate | R Recenter | Esc Release"
+text = "WASD/Arrows: Move  |  Click Label / Look  |  Tab/I/M: Info  |  R: Recenter"
+
+[node name="InfoCard" type="PanelContainer" parent="HUD"]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -352.0
+offset_top = -176.0
+offset_right = -22.0
+offset_bottom = -22.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_info")
+
+[node name="Margin" type="MarginContainer" parent="HUD/InfoCard"]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 10
+
+[node name="VBox" type="VBoxContainer" parent="HUD/InfoCard/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="StatusLabel" type="Label" parent="HUD/InfoCard/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.32, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 11
+text = "ACTIVE SCENE"
+
+[node name="TitleLabel" type="Label" parent="HUD/InfoCard/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.98, 1, 1)
+theme_override_font_sizes/font_size = 17
+text = "01 · Welcome"
+
+[node name="SubtitleLabel" type="Label" parent="HUD/InfoCard/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.85, 1, 0.95)
+theme_override_font_sizes/font_size = 12
+text = "Twacha Sharir Hub"
+
+[node name="SummaryLabel" type="Label" parent="HUD/InfoCard/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.93, 1, 0.92)
+theme_override_font_sizes/font_size = 12
+text = "Overview of the floating human anatomy chamber."
+autowrap_mode = 3
+
+[node name="FooterLabel" type="Label" parent="HUD/InfoCard/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.5, 0.72, 0.92, 0.85)
+theme_override_font_sizes/font_size = 10
+text = "Tab / I / M: Toggle  •  VR: Left Menu Button"

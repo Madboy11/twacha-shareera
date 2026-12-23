@@ -1,0 +1,367 @@
+class_name BodyLabels
+extends Node3D
+
+signal chapter_hovered(index: int)
+signal chapter_selected(index: int)
+
+const UI_LAYER_BIT: int = 16 # Physics layer 5 ("ui")
+
+@export var column_offset_x: float = 1.28
+@export var row_top_y: float = 2.08
+@export var row_bottom_y: float = 0.78
+@export var arc_forward_z: float = 0.22
+@export var panel_size: Vector2 = Vector2(0.64, 0.175)
+@export var billboard_interval: float = 0.10
+
+@onready var header_root: Node3D = $Header
+@onready var header_title: Label3D = $Header/TitleLabel
+@onready var header_subtitle: Label3D = $Header/SubtitleLabel
+@onready var labels_root: Node3D = $Labels
+@onready var connectors_mesh: MeshInstance3D = $Connectors
+
+var _entries: Array[Dictionary] = []
+var _label_roots: Array[Node3D] = []
+var _label_bg_meshes: Array[MeshInstance3D] = []
+var _label_accents: Array[MeshInstance3D] = []
+var _label_dots: Array[MeshInstance3D] = []
+var _label_titles: Array[Label3D] = []
+var _label_numbers: Array[Label3D] = []
+var _label_tags: Array[Label3D] = []
+var _label_areas: Array[Area3D] = []
+var _label_base_positions: Array[Vector3] = []
+
+var _mat_normal: StandardMaterial3D = null
+var _mat_locked: StandardMaterial3D = null
+var _mat_hover: StandardMaterial3D = null
+var _mat_selected: StandardMaterial3D = null
+var _mat_accent_cyan: StandardMaterial3D = null
+var _mat_accent_gold: StandardMaterial3D = null
+var _mat_accent_dim: StandardMaterial3D = null
+var _mat_border_dim: StandardMaterial3D = null
+var _mat_connector: StandardMaterial3D = null
+var _panel_quad: QuadMesh = null
+var _accent_quad: QuadMesh = null
+var _edge_quad: QuadMesh = null
+var _dot_quad: QuadMesh = null
+var _box_shape: BoxShape3D = null
+var _line_mesh: ArrayMesh = null
+
+var _hovered_index: int = -1
+var _selected_index: int = 0
+var _billboard_timer: float = 0.0
+var _player_head_pos: Vector3 = Vector3(0.0, 1.65, 2.65)
+var _body_head_top_y: float = 2.15
+var _body_scale: float = 1.0
+
+
+func _ready() -> void:
+	_init_shared_resources()
+	_entries = SceneCatalog.SCENES.duplicate(true)
+	_build_labels()
+	_update_visual_states()
+	_update_billboards_and_connectors()
+
+
+func _init_shared_resources() -> void:
+	_panel_quad = QuadMesh.new()
+	_panel_quad.size = panel_size
+
+	_accent_quad = QuadMesh.new()
+	_accent_quad.size = Vector2(0.015, panel_size.y)
+
+	_edge_quad = QuadMesh.new()
+	_edge_quad.size = Vector2(panel_size.x, 0.005)
+
+	_dot_quad = QuadMesh.new()
+	_dot_quad.size = Vector2(0.022, 0.022)
+
+	_box_shape = BoxShape3D.new()
+	_box_shape.size = Vector3(panel_size.x, panel_size.y, 0.03)
+
+	_mat_normal = _make_panel_mat(Color(0.025, 0.095, 0.22, 0.94), 1)
+	_mat_locked = _make_panel_mat(Color(0.02, 0.06, 0.14, 0.90), 1)
+	_mat_hover = _make_panel_mat(Color(0.07, 0.24, 0.50, 0.97), 1)
+	_mat_selected = _make_panel_mat(Color(0.07, 0.20, 0.36, 0.97), 1)
+
+	_mat_accent_cyan = _make_unshaded_mat(Color(0.28, 0.88, 1.0, 1.0), 2)
+	_mat_accent_gold = _make_unshaded_mat(Color(1.0, 0.80, 0.30, 1.0), 2)
+	_mat_accent_dim = _make_unshaded_mat(Color(0.24, 0.56, 0.88, 0.85), 2)
+	_mat_border_dim = _make_unshaded_mat(Color(0.18, 0.44, 0.72, 0.65), 2)
+
+	_mat_connector = StandardMaterial3D.new()
+	_mat_connector.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_mat_connector.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_mat_connector.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_mat_connector.albedo_color = Color(0.22, 0.76, 1.0, 0.50)
+	_mat_connector.render_priority = 0
+
+	_line_mesh = ArrayMesh.new()
+	connectors_mesh.mesh = _line_mesh
+	connectors_mesh.material_override = _mat_connector
+
+
+func _make_panel_mat(color: Color, priority: int) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.albedo_color = color
+	mat.render_priority = priority
+	return mat
+
+
+func _make_unshaded_mat(color: Color, priority: int) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.albedo_color = color
+	mat.render_priority = priority
+	return mat
+
+
+func _build_labels() -> void:
+	var total: int = _entries.size()
+	var left_count: int = ceili(total / 2.0)
+	var right_count: int = total - left_count
+
+	for i in total:
+		var entry: Dictionary = _entries[i]
+		var is_left: bool = i < left_count
+		var col_idx: int = i if is_left else (i - left_count)
+		var col_count: int = left_count if is_left else right_count
+		var row_t: float = 0.0 if col_count <= 1 else float(col_idx) / float(col_count - 1)
+		var side: float = -1.0 if is_left else 1.0
+		var y: float = lerpf(row_top_y, row_bottom_y, row_t)
+		var curve: float = sin(row_t * PI)
+		var x: float = side * (column_offset_x + curve * 0.14)
+		var z: float = arc_forward_z * (0.45 + 0.55 * curve)
+		var base_pos := Vector3(x, y, z)
+		_label_base_positions.append(base_pos)
+
+		var root := Node3D.new()
+		root.name = "ChapterLabel_%02d" % (i + 1)
+		root.position = base_pos
+		labels_root.add_child(root)
+
+		var bg := MeshInstance3D.new()
+		bg.mesh = _panel_quad
+		bg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(bg)
+
+		var top_edge := MeshInstance3D.new()
+		top_edge.mesh = _edge_quad
+		top_edge.material_override = _mat_border_dim
+		top_edge.position = Vector3(0.0, panel_size.y * 0.5 - 0.0025, 0.002)
+		root.add_child(top_edge)
+
+		var bottom_edge := MeshInstance3D.new()
+		bottom_edge.mesh = _edge_quad
+		bottom_edge.material_override = _mat_border_dim
+		bottom_edge.position = Vector3(0.0, -panel_size.y * 0.5 + 0.0025, 0.002)
+		root.add_child(bottom_edge)
+
+		var accent := MeshInstance3D.new()
+		accent.mesh = _accent_quad
+		accent.position = Vector3(-side * (panel_size.x * 0.5 - 0.0075), 0.0, 0.003)
+		root.add_child(accent)
+
+		var dot := MeshInstance3D.new()
+		dot.mesh = _dot_quad
+		dot.material_override = _mat_accent_gold
+		dot.position = Vector3(panel_size.x * 0.5 - 0.028, 0.052, 0.005)
+		dot.visible = false
+		root.add_child(dot)
+
+		var num_label := Label3D.new()
+		var num_val: int = int(entry.get("number", i + 1))
+		num_label.text = "%02d" % num_val
+		num_label.font_size = 38
+		num_label.pixel_size = 0.00115
+		num_label.outline_size = 2
+		num_label.outline_modulate = Color(0.0, 0.04, 0.12, 0.90)
+		num_label.render_priority = 3
+		num_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		num_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		num_label.position = Vector3(-panel_size.x * 0.5 + 0.068, 0.0, 0.006)
+		root.add_child(num_label)
+
+		var title_label := Label3D.new()
+		title_label.text = str(entry.get("title", "Chapter %d" % (i + 1)))
+		title_label.font_size = 36
+		title_label.pixel_size = 0.00108
+		title_label.outline_size = 2
+		title_label.outline_modulate = Color(0.0, 0.04, 0.12, 0.90)
+		title_label.render_priority = 3
+		title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		title_label.position = Vector3(-panel_size.x * 0.5 + 0.118, 0.016, 0.006)
+		root.add_child(title_label)
+
+		var available: bool = SceneCatalog.is_available(entry)
+		var tag_label := Label3D.new()
+		tag_label.text = "Active Scene" if (i == _selected_index and available) else ("Open Scene" if available else "Coming soon")
+		tag_label.font_size = 22
+		tag_label.pixel_size = 0.00095
+		tag_label.outline_size = 1
+		tag_label.outline_modulate = Color(0.0, 0.03, 0.10, 0.85)
+		tag_label.render_priority = 3
+		tag_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		tag_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		tag_label.position = Vector3(-panel_size.x * 0.5 + 0.118, -0.040, 0.006)
+		root.add_child(tag_label)
+
+		var area := Area3D.new()
+		area.name = "HitArea"
+		area.collision_layer = UI_LAYER_BIT
+		area.collision_mask = 0
+		area.monitoring = false
+		area.monitorable = true
+		area.set_meta("chapter_index", i)
+		var col_shape := CollisionShape3D.new()
+		col_shape.shape = _box_shape
+		area.add_child(col_shape)
+		root.add_child(area)
+
+		_label_roots.append(root)
+		_label_bg_meshes.append(bg)
+		_label_accents.append(accent)
+		_label_dots.append(dot)
+		_label_numbers.append(num_label)
+		_label_titles.append(title_label)
+		_label_tags.append(tag_label)
+		_label_areas.append(area)
+
+
+func set_tracking_context(head_pos: Vector3, body_head_top_y: float, body_scale: float) -> void:
+	_player_head_pos = head_pos
+	_body_head_top_y = body_head_top_y
+	_body_scale = body_scale
+
+
+func set_hovered_index(index: int) -> void:
+	var clamped: int = index if (index >= 0 and index < _entries.size()) else -1
+	if clamped == _hovered_index:
+		return
+	_hovered_index = clamped
+	_update_visual_states()
+	if _hovered_index >= 0:
+		chapter_hovered.emit(_hovered_index)
+
+
+func get_hovered_index() -> int:
+	return _hovered_index
+
+
+func set_selected_index(index: int) -> void:
+	if index < 0 or index >= _entries.size():
+		return
+	_selected_index = index
+	_update_visual_states()
+
+
+func select_chapter(index: int) -> void:
+	if index < 0 or index >= _entries.size():
+		return
+	_selected_index = index
+	_update_visual_states()
+	chapter_selected.emit(index)
+
+
+func get_selected_index() -> int:
+	return _selected_index
+
+
+func _process(delta: float) -> void:
+	for i in _label_roots.size():
+		var target_scale: float = 1.07 if i == _hovered_index else (1.03 if i == _selected_index else 1.0)
+		var cur_s: float = _label_roots[i].scale.x
+		var next_s: float = lerpf(cur_s, target_scale, 1.0 - exp(-14.0 * delta))
+		_label_roots[i].scale = Vector3.ONE * next_s
+
+	_billboard_timer += delta
+	if _billboard_timer >= billboard_interval:
+		_billboard_timer = 0.0
+		_update_billboards_and_connectors()
+
+
+func _update_visual_states() -> void:
+	for i in _entries.size():
+		var entry: Dictionary = _entries[i]
+		var available: bool = SceneCatalog.is_available(entry)
+		var is_hovered: bool = (i == _hovered_index)
+		var is_selected: bool = (i == _selected_index)
+
+		if is_hovered:
+			_label_bg_meshes[i].material_override = _mat_hover
+		elif is_selected:
+			_label_bg_meshes[i].material_override = _mat_selected
+		elif available:
+			_label_bg_meshes[i].material_override = _mat_normal
+		else:
+			_label_bg_meshes[i].material_override = _mat_locked
+
+		if is_selected:
+			_label_accents[i].material_override = _mat_accent_gold
+			_label_numbers[i].modulate = Color(1.0, 0.85, 0.36, 1.0)
+			_label_titles[i].modulate = Color(1.0, 0.99, 0.94, 1.0)
+			_label_tags[i].text = "Active Scene" if available else "Selected • Coming soon"
+			_label_tags[i].modulate = Color(1.0, 0.82, 0.42, 1.0)
+		elif is_hovered:
+			_label_accents[i].material_override = _mat_accent_cyan
+			_label_numbers[i].modulate = Color(0.45, 0.94, 1.0, 1.0)
+			_label_titles[i].modulate = Color(1.0, 1.0, 1.0, 1.0)
+			_label_tags[i].text = "Click / Trigger to open" if available else "Click / Trigger to preview"
+			_label_tags[i].modulate = Color(0.55, 0.92, 1.0, 1.0)
+		elif available:
+			_label_accents[i].material_override = _mat_accent_cyan
+			_label_numbers[i].modulate = Color(0.32, 0.88, 1.0, 1.0)
+			_label_titles[i].modulate = Color(0.95, 0.98, 1.0, 1.0)
+			_label_tags[i].text = "Open Scene"
+			_label_tags[i].modulate = Color(0.50, 0.84, 1.0, 0.95)
+		else:
+			_label_accents[i].material_override = _mat_accent_dim
+			_label_numbers[i].modulate = Color(0.54, 0.76, 0.96, 0.92)
+			_label_titles[i].modulate = Color(0.86, 0.92, 0.98, 0.95)
+			_label_tags[i].text = "Coming soon"
+			_label_tags[i].modulate = Color(0.56, 0.74, 0.90, 0.86)
+
+		_label_dots[i].visible = is_selected
+
+
+func _update_billboards_and_connectors() -> void:
+	header_root.position = Vector3(0.0, _body_head_top_y + 0.30, 0.0)
+	var hdx: float = _player_head_pos.x - header_root.global_position.x
+	var hdz: float = _player_head_pos.z - header_root.global_position.z
+	if hdx * hdx + hdz * hdz > 0.0001:
+		header_root.rotation = Vector3(0.0, atan2(hdx, hdz), 0.0)
+
+	var left_count: int = ceili(_label_roots.size() / 2.0)
+	var vertices := PackedVector3Array()
+	vertices.resize(_label_roots.size() * 2)
+
+	var body_anchor_x: float = 0.42 * _body_scale
+
+	for i in _label_roots.size():
+		var root: Node3D = _label_roots[i]
+		root.position = _label_base_positions[i]
+		var dx: float = _player_head_pos.x - root.global_position.x
+		var dz: float = _player_head_pos.z - root.global_position.z
+		if dx * dx + dz * dz > 0.0001:
+			root.rotation = Vector3(0.0, atan2(dx, dz), 0.0)
+
+		var is_left: bool = i < left_count
+		var side: float = -1.0 if is_left else 1.0
+		var inner_local := Vector3(-side * (panel_size.x * 0.5), 0.0, 0.0)
+		var start_world: Vector3 = root.to_global(inner_local)
+		var start_local: Vector3 = connectors_mesh.to_local(start_world)
+		var end_local := Vector3(side * body_anchor_x, start_local.y, 0.0)
+		vertices[i * 2] = start_local
+		vertices[i * 2 + 1] = end_local
+
+	_line_mesh.clear_surfaces()
+	if not vertices.is_empty():
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = vertices
+		_line_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_LINES, arrays)

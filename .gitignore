@@ -2,8 +2,9 @@
 .godot/
 /android/
 
-# Local plugin backup/cache
+# Local plugin backup/cache & downloaded vendor binaries
 addons/.godot_ai_update/
+addons/godotopenxrvendors/
 
 # Exported builds & local signing keys
 build/

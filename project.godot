@@ -32,6 +32,10 @@ project/assembly_name="Twacha-Shareera"
 
 enabled=PackedStringArray("res://addons/godot_ai/plugin.cfg")
 
+[layer_names]
+
+3d_physics/layer_5="ui"
+
 [physics]
 
 3d/physics_engine="Jolt Physics"

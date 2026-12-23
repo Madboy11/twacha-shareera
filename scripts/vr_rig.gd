@@ -2,23 +2,24 @@ class_name VRRig
 extends XROrigin3D
 
 signal vr_mode_changed(is_active: bool)
-signal body_rotate_delta(radians: float)
-signal toggle_auto_rotate_requested()
-signal reset_body_requested()
-signal primary_trigger_pressed(hand: StringName, origin: Vector3, direction: Vector3)
+signal label_hover_changed(index: int)
+signal label_selected(index: int)
+signal info_panel_toggled(is_open: bool)
+
+const UI_LAYER_BIT: int = 16 # Physics layer 5 ("ui")
 
 @export var move_speed: float = 2.4
 @export var snap_turn_deg: float = 30.0
 @export_range(0.05, 0.5, 0.01) var stick_deadzone: float = 0.15
 @export_range(0.4, 0.95, 0.05) var snap_turn_threshold: float = 0.70
 @export_range(0.1, 0.6, 0.05) var snap_turn_reset: float = 0.35
-@export var grip_threshold: float = 0.55
-@export var grip_rotate_sensitivity: float = 3.2
 @export var show_aim_ray: bool = true
+@export var default_ray_length: float = 2.2
+@export var max_ray_length: float = 6.0
 
 @export_group("Desktop Fallback")
 @export var desktop_eye_height: float = 1.65
-@export var desktop_start_pitch_deg: float = -8.5
+@export var desktop_start_pitch_deg: float = -6.0
 @export var mouse_sensitivity: float = 0.0022
 @export var min_pitch_deg: float = -75.0
 @export var max_pitch_deg: float = 75.0
@@ -28,6 +29,9 @@ signal primary_trigger_pressed(hand: StringName, origin: Vector3, direction: Vec
 @onready var right_controller: XRController3D = $RightController
 @onready var left_aim_ray: MeshInstance3D = $LeftController/AimRay
 @onready var right_aim_ray: MeshInstance3D = $RightController/AimRay
+@onready var left_raycast: RayCast3D = $LeftController/AimRayCast
+@onready var right_raycast: RayCast3D = $RightController/AimRayCast
+@onready var info_panel: ControllerInfoPanel = $LeftController/InfoPanelMount/ControllerInfoPanel
 
 var zone_center: Vector2 = Vector2.ZERO
 var walk_radius: float = 7.0710678
@@ -38,11 +42,13 @@ var _xr_interface: OpenXRInterface = null
 var _spawn_origin_xz: Vector2 = Vector2(0.0, 2.65)
 var _snap_turn_armed: bool = true
 var _boundary_haptic_cooldown: float = 0.0
-var _grab_hand: XRController3D = null
-var _last_grab_pos: Vector3 = Vector3.ZERO
 var _rmb_looking: bool = false
 var _desktop_pitch_rad: float = 0.0
 var _desktop_yaw_rad: float = 0.0
+var _hovered_index: int = -1
+var _left_hovered: int = -1
+var _right_hovered: int = -1
+var _info_panel_open: bool = true
 
 
 func _ready() -> void:
@@ -54,6 +60,9 @@ func _ready() -> void:
 	left_controller.button_pressed.connect(_on_left_button_pressed)
 	right_controller.button_pressed.connect(_on_right_button_pressed)
 
+	if info_panel != null:
+		_info_panel_open = info_panel.open_by_default
+
 	_init_xr()
 	_enforce_head_bounds()
 
@@ -63,6 +72,24 @@ func configure_bounds(center: Vector2, max_walk_radius: float, body_keepout: flo
 	walk_radius = maxf(max_walk_radius, 0.1)
 	min_body_distance = clampf(body_keepout, 0.0, walk_radius * 0.9)
 	_enforce_head_bounds()
+
+
+func set_scene_info(entry: Dictionary, is_active_scene: bool) -> void:
+	if info_panel != null:
+		info_panel.set_scene_info(entry, is_active_scene)
+
+
+func toggle_info_panel() -> bool:
+	if info_panel != null:
+		_info_panel_open = info_panel.toggle_open()
+	else:
+		_info_panel_open = not _info_panel_open
+	info_panel_toggled.emit(_info_panel_open)
+	return _info_panel_open
+
+
+func is_info_panel_open() -> bool:
+	return _info_panel_open
 
 
 func get_head_position() -> Vector3:
@@ -129,6 +156,8 @@ func _activate_vr() -> void:
 	right_controller.show_when_tracked = true
 	left_aim_ray.visible = show_aim_ray
 	right_aim_ray.visible = show_aim_ray
+	left_raycast.enabled = true
+	right_raycast.enabled = true
 
 	vr_mode_changed.emit(true)
 
@@ -146,12 +175,14 @@ func _activate_desktop() -> void:
 	right_controller.show_when_tracked = false
 	left_aim_ray.visible = false
 	right_aim_ray.visible = false
+	left_raycast.enabled = false
+	right_raycast.enabled = false
 
 	vr_mode_changed.emit(false)
 
 
 func _on_xr_session_stopping() -> void:
-	_grab_hand = null
+	_set_hovered_index(-1, null)
 
 
 func _on_xr_pose_recentered() -> void:
@@ -171,17 +202,18 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_ESCAPE:
 				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 				_rmb_looking = false
-			KEY_SPACE:
-				toggle_auto_rotate_requested.emit()
 			KEY_R:
-				if key_event.shift_pressed:
-					reset_body_requested.emit()
-				else:
-					recenter_to_spawn()
+				recenter_to_spawn()
+			KEY_TAB, KEY_I, KEY_M:
+				toggle_info_panel()
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
-			if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and DisplayServer.get_name() != "headless":
+			var hit_idx: int = _raycast_desktop_label()
+			if hit_idx >= 0:
+				_set_hovered_index(hit_idx, null)
+				label_selected.emit(hit_idx)
+			elif Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and DisplayServer.get_name() != "headless":
 				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		elif mb.button_index == MOUSE_BUTTON_RIGHT:
 			_rmb_looking = mb.pressed
@@ -204,8 +236,10 @@ func _process(delta: float) -> void:
 
 	if is_vr_active:
 		_process_vr_input(delta)
+		_update_vr_label_rays()
 	else:
 		_process_desktop_move(delta)
+		_set_hovered_index(_raycast_desktop_label(), null)
 
 	_enforce_head_bounds()
 
@@ -214,7 +248,7 @@ func _process_vr_input(delta: float) -> void:
 	left_aim_ray.visible = show_aim_ray
 	right_aim_ray.visible = show_aim_ray
 
-	# 1. Left thumbstick: head-yaw-relative locomotion
+	# Left thumbstick: head-yaw-relative locomotion
 	var move_stick: Vector2 = left_controller.get_vector2("primary")
 	var move_mag: float = move_stick.length()
 	if move_mag > stick_deadzone:
@@ -232,7 +266,7 @@ func _process_vr_input(delta: float) -> void:
 			_pulse_haptic(left_controller, 0.25, 0.05)
 			_boundary_haptic_cooldown = 0.28
 
-	# 2. Right thumbstick X: comfort snap turn around the player's real head position
+	# Right thumbstick X: comfort snap turn around the player's real head position
 	var turn_x: float = right_controller.get_vector2("primary").x
 	if _snap_turn_armed:
 		if absf(turn_x) >= snap_turn_threshold:
@@ -243,38 +277,64 @@ func _process_vr_input(delta: float) -> void:
 	elif absf(turn_x) <= snap_turn_reset:
 		_snap_turn_armed = true
 
-	# 3. Either Grip: hold and sweep horizontally to rotate the floating body
-	_process_grip_rotate()
+
+func _update_vr_label_rays() -> void:
+	_right_hovered = _sample_controller_ray(right_raycast, right_aim_ray)
+	_left_hovered = _sample_controller_ray(left_raycast, left_aim_ray)
+	if _right_hovered >= 0:
+		_set_hovered_index(_right_hovered, right_controller)
+	elif _left_hovered >= 0:
+		_set_hovered_index(_left_hovered, left_controller)
+	else:
+		_set_hovered_index(-1, null)
 
 
-func _process_grip_rotate() -> void:
-	var right_gripped: bool = right_controller.get_float("grip") >= grip_threshold
-	var left_gripped: bool = left_controller.get_float("grip") >= grip_threshold
+func _sample_controller_ray(ray: RayCast3D, visual: MeshInstance3D) -> int:
+	ray.force_raycast_update()
+	var ray_len: float = default_ray_length
+	var hit_idx: int = -1
 
-	if _grab_hand != null:
-		var still_held: bool = (_grab_hand == right_controller and right_gripped) or (_grab_hand == left_controller and left_gripped)
-		if not still_held:
-			_grab_hand = null
-			return
-		var cur_pos: Vector3 = _grab_hand.global_position
-		var delta_pos: Vector3 = cur_pos - _last_grab_pos
-		_last_grab_pos = cur_pos
-		var cam_right := Vector3(xr_camera.global_transform.basis.x.x, 0.0, xr_camera.global_transform.basis.x.z)
-		if cam_right.length_squared() > 0.0001:
-			cam_right = cam_right.normalized()
-			var horiz_sweep: float = delta_pos.dot(cam_right)
-			if absf(horiz_sweep) > 0.0005:
-				body_rotate_delta.emit(horiz_sweep * grip_rotate_sensitivity)
+	if ray.is_colliding():
+		var col: Object = ray.get_collider()
+		if col is Area3D:
+			var area := col as Area3D
+			if area.has_meta("chapter_index"):
+				hit_idx = int(area.get_meta("chapter_index"))
+				var hit_pos: Vector3 = ray.get_collision_point()
+				ray_len = clampf(ray.global_position.distance_to(hit_pos), 0.12, max_ray_length)
+
+	visual.scale = Vector3(1.0, ray_len, 1.0)
+	visual.position.z = -ray_len * 0.5
+	return hit_idx
+
+
+func _raycast_desktop_label() -> int:
+	if xr_camera == null or get_world_3d() == null:
+		return -1
+	var vp: Viewport = get_viewport()
+	if vp == null:
+		return -1
+	var screen_pos: Vector2 = (vp.get_visible_rect().size * 0.5) if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else vp.get_mouse_position()
+	var origin: Vector3 = xr_camera.project_ray_origin(screen_pos)
+	var dir: Vector3 = xr_camera.project_ray_normal(screen_pos)
+	var query := PhysicsRayQueryParameters3D.create(origin, origin + dir * 12.0, UI_LAYER_BIT)
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		var col: Object = hit.get("collider")
+		if col is Area3D and (col as Area3D).has_meta("chapter_index"):
+			return int((col as Area3D).get_meta("chapter_index"))
+	return -1
+
+
+func _set_hovered_index(index: int, controller: XRController3D) -> void:
+	if index == _hovered_index:
 		return
-
-	if right_gripped:
-		_grab_hand = right_controller
-		_last_grab_pos = right_controller.global_position
-		_pulse_haptic(right_controller, 0.18, 0.04)
-	elif left_gripped:
-		_grab_hand = left_controller
-		_last_grab_pos = left_controller.global_position
-		_pulse_haptic(left_controller, 0.18, 0.04)
+	_hovered_index = index
+	if _hovered_index >= 0 and controller != null:
+		_pulse_haptic(controller, 0.14, 0.025)
+	label_hover_changed.emit(_hovered_index)
 
 
 func _process_desktop_move(delta: float) -> void:
@@ -306,28 +366,24 @@ func _process_desktop_move(delta: float) -> void:
 
 func _on_left_button_pressed(action_name: String) -> void:
 	match action_name:
-		"ax_button":
-			_pulse_haptic(left_controller, 0.25, 0.05)
-			toggle_auto_rotate_requested.emit()
+		"menu_button":
+			_pulse_haptic(left_controller, 0.22, 0.045)
+			toggle_info_panel()
 		"trigger_click":
-			_pulse_haptic(left_controller, 0.18, 0.04)
-			primary_trigger_pressed.emit(&"left", left_controller.global_position, -left_controller.global_transform.basis.z)
+			if _left_hovered >= 0:
+				_pulse_haptic(left_controller, 0.32, 0.05)
+				label_selected.emit(_left_hovered)
 
 
 func _on_right_button_pressed(action_name: String) -> void:
 	match action_name:
-		"ax_button":
-			_pulse_haptic(right_controller, 0.25, 0.05)
-			toggle_auto_rotate_requested.emit()
-		"by_button":
-			_pulse_haptic(right_controller, 0.30, 0.07)
-			reset_body_requested.emit()
 		"primary_click":
 			_pulse_haptic(right_controller, 0.30, 0.06)
 			recenter_to_spawn()
 		"trigger_click":
-			_pulse_haptic(right_controller, 0.18, 0.04)
-			primary_trigger_pressed.emit(&"right", right_controller.global_position, -right_controller.global_transform.basis.z)
+			if _right_hovered >= 0:
+				_pulse_haptic(right_controller, 0.32, 0.05)
+				label_selected.emit(_right_hovered)
 
 
 func _rotate_origin_around_head(angle_rad: float) -> void:

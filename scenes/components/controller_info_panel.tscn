@@ -1,0 +1,91 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/controller_info_panel.gd" id="1_panel"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bg"]
+render_priority = 0
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.015, 0.055, 0.135, 1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_bg"]
+material = SubResource("StandardMaterial3D_bg")
+size = Vector2(0.25, 0.165)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bar"]
+render_priority = 1
+shading_mode = 0
+albedo_color = Color(0.28, 0.88, 1, 1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_bar"]
+material = SubResource("StandardMaterial3D_bar")
+size = Vector2(0.25, 0.005)
+
+[node name="ControllerInfoPanel" type="Node3D"]
+script = ExtResource("1_panel")
+
+[node name="Background" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("QuadMesh_bg")
+
+[node name="TopBar" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 0.002)
+cast_shadow = 0
+mesh = SubResource("QuadMesh_bar")
+
+[node name="BottomBar" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.08, 0.002)
+cast_shadow = 0
+mesh = SubResource("QuadMesh_bar")
+
+[node name="StatusLabel" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.11, 0.06, 0.004)
+modulate = Color(0.32, 0.9, 1, 1)
+render_priority = 3
+text = "ACTIVE SCENE"
+font_size = 24
+pixel_size = 0.00036
+outline_size = 1
+horizontal_alignment = 0
+
+[node name="TitleLabel" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.11, 0.036, 0.004)
+render_priority = 3
+text = "01 · Welcome"
+font_size = 40
+pixel_size = 0.00042
+outline_size = 2
+horizontal_alignment = 0
+
+[node name="SubtitleLabel" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.11, 0.012, 0.004)
+modulate = Color(0.58, 0.85, 1, 0.95)
+render_priority = 3
+text = "Twacha Sharir Hub"
+font_size = 26
+pixel_size = 0.00036
+outline_size = 1
+horizontal_alignment = 0
+
+[node name="SummaryLabel" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.11, -0.004, 0.004)
+modulate = Color(0.92, 0.96, 1, 1)
+render_priority = 3
+text = "Overview of the floating human anatomy chamber."
+font_size = 24
+pixel_size = 0.00033
+outline_size = 1
+horizontal_alignment = 0
+vertical_alignment = 0
+autowrap_mode = 3
+width = 640.0
+
+[node name="FooterLabel" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.11, -0.062, 0.004)
+modulate = Color(0.56, 0.78, 0.96, 0.95)
+render_priority = 3
+text = "[Menu] Hide/Show  •  [Trigger] Select"
+font_size = 20
+pixel_size = 0.00031
+outline_size = 1
+horizontal_alignment = 0
