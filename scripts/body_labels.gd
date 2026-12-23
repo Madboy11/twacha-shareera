@@ -6,12 +6,15 @@ signal chapter_selected(index: int)
 
 const UI_LAYER_BIT: int = 16 # Physics layer 5 ("ui")
 
-@export var column_offset_x: float = 1.28
-@export var row_top_y: float = 2.08
-@export var row_bottom_y: float = 0.78
-@export var arc_forward_z: float = 0.22
+@export var column_offset_x: float = 1.12
+@export var row_top_y: float = 2.04
+@export var row_bottom_y: float = 0.74
+@export var arc_forward_z: float = 0.36
 @export var panel_size: Vector2 = Vector2(0.64, 0.175)
-@export var billboard_interval: float = 0.10
+@export var reveal_duration: float = 0.30
+@export var reveal_stagger: float = 0.028
+@export var hide_duration: float = 0.18
+@export var slide_in_offset: float = 0.24
 
 @onready var header_root: Node3D = $Header
 @onready var header_title: Label3D = $Header/TitleLabel
@@ -22,6 +25,8 @@ const UI_LAYER_BIT: int = 16 # Physics layer 5 ("ui")
 var _entries: Array[Dictionary] = []
 var _label_roots: Array[Node3D] = []
 var _label_bg_meshes: Array[MeshInstance3D] = []
+var _label_top_edges: Array[MeshInstance3D] = []
+var _label_bottom_edges: Array[MeshInstance3D] = []
 var _label_accents: Array[MeshInstance3D] = []
 var _label_dots: Array[MeshInstance3D] = []
 var _label_titles: Array[Label3D] = []
@@ -29,6 +34,10 @@ var _label_numbers: Array[Label3D] = []
 var _label_tags: Array[Label3D] = []
 var _label_areas: Array[Area3D] = []
 var _label_base_positions: Array[Vector3] = []
+var _label_sides: Array[float] = []
+var _label_row_indices: Array[int] = []
+var _label_reveal_t: Array[float] = []
+var _label_hover_scale: Array[float] = []
 
 var _mat_normal: StandardMaterial3D = null
 var _mat_locked: StandardMaterial3D = null
@@ -48,10 +57,15 @@ var _line_mesh: ArrayMesh = null
 
 var _hovered_index: int = -1
 var _selected_index: int = 0
-var _billboard_timer: float = 0.0
-var _player_head_pos: Vector3 = Vector3(0.0, 1.65, 2.65)
-var _body_head_top_y: float = 2.15
+var _player_head_pos: Vector3 = Vector3(0.0, 1.65, 3.20)
+var _body_head_top_y: float = 2.48
 var _body_scale: float = 1.0
+var _orbit_yaw: float = 0.0
+var _is_revealed: bool = false
+var _reveal_elapsed: float = 0.0
+var _global_reveal: float = 0.0
+var _header_reveal: float = 0.0
+var _animating: bool = false
 
 
 func _ready() -> void:
@@ -59,7 +73,8 @@ func _ready() -> void:
 	_entries = SceneCatalog.SCENES.duplicate(true)
 	_build_labels()
 	_update_visual_states()
-	_update_billboards_and_connectors()
+	_apply_reveal_instant(0.0)
+	_update_orbit_and_connectors()
 
 
 func _init_shared_resources() -> void:
@@ -138,10 +153,16 @@ func _build_labels() -> void:
 		var z: float = arc_forward_z * (0.45 + 0.55 * curve)
 		var base_pos := Vector3(x, y, z)
 		_label_base_positions.append(base_pos)
+		_label_sides.append(side)
+		_label_row_indices.append(col_idx)
+		_label_reveal_t.append(0.0)
+		_label_hover_scale.append(1.0)
 
 		var root := Node3D.new()
 		root.name = "ChapterLabel_%02d" % (i + 1)
 		root.position = base_pos
+		# Slight inward angle toward viewer so curved columns read cleanly in VR.
+		root.rotation = Vector3(0.0, -side * deg_to_rad(10.0), 0.0)
 		labels_root.add_child(root)
 
 		var bg := MeshInstance3D.new()
@@ -213,10 +234,10 @@ func _build_labels() -> void:
 
 		var area := Area3D.new()
 		area.name = "HitArea"
-		area.collision_layer = UI_LAYER_BIT
+		area.collision_layer = 0
 		area.collision_mask = 0
 		area.monitoring = false
-		area.monitorable = true
+		area.monitorable = false
 		area.set_meta("chapter_index", i)
 		var col_shape := CollisionShape3D.new()
 		col_shape.shape = _box_shape
@@ -225,6 +246,8 @@ func _build_labels() -> void:
 
 		_label_roots.append(root)
 		_label_bg_meshes.append(bg)
+		_label_top_edges.append(top_edge)
+		_label_bottom_edges.append(bottom_edge)
 		_label_accents.append(accent)
 		_label_dots.append(dot)
 		_label_numbers.append(num_label)
@@ -233,14 +256,47 @@ func _build_labels() -> void:
 		_label_areas.append(area)
 
 
-func set_tracking_context(head_pos: Vector3, body_head_top_y: float, body_scale: float) -> void:
+func set_tracking_context(head_pos: Vector3, body_head_top_y: float, body_scale: float, body_facing_yaw: float) -> void:
 	_player_head_pos = head_pos
 	_body_head_top_y = body_head_top_y
 	_body_scale = body_scale
+	_orbit_yaw = body_facing_yaw
+
+
+func set_revealed(revealed: bool) -> void:
+	if _is_revealed == revealed and not _animating:
+		return
+	if _is_revealed == revealed:
+		return
+	_is_revealed = revealed
+	_reveal_elapsed = 0.0
+	_animating = true
+	if _is_revealed:
+		labels_root.visible = true
+		header_root.visible = true
+		connectors_mesh.visible = true
+		_update_orbit_and_connectors()
+	else:
+		# Immediately disable hit areas while collapsing so invisible labels cannot be clicked.
+		for area in _label_areas:
+			area.collision_layer = 0
+			area.monitorable = false
+		set_hovered_index(-1)
+
+
+func is_revealed() -> bool:
+	return _is_revealed
+
+
+func set_reveal_immediate(revealed: bool) -> void:
+	_is_revealed = revealed
+	_animating = false
+	_apply_reveal_instant(1.0 if revealed else 0.0)
+	_update_orbit_and_connectors()
 
 
 func set_hovered_index(index: int) -> void:
-	var clamped: int = index if (index >= 0 and index < _entries.size()) else -1
+	var clamped: int = index if (_is_revealed and index >= 0 and index < _entries.size()) else -1
 	if clamped == _hovered_index:
 		return
 	_hovered_index = clamped
@@ -273,16 +329,93 @@ func get_selected_index() -> int:
 
 
 func _process(delta: float) -> void:
-	for i in _label_roots.size():
-		var target_scale: float = 1.07 if i == _hovered_index else (1.03 if i == _selected_index else 1.0)
-		var cur_s: float = _label_roots[i].scale.x
-		var next_s: float = lerpf(cur_s, target_scale, 1.0 - exp(-14.0 * delta))
-		_label_roots[i].scale = Vector3.ONE * next_s
+	_step_reveal_animation(delta)
 
-	_billboard_timer += delta
-	if _billboard_timer >= billboard_interval:
-		_billboard_timer = 0.0
-		_update_billboards_and_connectors()
+	for i in _label_roots.size():
+		var target_hover: float = 1.07 if i == _hovered_index else (1.03 if i == _selected_index else 1.0)
+		_label_hover_scale[i] = lerpf(_label_hover_scale[i], target_hover, 1.0 - exp(-14.0 * delta))
+		_apply_label_transform_and_alpha(i)
+
+	if labels_root.visible or header_root.visible:
+		_update_orbit_and_connectors()
+
+
+func _step_reveal_animation(delta: float) -> void:
+	if not _animating:
+		return
+
+	_reveal_elapsed += delta
+	if _is_revealed:
+		var all_done: bool = true
+		var sum_t: float = 0.0
+		for i in _label_roots.size():
+			var start_t: float = float(_label_row_indices[i]) * reveal_stagger
+			var local_u: float = clampf((_reveal_elapsed - start_t) / maxf(reveal_duration, 0.001), 0.0, 1.0)
+			var eased: float = 1.0 - pow(1.0 - local_u, 4.0)
+			_label_reveal_t[i] = eased
+			sum_t += eased
+			var can_hit: bool = local_u >= 0.45
+			_label_areas[i].collision_layer = UI_LAYER_BIT if can_hit else 0
+			_label_areas[i].monitorable = can_hit
+			if local_u < 1.0:
+				all_done = false
+
+		_global_reveal = sum_t / maxf(float(_label_roots.size()), 1.0)
+		var header_u: float = clampf(_reveal_elapsed / maxf(reveal_duration, 0.001), 0.0, 1.0)
+		_header_reveal = 1.0 - pow(1.0 - header_u, 3.0)
+		if all_done and header_u >= 1.0:
+			_animating = false
+	else:
+		var u: float = clampf(_reveal_elapsed / maxf(hide_duration, 0.001), 0.0, 1.0)
+		var rem: float = 1.0 - (u * u * u)
+		for i in _label_roots.size():
+			_label_reveal_t[i] = minf(_label_reveal_t[i], rem)
+		_global_reveal = minf(_global_reveal, rem)
+		_header_reveal = minf(_header_reveal, rem)
+		if u >= 1.0:
+			_apply_reveal_instant(0.0)
+			_animating = false
+
+
+func _apply_reveal_instant(t: float) -> void:
+	_global_reveal = t
+	_header_reveal = t
+	var show_any: bool = t > 0.001
+	labels_root.visible = show_any
+	header_root.visible = show_any
+	connectors_mesh.visible = show_any
+	for i in _label_roots.size():
+		_label_reveal_t[i] = t
+		var active_hit: bool = t >= 0.5
+		_label_areas[i].collision_layer = UI_LAYER_BIT if active_hit else 0
+		_label_areas[i].monitorable = active_hit
+		_apply_label_transform_and_alpha(i)
+	_apply_header_alpha()
+
+
+func _apply_label_transform_and_alpha(i: int) -> void:
+	var r: float = _label_reveal_t[i]
+	var side: float = _label_sides[i]
+	var base: Vector3 = _label_base_positions[i]
+	_label_roots[i].position = Vector3(base.x - side * slide_in_offset * (1.0 - r), base.y, base.z)
+	var s: float = lerpf(0.76, 1.0, r) * _label_hover_scale[i]
+	_label_roots[i].scale = Vector3.ONE * maxf(s, 0.01)
+
+	var transp: float = clampf(1.0 - r, 0.0, 1.0)
+	_label_bg_meshes[i].transparency = transp
+	_label_top_edges[i].transparency = transp
+	_label_bottom_edges[i].transparency = transp
+	_label_accents[i].transparency = transp
+	_label_dots[i].transparency = transp
+	_label_numbers[i].transparency = transp
+	_label_titles[i].transparency = transp
+	_label_tags[i].transparency = transp
+
+
+func _apply_header_alpha() -> void:
+	var transp: float = clampf(1.0 - _header_reveal, 0.0, 1.0)
+	header_title.transparency = transp
+	header_subtitle.transparency = transp
 
 
 func _update_visual_states() -> void:
@@ -329,35 +462,30 @@ func _update_visual_states() -> void:
 		_label_dots[i].visible = is_selected
 
 
-func _update_billboards_and_connectors() -> void:
-	header_root.position = Vector3(0.0, _body_head_top_y + 0.30, 0.0)
-	var hdx: float = _player_head_pos.x - header_root.global_position.x
-	var hdz: float = _player_head_pos.z - header_root.global_position.z
-	if hdx * hdx + hdz * hdz > 0.0001:
-		header_root.rotation = Vector3(0.0, atan2(hdx, hdz), 0.0)
+func _update_orbit_and_connectors() -> void:
+	# Rotate the entire left/right column arc with the body so labels follow the player seamlessly.
+	labels_root.rotation = Vector3(0.0, _orbit_yaw, 0.0)
+	header_root.position = Vector3(0.0, _body_head_top_y + 0.30 + (1.0 - _header_reveal) * 0.14, 0.0)
+	header_root.rotation = Vector3(0.0, _orbit_yaw, 0.0)
+	_apply_header_alpha()
 
-	var left_count: int = ceili(_label_roots.size() / 2.0)
+	connectors_mesh.transparency = clampf(1.0 - _global_reveal, 0.0, 1.0)
+	if not connectors_mesh.visible or _global_reveal <= 0.01:
+		return
+
 	var vertices := PackedVector3Array()
 	vertices.resize(_label_roots.size() * 2)
-
-	var body_anchor_x: float = 0.42 * _body_scale
+	var body_anchor_x: float = 0.40 * _body_scale
 
 	for i in _label_roots.size():
 		var root: Node3D = _label_roots[i]
-		root.position = _label_base_positions[i]
-		var dx: float = _player_head_pos.x - root.global_position.x
-		var dz: float = _player_head_pos.z - root.global_position.z
-		if dx * dx + dz * dz > 0.0001:
-			root.rotation = Vector3(0.0, atan2(dx, dz), 0.0)
-
-		var is_left: bool = i < left_count
-		var side: float = -1.0 if is_left else 1.0
+		var side: float = _label_sides[i]
 		var inner_local := Vector3(-side * (panel_size.x * 0.5), 0.0, 0.0)
 		var start_world: Vector3 = root.to_global(inner_local)
 		var start_local: Vector3 = connectors_mesh.to_local(start_world)
-		var end_local := Vector3(side * body_anchor_x, start_local.y, 0.0)
+		var anchor_rotated := Vector3(side * body_anchor_x, 0.0, 0.0).rotated(Vector3.UP, _orbit_yaw)
 		vertices[i * 2] = start_local
-		vertices[i * 2 + 1] = end_local
+		vertices[i * 2 + 1] = Vector3(anchor_rotated.x, start_local.y, anchor_rotated.z)
 
 	_line_mesh.clear_surfaces()
 	if not vertices.is_empty():

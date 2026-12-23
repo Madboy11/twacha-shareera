@@ -44,7 +44,7 @@ current = true
 script = ExtResource("1_rig")
 
 [node name="XRCamera3D" type="XRCamera3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.989, 0.1478, 0, -0.1478, 0.989, 0, 1.65, 0)
+transform = Transform3D(1, 0, 0, 0, 0.99966, -0.02618, 0, 0.02618, 0.99966, 0, 1.65, 0)
 current = true
 fov = 62.0
 near = 0.05

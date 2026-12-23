@@ -49,7 +49,6 @@ textures/vram_compression/import_etc2_astc=true
 [xr]
 
 openxr/enabled=true
-openxr/default_action_map="res://openxr_action_map.tres"
 openxr/reference_space=1
 openxr/foveation_level=3
 openxr/foveation_dynamic=true

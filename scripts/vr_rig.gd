@@ -19,7 +19,7 @@ const UI_LAYER_BIT: int = 16 # Physics layer 5 ("ui")
 
 @export_group("Desktop Fallback")
 @export var desktop_eye_height: float = 1.65
-@export var desktop_start_pitch_deg: float = -6.0
+@export var desktop_start_pitch_deg: float = 1.5
 @export var mouse_sensitivity: float = 0.0022
 @export var min_pitch_deg: float = -75.0
 @export var max_pitch_deg: float = 75.0
@@ -39,7 +39,7 @@ var min_body_distance: float = 0.75
 var is_vr_active: bool = false
 
 var _xr_interface: OpenXRInterface = null
-var _spawn_origin_xz: Vector2 = Vector2(0.0, 2.65)
+var _spawn_origin_xz: Vector2 = Vector2(0.0, 4.05)
 var _snap_turn_armed: bool = true
 var _boundary_haptic_cooldown: float = 0.0
 var _rmb_looking: bool = false

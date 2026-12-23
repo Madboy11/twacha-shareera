@@ -11,6 +11,7 @@ extends Node3D
 @onready var floating_body: FloatingBody = $FloatingBody
 @onready var body_labels: BodyLabels = $BodyLabels
 @onready var vr_rig: VRRig = $VRRig
+@onready var lighting_root: Node3D = $Lighting
 @onready var body_key_light: SpotLight3D = $Lighting/BodyKeyLight
 @onready var body_fill_light: SpotLight3D = $Lighting/BodyFillLight
 @onready var body_rim_light: SpotLight3D = $Lighting/BodyRimLight
@@ -54,9 +55,16 @@ func _update_dynamic_tracking() -> void:
 		_floor_material.set_shader_parameter("player_pos", head_pos)
 	if floating_body != null:
 		floating_body.set_player_head_position(head_pos)
+		if lighting_root != null:
+			lighting_root.rotation = Vector3(0.0, floating_body.get_facing_yaw(), 0.0)
 		_aim_body_lights()
 		if body_labels != null:
-			body_labels.set_tracking_context(head_pos, floating_body.get_head_top_y(), floating_body.get_current_scale())
+			body_labels.set_tracking_context(
+				head_pos,
+				floating_body.get_head_top_y(),
+				floating_body.get_current_scale(),
+				floating_body.get_facing_yaw()
+			)
 
 
 func _configure_floor() -> void:
@@ -97,6 +105,13 @@ func _configure_labels() -> void:
 		return
 	body_labels.set_selected_index(_current_scene_index)
 	body_labels.chapter_selected.connect(_on_chapter_selected)
+	if floating_body != null:
+		floating_body.settled_near.connect(func() -> void:
+			body_labels.set_revealed(true)
+		)
+		floating_body.leaving_near.connect(func() -> void:
+			body_labels.set_revealed(false)
+		)
 
 
 func _on_rig_label_hover_changed(index: int) -> void:

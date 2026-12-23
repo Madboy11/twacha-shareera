@@ -4,16 +4,20 @@ A Godot 4.7 VR anatomy exploration experience built for **Meta Quest 3** (OpenXR
 
 See [CHANGELOG.md](CHANGELOG.md) for version history and release notes. Latest APK downloads are on the [GitHub Releases](https://github.com/Madboy11/twacha-shareera/releases) page.
 
-## Current Features (v0.2.0)
+## Current Features (v0.3.0)
 
-- **Vertical-Only Proximity Floating Body** ([floating_body.tscn](scenes/components/floating_body.tscn), [floating_body.gd](scripts/floating_body.gd))
-  - Uses `res://assests/models/human.glb` normalized to real-world adult scale (`1.80 m` tall, scaled by `0.01` to compensate for the model's `100×` FBX-to-glTF transform).
-  - Locked upright with **zero rotation** (always faces `+Z`) and smooth vertical hover bobbing.
-  - Dynamically responds to player distance: rises slightly higher (`0.65 m`) and scales up (`1.18×`) when far away (`≥ 4.4 m`), and smoothly descends (`0.14 m`) to true 1:1 scale (`1.00×`) when the player walks close (`≤ 2.0 m`).
-  - Sculpted 3-point `SpotLight3D` rig (warm key, cool fill, cyan-blue rim) that tracks the body's height against a near-black void `WorldEnvironment` with AgX tonemapping and subtle HDR glow.
-- **Interactive Chapter Labels Beside Body** ([body_labels.tscn](scenes/components/body_labels.tscn), [body_labels.gd](scripts/body_labels.gd), [scene_catalog.gd](scripts/scene_catalog.gd))
-  - 12 *Twacha Sharir* chapters arranged in two curved columns (6 left, 6 right) with a `"TWACHA SHARIR / Seven Layers of Skin"` header, single-draw-call connector lines, and gold active indicator.
-  - Built with crisp MSDF `Label3D` text and shared low-cost meshes (no per-label `SubViewport` overhead) on collision layer `5` (`"ui"`, bit `16`).
+- **Cinematic Proximity Floating Body** ([floating_body.tscn](scenes/components/floating_body.tscn), [floating_body.gd](scripts/floating_body.gd))
+  - Uses `res://assests/models/human.glb` normalized to real-world adult scale (`1.80 m` tall, scaled by `0.01`).
+  - Five-state choreography (`FAR`, `TURN_TO_PLAYER`, `DESCEND`, `NEAR_STUDY`, `ASCEND`) with hysteresis (`enter_radius = 2.45 m`, `exit_radius = 3.25 m`):
+    - **Far (`> 3.25 m`):** Floats high (`0.68 m`) at `1.18×` showcase scale, holding its last facing direction. No labels visible.
+    - **Approaching from another angle:** Rotates smoothly on Y **first** (smootherstep, `0.24–0.56 s`) to face the player while staying high.
+    - **Descent:** Drops briskly (`0.40 s`, ease-out quart) down to `0.14 m` / `1.00×` adult study scale.
+    - **Near study:** Smoothly turns its face to follow the player as they orbit 360° around the body.
+    - **Leaving (`> 3.25 m`):** Collapses labels immediately, pauses `0.14 s`, then rises smoothly (`0.65 s`, smootherstep) back to showcase height.
+  - Sculpted 3-point `SpotLight3D` rig (warm key, cool fill, cyan-blue rim) that orbits with the body so lighting stays consistent from every angle.
+- **Proximity-Gated, Orbiting Chapter Labels** ([body_labels.tscn](scenes/components/body_labels.tscn), [body_labels.gd](scripts/body_labels.gd), [scene_catalog.gd](scripts/scene_catalog.gd))
+  - 12 *Twacha Sharir* chapters in two curved columns (6 left, 6 right) with `"TWACHA SHARIR / Seven Layers of Skin"` header, single-draw-call connector lines, and gold active indicator.
+  - Hidden and non-clickable until `FloatingBody` finishes descending (`settled_near`), then bloom open with staggered outward slide + fade (`0.30 s` ease-out quart, `28 ms` row stagger). Both labels and connector lines orbit cleanly with the body so chapters 1–6 stay on your left and 7–12 on your right.
   - Point with a VR controller laser and pull **Trigger** (or click with the mouse on desktop) to switch to available scenes or preview upcoming chapters on the info panel.
 - **Left-Controller Scene Info Panel** ([controller_info_panel.tscn](scenes/components/controller_info_panel.tscn), [controller_info_panel.gd](scripts/controller_info_panel.gd))
   - Angled 3D slate mounted on `LeftController` displaying the active/previewed scene's status, number, title, subtitle, and summary.

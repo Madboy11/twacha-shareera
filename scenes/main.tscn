@@ -106,7 +106,7 @@ shape = SubResource("BoxShape3D_floor")
 [node name="BodyLabels" parent="." instance=ExtResource("5_labels")]
 
 [node name="VRRig" parent="." instance=ExtResource("4_rig")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2.65)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4.05)
 
 [node name="HUD" type="CanvasLayer" parent="."]
 

@@ -2,6 +2,28 @@
 
 All notable changes to **Twacha-Shareera** are documented in this file.
 
+## [0.3.0] - 2026-12-23
+
+### Added
+- **Cinematic 2-Stage Body Choreography** (`scripts/floating_body.gd`): Implemented a 5-state proximity machine (`FAR`, `TURN_TO_PLAYER`, `DESCEND`, `NEAR_STUDY`, `ASCEND`) with hysteresis (`enter_radius = 2.45 m`, `exit_radius = 3.25 m`).
+  - When the player is far and walks around to a different side, the body holds its facing direction until the player approaches.
+  - On approach while facing away (`> 6°`), the body **turns smoothly first** (smootherstep curve, `0.24–0.56 s` scaled by angle) while staying elevated at showcase height (`0.68 m`, `1.18×` scale).
+  - Once facing the player, the body executes a **fast cinematic descent** (`0.40 s`, ease-out quart curve `1 - (1 - u)^4`) down to study height (`0.14 m`, `1.00×` adult scale).
+  - On exit beyond `3.25 m`, the body waits briefly (`0.14 s`) for labels to collapse, then ascends smoothly (`0.65 s`, smootherstep) back to showcase pose.
+- **Proximity-Gated, Orbiting Chapter Labels** (`scripts/body_labels.gd`, `scripts/main_scene.gd`):
+  - Labels and the `"TWACHA SHARIR"` header are now **completely hidden and non-clickable** (`collision_layer = 0`, `monitorable = false`) when far away or during turn/descent.
+  - After `FloatingBody.settled_near` fires, labels reveal with a staggered outward slide, scale, and fade-in (`0.30 s` ease-out quart, `28 ms` row stagger from top to bottom) and re-enable layer `5` (`"ui"`) hit areas.
+  - Leaving close range disables hit areas immediately and collapses/fades the labels in `0.18 s` (ease-in cubic).
+- **360° Player Tracking (Body + Labels + Lighting)**:
+  - In `NEAR_STUDY`, the body's face, the entire curved 12-label arc, the connector lines, and the 3-point spotlight rig smoothly orbit together on the Y axis to face the player from any angle while keeping sculpted warm key / cool fill / cyan rim lighting consistent.
+
+### Changed
+- Pulled initial spawn distance back to `z = 4.05 m` (`desktop_start_pitch_deg = 1.5°`) so the elevated showcase body fills the frame cleanly at launch with no labels until the player steps closer.
+- Pulled the curved label arc slightly closer (`column_offset_x = 1.12 m`, `arc_forward_z = 0.36 m`, `row_top_y = 2.04 m`, `row_bottom_y = 0.74 m`) for better peripheral readability while staying `> 20 cm` clear of the outstretched fingertips.
+- Updated Quest 3 APK version metadata to `0.3.0` (`versionCode 3`).
+
+---
+
 ## [0.2.0] - 2026-12-23
 
 ### Added
