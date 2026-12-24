@@ -1,49 +1,23 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/main_scene.gd" id="1_main"]
-[ext_resource type="Shader" path="res://shaders/blue_mesh_floor.gdshader" id="2_floor_shader"]
+[ext_resource type="PackedScene" path="res://scenes/components/lab_environment.tscn" id="2_lab"]
 [ext_resource type="PackedScene" path="res://scenes/components/floating_body.tscn" id="3_body"]
 [ext_resource type="PackedScene" path="res://scenes/components/vr_rig.tscn" id="4_rig"]
 [ext_resource type="PackedScene" path="res://scenes/components/body_labels.tscn" id="5_labels"]
 
-[sub_resource type="Environment" id="Environment_dark"]
+[sub_resource type="Environment" id="Environment_lab"]
 background_mode = 1
-background_color = Color(0.002, 0.005, 0.014, 1)
+background_color = Color(0.015, 0.025, 0.045, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.14, 0.28, 0.55, 1)
-ambient_light_energy = 0.08
+ambient_light_color = Color(0.45, 0.56, 0.72, 1)
+ambient_light_energy = 0.50
 tonemap_mode = 4
 glow_enabled = true
-glow_intensity = 0.45
+glow_intensity = 0.42
 glow_strength = 0.85
-glow_hdr_threshold = 1.05
+glow_hdr_threshold = 1.08
 glow_blend_mode = 1
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_floor"]
-render_priority = -10
-shader = ExtResource("2_floor_shader")
-shader_parameter/zone_center = Vector2(0, 0)
-shader_parameter/visible_radius = 10.0
-shader_parameter/fade_start_ratio = 0.72
-shader_parameter/walk_radius = 7.071
-shader_parameter/player_pos = Vector3(0, 0, 2.65)
-shader_parameter/major_spacing = 1.0
-shader_parameter/minor_spacing = 0.25
-shader_parameter/major_line_width = 1.35
-shader_parameter/minor_line_width = 0.95
-shader_parameter/line_color = Color(0.1, 0.58, 1, 1)
-shader_parameter/minor_line_color = Color(0.03, 0.24, 0.65, 1)
-shader_parameter/fill_color = Color(0.006, 0.03, 0.1, 1)
-shader_parameter/boundary_color = Color(0.28, 0.86, 1, 1)
-shader_parameter/emission_strength = 1.25
-shader_parameter/fill_alpha = 0.05
-shader_parameter/pulse_speed = 1.1
-
-[sub_resource type="PlaneMesh" id="PlaneMesh_floor"]
-size = Vector2(24, 24)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
-size = Vector3(24, 0.2, 24)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_info"]
 bg_color = Color(0.015, 0.05, 0.12, 0.88)
@@ -61,52 +35,74 @@ corner_radius_bottom_left = 6
 script = ExtResource("1_main")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
-environment = SubResource("Environment_dark")
+environment = SubResource("Environment_lab")
+
+[node name="LabEnvironment" parent="." instance=ExtResource("2_lab")]
+
+[node name="LabLights" type="Node3D" parent="."]
+
+[node name="CeilingAmbientLight" type="OmniLight3D" parent="LabLights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.95, 1.85)
+light_color = Color(0.86, 0.92, 1, 1)
+light_energy = 1.45
+omni_range = 13.0
+omni_attenuation = 1.15
+
+[node name="BackBenchWash" type="OmniLight3D" parent="LabLights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.35, 2.85, -3.15)
+light_color = Color(0.98, 0.96, 0.92, 1)
+light_energy = 1.55
+omni_range = 11.5
+omni_attenuation = 1.2
+
+[node name="RearRoomFill" type="OmniLight3D" parent="LabLights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.85, 2.85)
+light_color = Color(0.82, 0.90, 1, 1)
+light_energy = 1.0
+omni_range = 9.0
+omni_attenuation = 1.25
+
+[node name="ChamberLights" type="Node3D" parent="."]
+
+[node name="BottomRingLight" type="OmniLight3D" parent="ChamberLights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 0)
+light_color = Color(0.24, 0.84, 1, 1)
+light_energy = 1.35
+omni_range = 3.8
+omni_attenuation = 1.5
 
 [node name="Lighting" type="Node3D" parent="."]
 
 [node name="BodyKeyLight" type="SpotLight3D" parent="Lighting"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.1, 3.6, 1.9)
-light_color = Color(1, 0.95, 0.89, 1)
-light_energy = 7.2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.1, 3.25, 1.9)
+light_color = Color(1, 0.96, 0.91, 1)
+light_energy = 6.8
 spot_range = 7.5
-spot_angle = 32.0
+spot_angle = 34.0
 spot_angle_attenuation = 1.8
 
 [node name="BodyFillLight" type="SpotLight3D" parent="Lighting"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 1.4, 2.0)
-light_color = Color(0.62, 0.82, 1, 1)
-light_energy = 1.35
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 1.45, 2.0)
+light_color = Color(0.62, 0.84, 1, 1)
+light_energy = 1.6
 spot_range = 6.5
-spot_angle = 38.0
+spot_angle = 40.0
 spot_angle_attenuation = 2.0
 
 [node name="BodyRimLight" type="SpotLight3D" parent="Lighting"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.35, -2.3)
-light_color = Color(0.35, 0.74, 1, 1)
-light_energy = 6.5
+light_color = Color(0.35, 0.78, 1, 1)
+light_energy = 5.8
 spot_range = 6.5
-spot_angle = 36.0
+spot_angle = 38.0
 spot_angle_attenuation = 1.6
-
-[node name="Floor" type="Node3D" parent="."]
-
-[node name="BlueMeshFloor" type="MeshInstance3D" parent="Floor"]
-material_override = SubResource("ShaderMaterial_floor")
-mesh = SubResource("PlaneMesh_floor")
-
-[node name="FloorBody" type="StaticBody3D" parent="Floor"]
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor/FloorBody"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
-shape = SubResource("BoxShape3D_floor")
 
 [node name="FloatingBody" parent="." instance=ExtResource("3_body")]
 
 [node name="BodyLabels" parent="." instance=ExtResource("5_labels")]
 
 [node name="VRRig" parent="." instance=ExtResource("4_rig")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4.05)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3.65)
 
 [node name="HUD" type="CanvasLayer" parent="."]
 
@@ -123,7 +119,7 @@ offset_bottom = -12.0
 grow_vertical = 0
 theme_override_colors/font_color = Color(0.65, 0.84, 1, 0.78)
 theme_override_font_sizes/font_size = 13
-text = "WASD/Arrows: Move  |  Click Label / Look  |  Tab/I/M: Info  |  R: Recenter"
+text = "WASD/Arrows: Walk Lab  |  Click Label / Look  |  Tab/I/M: Info  |  R: Recenter"
 
 [node name="InfoCard" type="PanelContainer" parent="HUD"]
 anchors_preset = 3

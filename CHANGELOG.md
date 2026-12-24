@@ -2,6 +2,27 @@
 
 All notable changes to **Twacha-Shareera** are documented in this file.
 
+## [0.4.0] - 2026-12-24
+
+### Added
+- **Enclosed 3D Anatomy Lab Environment** (`scenes/components/lab_environment.tscn`, `scripts/lab_environment.gd`):
+  - Full `10.0 × 9.6 × 3.8 m` lab interior with dado wainscoting, stainless rails, pilasters, cyan ceiling cove lighting, upper wall cabinets, three bay-centered wall plaques (`ANATOMY SUITE 01`, `SAPTA TWACHA`, `CLINICAL STATION`), and a rear airlock double door behind spawn.
+  - Furnished tables and props across three walls: L-shaped chemistry bench (`ChemBench_L`), rolling whiteboard with a *Sapta Twacha* (*Vrihi Pramana*) chart, solid enclosed double-basin sink counter (`SinkCounter_BackRight`), skeleton display on a glowing pedestal (`optimized/skeleton_opt.glb`), autopsy dissection bay (`autopsy_lab_-_assets.glb`), green rolling privacy screen, and side tables with microscopes, glassware, bunsen burners, metal trays, syringes, folders, organizers, and clipboards (`optimized/clipboard_opt.glb`).
+- **Open Experiment Chamber (No Glass Cylinder)**:
+  - Custom shaders `shaders/chamber_ring.gdshader` and `shaders/chamber_beam.gdshader` render glowing circular emitter rings at bottom and top paired with soft translucent vertical light curtains that pulse with body choreography.
+  - Custom `shaders/lab_floor.gdshader` adds a tiled dark slate floor with cyan seams, reactive chamber pool, and player proximity halo.
+- **Full-Lab Walkable Space & Obstacle Collision** (`scripts/vr_rig.gd`):
+  - Replaced the old circular invisible boundary with room-perimeter clamping and 2-pass circle-vs-AABB push-out across `9` furniture obstacle boxes (`head_collision_radius = 0.28 m`) plus a `0.78 m` inner body keepout circle.
+- **Optimized Decimated Copies**: Added `assests/models/optimized/skeleton_opt.glb` (`21,980` tris, down from `401k`) and `assests/models/optimized/clipboard_opt.glb` (`4,997` tris, down from `62k`) while leaving originals untouched.
+
+### Changed
+- Upgraded `scripts/floating_body.gd` choreography (`enter_radius = 2.55 m`, `exit_radius = 3.35 m`): multi-harmonic organic bob, subtle breathing scale, quintic smootherstep turn with `+0.042 m` mid-turn anticipation lift and subtle Z banking (`±2.4°`), 3-part descend overshoot curve (`0.56 s`), critically damped angular tracking spring (`follow_spring_omega = 6.8`), and `energy_pulse_changed` driving chamber rings and floor light.
+- Tuned PBR metallic/roughness overrides on `DissectionTable_2048` / `MedicalLight_1024`, `chemistry_lab_table.glb`, and `lab_glassware.glb` (plus hid its stray wood floor plane `Plane_1`), self-lit the matte whiteboard face, and balanced 7 lights (`CeilingAmbientLight`, `BackBenchWash`, `RearRoomFill`, `BottomRingLight`, and 3-point body spotlights) for clean Quest 3 Mobile rendering without glare.
+- Updated `export_presets.cfg` to `0.4.0` (`versionCode 4`) and excluded unused raw `skeleton.glb`, `document_clipboard_with_pen.glb` (+ extracted PNGs), `Medical table.fbx`, and `Op.fbx` from the APK.
+- Updated `README.md` with lab documentation and CC-BY-4.0 Sketchfab attribution for all 15 models.
+
+---
+
 ## [0.3.0] - 2026-12-23
 
 ### Added

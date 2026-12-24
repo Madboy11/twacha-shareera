@@ -8,8 +8,9 @@ signal info_panel_toggled(is_open: bool)
 
 const UI_LAYER_BIT: int = 16 # Physics layer 5 ("ui")
 
-@export var move_speed: float = 2.4
+@export var move_speed: float = 2.6
 @export var snap_turn_deg: float = 30.0
+@export var head_collision_radius: float = 0.28
 @export_range(0.05, 0.5, 0.01) var stick_deadzone: float = 0.15
 @export_range(0.4, 0.95, 0.05) var snap_turn_threshold: float = 0.70
 @export_range(0.1, 0.6, 0.05) var snap_turn_reset: float = 0.35
@@ -34,12 +35,13 @@ const UI_LAYER_BIT: int = 16 # Physics layer 5 ("ui")
 @onready var info_panel: ControllerInfoPanel = $LeftController/InfoPanelMount/ControllerInfoPanel
 
 var zone_center: Vector2 = Vector2.ZERO
-var walk_radius: float = 7.0710678
-var min_body_distance: float = 0.75
+var room_bounds: Rect2 = Rect2(-5.0, -4.8, 10.0, 9.6)
+var obstacle_rects: Array[Rect2] = []
+var min_body_distance: float = 0.78
 var is_vr_active: bool = false
 
 var _xr_interface: OpenXRInterface = null
-var _spawn_origin_xz: Vector2 = Vector2(0.0, 4.05)
+var _spawn_origin_xz: Vector2 = Vector2(0.0, 3.65)
 var _snap_turn_armed: bool = true
 var _boundary_haptic_cooldown: float = 0.0
 var _rmb_looking: bool = false
@@ -67,10 +69,11 @@ func _ready() -> void:
 	_enforce_head_bounds()
 
 
-func configure_bounds(center: Vector2, max_walk_radius: float, body_keepout: float) -> void:
+func configure_room_bounds(bounds: Rect2, obstacles: Array[Rect2], center: Vector2, body_keepout: float) -> void:
+	room_bounds = bounds
+	obstacle_rects = obstacles.duplicate()
 	zone_center = center
-	walk_radius = maxf(max_walk_radius, 0.1)
-	min_body_distance = clampf(body_keepout, 0.0, walk_radius * 0.9)
+	min_body_distance = maxf(body_keepout, 0.0)
 	_enforce_head_bounds()
 
 
@@ -398,23 +401,84 @@ func _enforce_head_bounds() -> bool:
 	if xr_camera == null:
 		return false
 	var head_xz := Vector2(xr_camera.global_position.x, xr_camera.global_position.z)
-	var offset: Vector2 = head_xz - zone_center
+	var clamped: Vector2 = head_xz
+	var hit: bool = false
+	var r: float = head_collision_radius
+
+	# 1. Clamp inside full lab room perimeter (walls)
+	var min_x: float = room_bounds.position.x + r
+	var max_x: float = room_bounds.end.x - r
+	var min_z: float = room_bounds.position.y + r
+	var max_z: float = room_bounds.end.y - r
+	if clamped.x < min_x:
+		clamped.x = min_x
+		hit = true
+	elif clamped.x > max_x:
+		clamped.x = max_x
+		hit = true
+	if clamped.y < min_z:
+		clamped.y = min_z
+		hit = true
+	elif clamped.y > max_z:
+		clamped.y = max_z
+		hit = true
+
+	# 2. Push outside lab benches, dissection table, skeleton stand, whiteboard, screens
+	# Run 2 passes and avoid pushing from one wall-hugging/L-shaped obstacle into another or outside walls.
+	for _pass: int in 2:
+		var moved_obs: bool = false
+		for rect: Rect2 in obstacle_rects:
+			var closest := Vector2(
+				clampf(clamped.x, rect.position.x, rect.end.x),
+				clampf(clamped.y, rect.position.y, rect.end.y)
+			)
+			var delta_vec: Vector2 = clamped - closest
+			var d2: float = delta_vec.length_squared()
+			if d2 < r * r:
+				hit = true
+				moved_obs = true
+				if d2 > 0.000001:
+					var d: float = sqrt(d2)
+					clamped = closest + (delta_vec / d) * r
+				else:
+					var candidates: Array[Vector2] = [
+						Vector2(rect.position.x - r, clamped.y),
+						Vector2(rect.end.x + r, clamped.y),
+						Vector2(clamped.x, rect.position.y - r),
+						Vector2(clamped.x, rect.end.y + r),
+					]
+					var best_pos: Vector2 = clamped
+					var best_score: float = INF
+					for cand: Vector2 in candidates:
+						if cand.x < min_x or cand.x > max_x or cand.y < min_z or cand.y > max_z:
+							continue
+						var penalty: float = 0.0
+						for other: Rect2 in obstacle_rects:
+							if other != rect and other.has_point(cand):
+								penalty = 100.0
+								break
+						var score: float = clamped.distance_to(cand) + penalty
+						if score < best_score:
+							best_score = score
+							best_pos = cand
+					clamped = best_pos
+		if not moved_obs:
+			break
+	clamped.x = clampf(clamped.x, min_x, max_x)
+	clamped.y = clampf(clamped.y, min_z, max_z)
+
+	# 3. Keepout circle around the floating body inside the chamber
+	var offset: Vector2 = clamped - zone_center
 	var dist: float = offset.length()
-
-	if dist > walk_radius:
-		var clamped_xz: Vector2 = zone_center + (offset / dist) * walk_radius
-		global_position.x += clamped_xz.x - head_xz.x
-		global_position.z += clamped_xz.y - head_xz.y
-		return true
-
 	if min_body_distance > 0.0 and dist < min_body_distance:
 		var dir: Vector2 = (offset / dist) if dist > 0.0001 else Vector2(0.0, 1.0)
-		var clamped_xz: Vector2 = zone_center + dir * min_body_distance
-		global_position.x += clamped_xz.x - head_xz.x
-		global_position.z += clamped_xz.y - head_xz.y
-		return true
+		clamped = zone_center + dir * min_body_distance
+		hit = true
 
-	return false
+	if hit:
+		global_position.x += clamped.x - head_xz.x
+		global_position.z += clamped.y - head_xz.y
+	return hit
 
 
 func _pulse_haptic(controller: XRController3D, amplitude: float, duration_sec: float) -> void:

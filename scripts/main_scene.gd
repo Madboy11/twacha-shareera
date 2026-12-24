@@ -1,13 +1,9 @@
 class_name MainScene
 extends Node3D
 
-@export var visible_mesh_radius: float = 10.0
-@export_range(0.1, 0.95, 0.001) var walk_radius_ratio: float = 0.70710678
-@export_range(0.1, 0.95, 0.01) var fade_start_ratio: float = 0.72
-@export var min_body_distance: float = 0.75
+@export var min_body_distance: float = 0.78
 
-@onready var floor_mesh: MeshInstance3D = $Floor/BlueMeshFloor
-@onready var floor_collision: CollisionShape3D = $Floor/FloorBody/CollisionShape3D
+@onready var lab_environment: LabEnvironment = $LabEnvironment
 @onready var floating_body: FloatingBody = $FloatingBody
 @onready var body_labels: BodyLabels = $BodyLabels
 @onready var vr_rig: VRRig = $VRRig
@@ -15,6 +11,7 @@ extends Node3D
 @onready var body_key_light: SpotLight3D = $Lighting/BodyKeyLight
 @onready var body_fill_light: SpotLight3D = $Lighting/BodyFillLight
 @onready var body_rim_light: SpotLight3D = $Lighting/BodyRimLight
+@onready var chamber_bottom_light: OmniLight3D = $ChamberLights/BottomRingLight
 @onready var hint_label: Label = $HUD/HintLabel
 @onready var desktop_info_card: PanelContainer = $HUD/InfoCard
 @onready var desktop_status_label: Label = $HUD/InfoCard/Margin/VBox/StatusLabel
@@ -22,18 +19,12 @@ extends Node3D
 @onready var desktop_subtitle_label: Label = $HUD/InfoCard/Margin/VBox/SubtitleLabel
 @onready var desktop_summary_label: Label = $HUD/InfoCard/Margin/VBox/SummaryLabel
 
-var _floor_material: ShaderMaterial = null
 var _zone_center := Vector2.ZERO
 var _current_scene_index: int = 0
 
 
-func get_walk_radius() -> float:
-	return visible_mesh_radius * walk_radius_ratio
-
-
 func _ready() -> void:
 	_zone_center = Vector2(floating_body.global_position.x, floating_body.global_position.z)
-	_configure_floor()
 	_configure_rig()
 	_configure_labels()
 	_update_dynamic_tracking()
@@ -51,8 +42,8 @@ func _update_dynamic_tracking() -> void:
 	if vr_rig == null:
 		return
 	var head_pos: Vector3 = vr_rig.get_head_position()
-	if _floor_material != null:
-		_floor_material.set_shader_parameter("player_pos", head_pos)
+	if lab_environment != null:
+		lab_environment.set_player_position(head_pos)
 	if floating_body != null:
 		floating_body.set_player_head_position(head_pos)
 		if lighting_root != null:
@@ -67,33 +58,14 @@ func _update_dynamic_tracking() -> void:
 			)
 
 
-func _configure_floor() -> void:
-	var side: float = maxf(visible_mesh_radius * 2.4, 4.0)
-	var plane := floor_mesh.mesh as PlaneMesh
-	if plane != null:
-		plane.size = Vector2(side, side)
-	floor_mesh.global_position = Vector3(_zone_center.x, 0.0, _zone_center.y)
-
-	if floor_collision != null:
-		var box := floor_collision.shape as BoxShape3D
-		if box != null:
-			box.size = Vector3(side, box.size.y, side)
-		floor_collision.global_position = Vector3(_zone_center.x, -0.1, _zone_center.y)
-
-	_floor_material = floor_mesh.material_override as ShaderMaterial
-	if _floor_material == null and floor_mesh.mesh != null and floor_mesh.mesh.get_surface_count() > 0:
-		_floor_material = floor_mesh.get_active_material(0) as ShaderMaterial
-
-	if _floor_material != null:
-		_floor_material.set_shader_parameter("zone_center", _zone_center)
-		_floor_material.set_shader_parameter("visible_radius", visible_mesh_radius)
-		_floor_material.set_shader_parameter("fade_start_ratio", fade_start_ratio)
-		_floor_material.set_shader_parameter("walk_radius", get_walk_radius())
-		_floor_material.set_shader_parameter("player_pos", vr_rig.get_head_position())
-
-
 func _configure_rig() -> void:
-	vr_rig.configure_bounds(_zone_center, get_walk_radius(), min_body_distance)
+	if lab_environment != null:
+		vr_rig.configure_room_bounds(
+			lab_environment.get_room_bounds(),
+			lab_environment.get_obstacle_rects(),
+			_zone_center,
+			min_body_distance
+		)
 	vr_rig.vr_mode_changed.connect(_on_vr_mode_changed)
 	vr_rig.label_hover_changed.connect(_on_rig_label_hover_changed)
 	vr_rig.label_selected.connect(_on_rig_label_selected)
@@ -112,6 +84,14 @@ func _configure_labels() -> void:
 		floating_body.leaving_near.connect(func() -> void:
 			body_labels.set_revealed(false)
 		)
+		floating_body.energy_pulse_changed.connect(_on_chamber_pulse)
+
+
+func _on_chamber_pulse(amount: float) -> void:
+	if lab_environment != null:
+		lab_environment.set_chamber_pulse(amount)
+	if chamber_bottom_light != null:
+		chamber_bottom_light.light_energy = 1.30 + amount * 1.25
 
 
 func _on_rig_label_hover_changed(index: int) -> void:
