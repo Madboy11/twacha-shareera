@@ -10,7 +10,7 @@ const UI_LAYER_BIT: int = 16 # Physics layer 5 ("ui")
 @export var row_top_y: float = 2.04
 @export var row_bottom_y: float = 0.74
 @export var arc_forward_z: float = 0.36
-@export var panel_size: Vector2 = Vector2(0.64, 0.175)
+@export var panel_size: Vector2 = Vector2(0.72, 0.185)
 @export var reveal_duration: float = 0.30
 @export var reveal_stagger: float = 0.028
 @export var hide_duration: float = 0.18
@@ -45,6 +45,7 @@ var _mat_hover: StandardMaterial3D = null
 var _mat_selected: StandardMaterial3D = null
 var _mat_accent_cyan: StandardMaterial3D = null
 var _mat_accent_gold: StandardMaterial3D = null
+var _mat_accent_visited: StandardMaterial3D = null
 var _mat_accent_dim: StandardMaterial3D = null
 var _mat_border_dim: StandardMaterial3D = null
 var _mat_connector: StandardMaterial3D = null
@@ -57,6 +58,9 @@ var _line_mesh: ArrayMesh = null
 
 var _hovered_index: int = -1
 var _selected_index: int = 0
+var _visited_indices: Dictionary = {}
+var _hit_enabled: bool = true
+var _ui_font_bold: FontVariation = null
 var _player_head_pos: Vector3 = Vector3(0.0, 1.65, 3.20)
 var _body_head_top_y: float = 2.48
 var _body_scale: float = 1.0
@@ -69,6 +73,7 @@ var _animating: bool = false
 
 
 func _ready() -> void:
+	_ui_font_bold = ShlokaScrollPanel.build_ui_font(true)
 	_init_shared_resources()
 	_entries = SceneCatalog.SCENES.duplicate(true)
 	_build_labels()
@@ -100,6 +105,7 @@ func _init_shared_resources() -> void:
 
 	_mat_accent_cyan = _make_unshaded_mat(Color(0.28, 0.88, 1.0, 1.0), 2)
 	_mat_accent_gold = _make_unshaded_mat(Color(1.0, 0.80, 0.30, 1.0), 2)
+	_mat_accent_visited = _make_unshaded_mat(Color(0.24, 0.96, 0.66, 1.0), 2)
 	_mat_accent_dim = _make_unshaded_mat(Color(0.24, 0.56, 0.88, 0.85), 2)
 	_mat_border_dim = _make_unshaded_mat(Color(0.18, 0.44, 0.72, 0.65), 2)
 
@@ -197,11 +203,14 @@ func _build_labels() -> void:
 		var num_label := Label3D.new()
 		var num_val: int = int(entry.get("number", i + 1))
 		num_label.text = "%02d" % num_val
-		num_label.font_size = 38
-		num_label.pixel_size = 0.00115
-		num_label.outline_size = 2
-		num_label.outline_modulate = Color(0.0, 0.04, 0.12, 0.90)
+		if _ui_font_bold != null:
+			num_label.font = _ui_font_bold
+		num_label.font_size = 64
+		num_label.pixel_size = 0.00068
+		num_label.outline_size = 0
+		num_label.shaded = false
 		num_label.render_priority = 3
+		num_label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		num_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		num_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		num_label.position = Vector3(-panel_size.x * 0.5 + 0.068, 0.0, 0.006)
@@ -209,27 +218,35 @@ func _build_labels() -> void:
 
 		var title_label := Label3D.new()
 		title_label.text = str(entry.get("title", "Chapter %d" % (i + 1)))
-		title_label.font_size = 36
-		title_label.pixel_size = 0.00108
-		title_label.outline_size = 2
-		title_label.outline_modulate = Color(0.0, 0.04, 0.12, 0.90)
+		if _ui_font_bold != null:
+			title_label.font = _ui_font_bold
+		title_label.font_size = 56
+		title_label.pixel_size = 0.00046
+		title_label.outline_size = 0
+		title_label.shaded = false
+		title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		title_label.width = (panel_size.x - 0.165) / title_label.pixel_size
 		title_label.render_priority = 3
+		title_label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		title_label.position = Vector3(-panel_size.x * 0.5 + 0.118, 0.016, 0.006)
+		title_label.position = Vector3(-panel_size.x * 0.5 + 0.118, 0.024, 0.006)
 		root.add_child(title_label)
 
 		var available: bool = SceneCatalog.is_available(entry)
 		var tag_label := Label3D.new()
 		tag_label.text = "Active Scene" if (i == _selected_index and available) else ("Open Scene" if available else "Coming soon")
-		tag_label.font_size = 22
-		tag_label.pixel_size = 0.00095
-		tag_label.outline_size = 1
-		tag_label.outline_modulate = Color(0.0, 0.03, 0.10, 0.85)
+		if _ui_font_bold != null:
+			tag_label.font = _ui_font_bold
+		tag_label.font_size = 46
+		tag_label.pixel_size = 0.00040
+		tag_label.outline_size = 0
+		tag_label.shaded = false
 		tag_label.render_priority = 3
+		tag_label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		tag_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		tag_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		tag_label.position = Vector3(-panel_size.x * 0.5 + 0.118, -0.040, 0.006)
+		tag_label.position = Vector3(-panel_size.x * 0.5 + 0.118, -0.052, 0.006)
 		root.add_child(tag_label)
 
 		var area := Area3D.new()
@@ -261,6 +278,33 @@ func set_tracking_context(head_pos: Vector3, body_head_top_y: float, body_scale:
 	_body_head_top_y = body_head_top_y
 	_body_scale = body_scale
 	_orbit_yaw = body_facing_yaw
+
+
+func set_visited_chapter_ids(ids: PackedStringArray) -> void:
+	_visited_indices.clear()
+	for i in _entries.size():
+		var entry_id: String = str(_entries[i].get("id", ""))
+		if not entry_id.is_empty() and ids.has(entry_id):
+			_visited_indices[i] = true
+	_update_visual_states()
+
+
+func is_index_visited(index: int) -> bool:
+	return bool(_visited_indices.get(index, false))
+
+
+func set_hit_enabled(enabled: bool) -> void:
+	_hit_enabled = enabled
+	for i in _label_areas.size():
+		var active_hit: bool = _hit_enabled and _is_revealed and _label_reveal_t[i] >= 0.45
+		_label_areas[i].collision_layer = UI_LAYER_BIT if active_hit else 0
+		_label_areas[i].monitorable = active_hit
+	if not _hit_enabled:
+		set_hovered_index(-1)
+
+
+func get_hit_areas() -> Array[Area3D]:
+	return _label_areas.duplicate()
 
 
 func set_revealed(revealed: bool) -> void:
@@ -354,7 +398,7 @@ func _step_reveal_animation(delta: float) -> void:
 			var eased: float = 1.0 - pow(1.0 - local_u, 4.0)
 			_label_reveal_t[i] = eased
 			sum_t += eased
-			var can_hit: bool = local_u >= 0.45
+			var can_hit: bool = _hit_enabled and local_u >= 0.45
 			_label_areas[i].collision_layer = UI_LAYER_BIT if can_hit else 0
 			_label_areas[i].monitorable = can_hit
 			if local_u < 1.0:
@@ -386,7 +430,7 @@ func _apply_reveal_instant(t: float) -> void:
 	connectors_mesh.visible = show_any
 	for i in _label_roots.size():
 		_label_reveal_t[i] = t
-		var active_hit: bool = t >= 0.5
+		var active_hit: bool = _hit_enabled and t >= 0.5
 		_label_areas[i].collision_layer = UI_LAYER_BIT if active_hit else 0
 		_label_areas[i].monitorable = active_hit
 		_apply_label_transform_and_alpha(i)
@@ -424,6 +468,7 @@ func _update_visual_states() -> void:
 		var available: bool = SceneCatalog.is_available(entry)
 		var is_hovered: bool = (i == _hovered_index)
 		var is_selected: bool = (i == _selected_index)
+		var is_visited: bool = bool(_visited_indices.get(i, false))
 
 		if is_hovered:
 			_label_bg_meshes[i].material_override = _mat_hover
@@ -440,26 +485,31 @@ func _update_visual_states() -> void:
 			_label_titles[i].modulate = Color(1.0, 0.99, 0.94, 1.0)
 			_label_tags[i].text = "Active Scene" if available else "Selected • Coming soon"
 			_label_tags[i].modulate = Color(1.0, 0.82, 0.42, 1.0)
+			_label_dots[i].material_override = _mat_accent_gold
+			_label_dots[i].visible = true
 		elif is_hovered:
 			_label_accents[i].material_override = _mat_accent_cyan
 			_label_numbers[i].modulate = Color(0.45, 0.94, 1.0, 1.0)
 			_label_titles[i].modulate = Color(1.0, 1.0, 1.0, 1.0)
 			_label_tags[i].text = "Click / Trigger to open" if available else "Click / Trigger to preview"
 			_label_tags[i].modulate = Color(0.55, 0.92, 1.0, 1.0)
+			_label_dots[i].material_override = _mat_accent_visited
+			_label_dots[i].visible = is_visited
 		elif available:
-			_label_accents[i].material_override = _mat_accent_cyan
-			_label_numbers[i].modulate = Color(0.32, 0.88, 1.0, 1.0)
+			_label_accents[i].material_override = _mat_accent_visited if is_visited else _mat_accent_cyan
+			_label_numbers[i].modulate = Color(0.32, 0.96, 0.72, 1.0) if is_visited else Color(0.32, 0.88, 1.0, 1.0)
 			_label_titles[i].modulate = Color(0.95, 0.98, 1.0, 1.0)
-			_label_tags[i].text = "Open Scene"
-			_label_tags[i].modulate = Color(0.50, 0.84, 1.0, 0.95)
+			_label_tags[i].text = "Visited • Open Scene" if is_visited else "Open Scene"
+			_label_tags[i].modulate = Color(0.38, 0.94, 0.72, 0.96) if is_visited else Color(0.50, 0.84, 1.0, 0.95)
+			_label_dots[i].material_override = _mat_accent_visited
+			_label_dots[i].visible = is_visited
 		else:
 			_label_accents[i].material_override = _mat_accent_dim
 			_label_numbers[i].modulate = Color(0.54, 0.76, 0.96, 0.92)
 			_label_titles[i].modulate = Color(0.86, 0.92, 0.98, 0.95)
 			_label_tags[i].text = "Coming soon"
 			_label_tags[i].modulate = Color(0.56, 0.74, 0.90, 0.86)
-
-		_label_dots[i].visible = is_selected
+			_label_dots[i].visible = false
 
 
 func _update_orbit_and_connectors() -> void:

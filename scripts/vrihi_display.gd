@@ -102,6 +102,18 @@ func animate_slice_reveal(duration: float = 1.0) -> void:
 	vrihi_sliced.emit(_divisions, _glow_count, _grain_count)
 
 
+func snap_reveal_complete() -> void:
+	if _slice_tween != null and _slice_tween.is_valid():
+		_slice_tween.kill()
+		_slice_tween = null
+	if _scale_tween != null and _scale_tween.is_valid():
+		_scale_tween.kill()
+		_scale_tween = null
+	if grain_holder != null:
+		grain_holder.scale = Vector3.ONE
+	set_reveal_progress(1.0)
+
+
 func set_reveal_progress(t: float) -> void:
 	_reveal_progress = clampf(t, 0.0, 1.0)
 	if _primary_mat != null:

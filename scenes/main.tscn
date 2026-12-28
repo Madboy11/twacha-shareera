@@ -1,10 +1,20 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/main_scene.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/components/lab_environment.tscn" id="2_lab"]
 [ext_resource type="PackedScene" path="res://scenes/components/floating_body.tscn" id="3_body"]
 [ext_resource type="PackedScene" path="res://scenes/components/vr_rig.tscn" id="4_rig"]
 [ext_resource type="PackedScene" path="res://scenes/components/body_labels.tscn" id="5_labels"]
+[ext_resource type="Script" path="res://scripts/chapter_director.gd" id="6_director"]
+[ext_resource type="Script" path="res://scripts/audio_director.gd" id="7_audio"]
+[ext_resource type="PackedScene" path="res://scenes/components/skin_layer_block.tscn" id="8_skin"]
+[ext_resource type="PackedScene" path="res://scenes/components/vrihi_display.tscn" id="9_vrihi"]
+[ext_resource type="Script" path="res://scripts/kshira_santana_prop.gd" id="10_kshira"]
+[ext_resource type="PackedScene" path="res://scenes/components/shloka_scroll_panel.tscn" id="11_shloka"]
+[ext_resource type="PackedScene" path="res://scenes/components/disease_gallery_panel.tscn" id="12_gallery"]
+[ext_resource type="PackedScene" path="res://scenes/components/chapter_controls.tscn" id="13_controls"]
+[ext_resource type="Script" path="res://scripts/station_text_board.gd" id="14_board"]
+[ext_resource type="Script" path="res://scripts/subtitle_bar_3d.gd" id="15_sub3d"]
 
 [sub_resource type="Environment" id="Environment_lab"]
 background_mode = 1
@@ -30,6 +40,18 @@ corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_subtitle"]
+bg_color = Color(0.012, 0.036, 0.092, 0.92)
+border_width_left = 2
+border_width_top = 1
+border_width_right = 2
+border_width_bottom = 1
+border_color = Color(0.32, 0.9, 1, 0.72)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_main")
@@ -97,9 +119,47 @@ spot_range = 6.5
 spot_angle = 38.0
 spot_angle_attenuation = 1.6
 
+[node name="ChapterDirector" type="Node" parent="."]
+script = ExtResource("6_director")
+
+[node name="AudioDirector" type="Node" parent="."]
+script = ExtResource("7_audio")
+auto_start_ambience = true
+
 [node name="FloatingBody" parent="." instance=ExtResource("3_body")]
 
 [node name="BodyLabels" parent="." instance=ExtResource("5_labels")]
+
+[node name="ChamberStationRoot" type="Node3D" parent="."]
+
+[node name="SkinLayerBlock" parent="ChamberStationRoot" instance=ExtResource("8_skin")]
+visible = false
+
+[node name="VrihiDisplay" parent="ChamberStationRoot" instance=ExtResource("9_vrihi")]
+visible = false
+
+[node name="KshiraSantanaProp" type="Node3D" parent="ChamberStationRoot"]
+visible = false
+script = ExtResource("10_kshira")
+
+[node name="ShlokaScrollPanel" parent="." instance=ExtResource("11_shloka")]
+visible = false
+
+[node name="DiseaseGalleryPanel" parent="." instance=ExtResource("12_gallery")]
+visible = false
+
+[node name="StationTextBoard" type="Node3D" parent="."]
+visible = false
+script = ExtResource("14_board")
+
+[node name="ChapterControls" parent="." instance=ExtResource("13_controls")]
+transform = Transform3D(0.76, 0, 0, 0, 0.738666, 0.178685, 0, -0.178685, 0.738666, 0, 0.82, 0.98)
+visible = false
+
+[node name="SubtitleBar3D" type="Node3D" parent="."]
+transform = Transform3D(0.76, 0, 0, 0, 0.738666, 0.178685, 0, -0.178685, 0.738666, 0, 1.01, 0.92)
+visible = false
+script = ExtResource("15_sub3d")
 
 [node name="VRRig" parent="." instance=ExtResource("4_rig")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3.65)
@@ -114,25 +174,55 @@ anchor_right = 0.0
 anchor_bottom = 1.0
 offset_left = 22.0
 offset_top = -34.0
-offset_right = 680.0
+offset_right = 760.0
 offset_bottom = -12.0
 grow_vertical = 0
 theme_override_colors/font_color = Color(0.65, 0.84, 1, 0.78)
 theme_override_font_sizes/font_size = 13
-text = "WASD/Arrows: Walk Lab  |  Click Label / Look  |  Tab/I/M: Info  |  R: Recenter"
+text = "WASD/Arrows: Walk  |  N/P/H: Chapters  |  E: Explode  |  M: Mute  |  Tab/I: Info  |  R: Recenter"
+
+[node name="SubtitleToast" type="PanelContainer" parent="HUD"]
+visible = false
+anchors_preset = 0
+offset_left = 18.0
+offset_top = 14.0
+offset_right = 438.0
+offset_bottom = 86.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_subtitle")
+
+[node name="Margin" type="MarginContainer" parent="HUD/SubtitleToast"]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 7
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 7
+
+[node name="VBox" type="VBoxContainer" parent="HUD/SubtitleToast/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="SpeakerLabel" type="Label" parent="HUD/SubtitleToast/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.32, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 11
+text = "NARRATION"
+
+[node name="TextLabel" type="Label" parent="HUD/SubtitleToast/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.97, 1, 0.96)
+theme_override_font_sizes/font_size = 13
+text = ""
+autowrap_mode = 3
 
 [node name="InfoCard" type="PanelContainer" parent="HUD"]
-anchors_preset = 3
+anchors_preset = 1
 anchor_left = 1.0
-anchor_top = 1.0
 anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -352.0
-offset_top = -176.0
-offset_right = -22.0
-offset_bottom = -22.0
+offset_left = -346.0
+offset_top = 14.0
+offset_right = -18.0
+offset_bottom = 164.0
 grow_horizontal = 0
-grow_vertical = 0
 theme_override_styles/panel = SubResource("StyleBoxFlat_info")
 
 [node name="Margin" type="MarginContainer" parent="HUD/InfoCard"]
@@ -175,4 +265,4 @@ autowrap_mode = 3
 layout_mode = 2
 theme_override_colors/font_color = Color(0.5, 0.72, 0.92, 0.85)
 theme_override_font_sizes/font_size = 10
-text = "Tab / I / M: Toggle  •  VR: Left Menu Button"
+text = "Tab / I: Toggle  •  M: Mute  •  VR: Left Menu Button"

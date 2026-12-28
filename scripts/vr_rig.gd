@@ -4,6 +4,8 @@ extends XROrigin3D
 signal vr_mode_changed(is_active: bool)
 signal label_hover_changed(index: int)
 signal label_selected(index: int)
+signal ui_collider_hovered(collider: Object, hit_pos: Vector3)
+signal ui_collider_clicked(collider: Object, hit_pos: Vector3)
 signal info_panel_toggled(is_open: bool)
 
 const UI_LAYER_BIT: int = 16 # Physics layer 5 ("ui")
@@ -50,6 +52,11 @@ var _desktop_yaw_rad: float = 0.0
 var _hovered_index: int = -1
 var _left_hovered: int = -1
 var _right_hovered: int = -1
+var _left_hit_col: Object = null
+var _left_hit_pos: Vector3 = Vector3.ZERO
+var _right_hit_col: Object = null
+var _right_hit_pos: Vector3 = Vector3.ZERO
+var _active_ui_col: Object = null
 var _info_panel_open: bool = true
 
 
@@ -207,15 +214,20 @@ func _unhandled_input(event: InputEvent) -> void:
 				_rmb_looking = false
 			KEY_R:
 				recenter_to_spawn()
-			KEY_TAB, KEY_I, KEY_M:
+			KEY_TAB, KEY_I:
 				toggle_info_panel()
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
-			var hit_idx: int = _raycast_desktop_label()
-			if hit_idx >= 0:
+			var hit_info: Dictionary = _raycast_desktop_ui()
+			var col: Object = hit_info.get("collider")
+			var hit_pos: Vector3 = hit_info.get("position", Vector3.ZERO)
+			if col is Area3D and (col as Area3D).has_meta("chapter_index"):
+				var hit_idx: int = int((col as Area3D).get_meta("chapter_index"))
 				_set_hovered_index(hit_idx, null)
 				label_selected.emit(hit_idx)
+			elif col != null:
+				ui_collider_clicked.emit(col, hit_pos)
 			elif Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and DisplayServer.get_name() != "headless":
 				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		elif mb.button_index == MOUSE_BUTTON_RIGHT:
@@ -242,7 +254,15 @@ func _process(delta: float) -> void:
 		_update_vr_label_rays()
 	else:
 		_process_desktop_move(delta)
-		_set_hovered_index(_raycast_desktop_label(), null)
+		var hit_info: Dictionary = _raycast_desktop_ui()
+		var col: Object = hit_info.get("collider")
+		var hit_pos: Vector3 = hit_info.get("position", Vector3.ZERO)
+		if col is Area3D and (col as Area3D).has_meta("chapter_index"):
+			_set_hovered_index(int((col as Area3D).get_meta("chapter_index")), null)
+			_set_active_ui_collider(null, Vector3.ZERO)
+		else:
+			_set_hovered_index(-1, null)
+			_set_active_ui_collider(col, hit_pos)
 
 	_enforce_head_bounds()
 
@@ -282,41 +302,60 @@ func _process_vr_input(delta: float) -> void:
 
 
 func _update_vr_label_rays() -> void:
-	_right_hovered = _sample_controller_ray(right_raycast, right_aim_ray)
-	_left_hovered = _sample_controller_ray(left_raycast, left_aim_ray)
+	var right_hit: Dictionary = _sample_controller_ray_info(right_raycast, right_aim_ray)
+	var left_hit: Dictionary = _sample_controller_ray_info(left_raycast, left_aim_ray)
+	_right_hit_col = right_hit.get("collider")
+	_right_hit_pos = right_hit.get("position", Vector3.ZERO)
+	_left_hit_col = left_hit.get("collider")
+	_left_hit_pos = left_hit.get("position", Vector3.ZERO)
+	_right_hovered = int(right_hit.get("chapter_index", -1))
+	_left_hovered = int(left_hit.get("chapter_index", -1))
+
 	if _right_hovered >= 0:
 		_set_hovered_index(_right_hovered, right_controller)
+		_set_active_ui_collider(null, Vector3.ZERO)
 	elif _left_hovered >= 0:
 		_set_hovered_index(_left_hovered, left_controller)
+		_set_active_ui_collider(null, Vector3.ZERO)
+	elif _right_hit_col != null:
+		_set_hovered_index(-1, null)
+		_set_active_ui_collider(_right_hit_col, _right_hit_pos)
+	elif _left_hit_col != null:
+		_set_hovered_index(-1, null)
+		_set_active_ui_collider(_left_hit_col, _left_hit_pos)
 	else:
 		_set_hovered_index(-1, null)
+		_set_active_ui_collider(null, Vector3.ZERO)
 
 
-func _sample_controller_ray(ray: RayCast3D, visual: MeshInstance3D) -> int:
+func _sample_controller_ray_info(ray: RayCast3D, visual: MeshInstance3D) -> Dictionary:
 	ray.force_raycast_update()
 	var ray_len: float = default_ray_length
 	var hit_idx: int = -1
+	var hit_col: Object = null
+	var hit_pos: Vector3 = Vector3.ZERO
 
 	if ray.is_colliding():
 		var col: Object = ray.get_collider()
-		if col is Area3D:
+		if col is Area3D and (col as Area3D).is_visible_in_tree():
 			var area := col as Area3D
+			hit_col = area
+			hit_pos = ray.get_collision_point()
+			ray_len = clampf(ray.global_position.distance_to(hit_pos), 0.12, max_ray_length)
 			if area.has_meta("chapter_index"):
 				hit_idx = int(area.get_meta("chapter_index"))
-				var hit_pos: Vector3 = ray.get_collision_point()
-				ray_len = clampf(ray.global_position.distance_to(hit_pos), 0.12, max_ray_length)
 
 	visual.scale = Vector3(1.0, ray_len, 1.0)
 	visual.position.z = -ray_len * 0.5
-	return hit_idx
+	return {"chapter_index": hit_idx, "collider": hit_col, "position": hit_pos}
 
 
-func _raycast_desktop_label() -> int:
+func _raycast_desktop_ui() -> Dictionary:
 	if xr_camera == null or get_world_3d() == null:
-		return -1
+		return {}
 	var vp: Viewport = get_viewport()
 	if vp == null:
-		return -1
+		return {}
 	var screen_pos: Vector2 = (vp.get_visible_rect().size * 0.5) if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else vp.get_mouse_position()
 	var origin: Vector3 = xr_camera.project_ray_origin(screen_pos)
 	var dir: Vector3 = xr_camera.project_ray_normal(screen_pos)
@@ -326,9 +365,16 @@ func _raycast_desktop_label() -> int:
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
 	if not hit.is_empty():
 		var col: Object = hit.get("collider")
-		if col is Area3D and (col as Area3D).has_meta("chapter_index"):
-			return int((col as Area3D).get_meta("chapter_index"))
-	return -1
+		if col is Area3D and (col as Area3D).is_visible_in_tree():
+			return {"collider": col, "position": hit.get("position", Vector3.ZERO)}
+	return {}
+
+
+func _set_active_ui_collider(col: Object, hit_pos: Vector3) -> void:
+	if col == _active_ui_col:
+		return
+	_active_ui_col = col
+	ui_collider_hovered.emit(_active_ui_col, hit_pos)
 
 
 func _set_hovered_index(index: int, controller: XRController3D) -> void:
@@ -376,6 +422,9 @@ func _on_left_button_pressed(action_name: String) -> void:
 			if _left_hovered >= 0:
 				_pulse_haptic(left_controller, 0.32, 0.05)
 				label_selected.emit(_left_hovered)
+			elif _left_hit_col != null:
+				_pulse_haptic(left_controller, 0.26, 0.04)
+				ui_collider_clicked.emit(_left_hit_col, _left_hit_pos)
 
 
 func _on_right_button_pressed(action_name: String) -> void:
@@ -387,6 +436,9 @@ func _on_right_button_pressed(action_name: String) -> void:
 			if _right_hovered >= 0:
 				_pulse_haptic(right_controller, 0.32, 0.05)
 				label_selected.emit(_right_hovered)
+			elif _right_hit_col != null:
+				_pulse_haptic(right_controller, 0.26, 0.04)
+				ui_collider_clicked.emit(_right_hit_col, _right_hit_pos)
 
 
 func _rotate_origin_around_head(angle_rad: float) -> void:
@@ -479,6 +531,10 @@ func _enforce_head_bounds() -> bool:
 		global_position.x += clamped.x - head_xz.x
 		global_position.z += clamped.y - head_xz.y
 	return hit
+
+
+func pulse_controller_haptic(amplitude: float, duration_sec: float) -> void:
+	_pulse_haptic(right_controller, amplitude, duration_sec)
 
 
 func _pulse_haptic(controller: XRController3D, amplitude: float, duration_sec: float) -> void:

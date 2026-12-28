@@ -1,11 +1,32 @@
 class_name MainScene
 extends Node3D
 
+const SCROLL_REF_SCENE03: String = "res://assests/textures/pdf_refs/scene03_sanskrit_scroll.png"
+const LAYER_NAMES_NUMBERED: PackedStringArray = [
+	"1.Avabhasini",
+	"2.Lohita",
+	"3.Shweta",
+	"4.Tamra",
+	"5.Vedini",
+	"6.Rohini",
+	"7.Mamsadhara",
+]
+
 @export var min_body_distance: float = 0.78
 
 @onready var lab_environment: LabEnvironment = $LabEnvironment
+@onready var chapter_director: ChapterDirector = $ChapterDirector
+@onready var audio_director: AudioDirector = $AudioDirector
 @onready var floating_body: FloatingBody = $FloatingBody
 @onready var body_labels: BodyLabels = $BodyLabels
+@onready var skin_layer_block: SkinLayerBlock = $ChamberStationRoot/SkinLayerBlock
+@onready var vrihi_display: VrihiDisplay = $ChamberStationRoot/VrihiDisplay
+@onready var kshira_santana: KshiraSantanaProp = $ChamberStationRoot/KshiraSantanaProp
+@onready var shloka_panel: ShlokaScrollPanel = $ShlokaScrollPanel
+@onready var disease_gallery: DiseaseGalleryPanel = $DiseaseGalleryPanel
+@onready var station_board: StationTextBoard = $StationTextBoard
+@onready var chapter_controls: ChapterControls = $ChapterControls
+@onready var subtitle_bar_3d: SubtitleBar3D = $SubtitleBar3D
 @onready var vr_rig: VRRig = $VRRig
 @onready var lighting_root: Node3D = $Lighting
 @onready var body_key_light: SpotLight3D = $Lighting/BodyKeyLight
@@ -13,6 +34,9 @@ extends Node3D
 @onready var body_rim_light: SpotLight3D = $Lighting/BodyRimLight
 @onready var chamber_bottom_light: OmniLight3D = $ChamberLights/BottomRingLight
 @onready var hint_label: Label = $HUD/HintLabel
+@onready var subtitle_toast: PanelContainer = $HUD/SubtitleToast
+@onready var subtitle_speaker_lbl: Label = $HUD/SubtitleToast/Margin/VBox/SpeakerLabel
+@onready var subtitle_text_lbl: Label = $HUD/SubtitleToast/Margin/VBox/TextLabel
 @onready var desktop_info_card: PanelContainer = $HUD/InfoCard
 @onready var desktop_status_label: Label = $HUD/InfoCard/Margin/VBox/StatusLabel
 @onready var desktop_title_label: Label = $HUD/InfoCard/Margin/VBox/TitleLabel
@@ -21,21 +45,134 @@ extends Node3D
 
 var _zone_center := Vector2.ZERO
 var _current_scene_index: int = 0
+var _current_chapter: ChapterData = null
+var _light_target: Vector3 = Vector3(0.0, 1.35, 0.0)
+var _body_home_pos: Vector3 = Vector3.ZERO
+var _subtitle_hide_timer: float = 0.0
+var _subtitle_speaker: String = ""
+var _subtitle_text: String = ""
+var _ui_font_reg: FontVariation = null
+var _ui_font_bold: FontVariation = null
+var _cli_forced_near: bool = false
 
 
 func _ready() -> void:
 	_zone_center = Vector2(floating_body.global_position.x, floating_body.global_position.z)
+	_body_home_pos = floating_body.position
+	_ui_font_reg = ShlokaScrollPanel.build_ui_font(false)
+	_ui_font_bold = ShlokaScrollPanel.build_ui_font(true)
+	_apply_hud_fonts()
+
 	_configure_rig()
 	_configure_labels()
+	_configure_directors()
+	_configure_components()
+
+	var initial_index: int = _resolve_initial_chapter_index()
+	if initial_index >= 0:
+		chapter_director.select_chapter(initial_index, true)
+	else:
+		chapter_director.select_chapter(0, true)
+
+	if _cli_forced_near:
+		vr_rig.global_position = Vector3(0.0, 0.0, 2.32 if (initial_index == 0) else 2.95)
+		if _current_chapter != null and _current_chapter.station_type == "body_hub":
+			floating_body.set_player_head_position(vr_rig.get_head_position())
+			body_labels.set_reveal_immediate(true)
+		elif _current_chapter != null and _current_chapter.station_type == "scroll_layers":
+			skin_layer_block.set_explode(0.88, false)
+			shloka_panel.set_open(true, true)
+		elif _current_chapter != null and _current_chapter.station_type == "intro_milk":
+			shloka_panel.set_open(true, true)
+		elif _current_chapter != null and _current_chapter.station_type == "vrihi_intro":
+			vrihi_display.snap_reveal_complete()
+
 	_update_dynamic_tracking()
-	_apply_scene_info(_current_scene_index, false)
 	_on_vr_mode_changed(vr_rig.is_vr_active)
 
 
-func _process(_delta: float) -> void:
+func _exit_tree() -> void:
+	if audio_director != null:
+		audio_director.stop_all()
+
+
+func _apply_hud_fonts() -> void:
+	if _ui_font_bold != null:
+		if desktop_title_label != null:
+			desktop_title_label.add_theme_font_override("font", _ui_font_bold)
+		if subtitle_speaker_lbl != null:
+			subtitle_speaker_lbl.add_theme_font_override("font", _ui_font_bold)
+	if _ui_font_reg != null:
+		if subtitle_text_lbl != null:
+			subtitle_text_lbl.add_theme_font_override("font", _ui_font_reg)
+		if desktop_summary_label != null:
+			desktop_summary_label.add_theme_font_override("font", _ui_font_reg)
+
+
+func _resolve_initial_chapter_index() -> int:
+	var arg_val: String = ""
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--chapter="):
+			arg_val = arg.trim_prefix("--chapter=").strip_edges()
+		elif arg == "--near":
+			_cli_forced_near = true
+	if arg_val.is_empty():
+		for arg: String in OS.get_cmdline_args():
+			if arg.begins_with("--chapter="):
+				arg_val = arg.trim_prefix("--chapter=").strip_edges()
+			elif arg == "--near":
+				_cli_forced_near = true
+	if arg_val.is_empty():
+		arg_val = OS.get_environment("TWACHA_CHAPTER").strip_edges()
+	if not _cli_forced_near and OS.get_environment("TWACHA_NEAR").strip_edges() == "1":
+		_cli_forced_near = true
+	if arg_val.is_empty():
+		return 0
+
+	if arg_val.is_valid_int():
+		var num: int = int(arg_val)
+		if num >= 1 and num <= chapter_director.get_chapter_count():
+			return num - 1
+	for i: int in chapter_director.get_chapter_count():
+		var ch: ChapterData = chapter_director.get_chapter(i)
+		if ch != null and (ch.id == arg_val or ch.id.begins_with(arg_val)):
+			return i
+	return 0
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	# Allow chapter stepping hotkeys even on Scene 01 where ChapterControls is hidden.
+	if chapter_controls != null and chapter_controls.visible:
+		return
+	if vr_rig != null and vr_rig.is_vr_active:
+		return
+	if event is InputEventKey:
+		var ke := event as InputEventKey
+		if not ke.pressed or ke.echo or ke.ctrl_pressed or ke.alt_pressed or ke.meta_pressed:
+			return
+		match ke.keycode:
+			KEY_N:
+				chapter_director.next_chapter()
+			KEY_P:
+				chapter_director.prev_chapter()
+			KEY_H:
+				chapter_director.go_hub()
+			KEY_M:
+				var next_mute: bool = not audio_director.is_muted()
+				chapter_director.set_muted(next_mute)
+				chapter_controls.set_muted(next_mute, false)
+			KEY_SPACE:
+				audio_director.replay_current()
+
+
+func _process(delta: float) -> void:
 	_update_dynamic_tracking()
 	if hint_label != null and not vr_rig.is_vr_active:
 		hint_label.visible = Input.mouse_mode != Input.MOUSE_MODE_CAPTURED
+	if _subtitle_hide_timer > 0.0:
+		_subtitle_hide_timer = maxf(0.0, _subtitle_hide_timer - delta)
+		if _subtitle_hide_timer == 0.0 and not audio_director.is_playing_voice():
+			_set_subtitle_display("", "")
 
 
 func _update_dynamic_tracking() -> void:
@@ -44,18 +181,31 @@ func _update_dynamic_tracking() -> void:
 	var head_pos: Vector3 = vr_rig.get_head_position()
 	if lab_environment != null:
 		lab_environment.set_player_position(head_pos)
-	if floating_body != null:
+
+	var st: String = _current_chapter.station_type if _current_chapter != null else "body_hub"
+	if floating_body != null and floating_body.visible:
 		floating_body.set_player_head_position(head_pos)
-		if lighting_root != null:
-			lighting_root.rotation = Vector3(0.0, floating_body.get_facing_yaw(), 0.0)
-		_aim_body_lights()
-		if body_labels != null:
-			body_labels.set_tracking_context(
-				head_pos,
-				floating_body.get_head_top_y(),
-				floating_body.get_current_scale(),
-				floating_body.get_facing_yaw()
-			)
+		if st == "body_hub":
+			if lighting_root != null:
+				lighting_root.rotation = Vector3(0.0, floating_body.get_facing_yaw(), 0.0)
+			_light_target = floating_body.get_visual_center()
+			if body_labels != null and body_labels.visible:
+				body_labels.set_tracking_context(
+					head_pos,
+					floating_body.get_head_top_y(),
+					floating_body.get_current_scale(),
+					floating_body.get_facing_yaw()
+				)
+	elif lighting_root != null:
+		lighting_root.rotation = Vector3.ZERO
+
+	if skin_layer_block != null and skin_layer_block.visible:
+		skin_layer_block.set_player_head_position(head_pos)
+
+	if disease_gallery != null and disease_gallery.visible and disease_gallery.is_zoomed():
+		disease_gallery.face_zoom_toward(head_pos)
+
+	_aim_chamber_lights(_light_target)
 
 
 func _configure_rig() -> void:
@@ -66,25 +216,256 @@ func _configure_rig() -> void:
 			_zone_center,
 			min_body_distance
 		)
-	vr_rig.vr_mode_changed.connect(_on_vr_mode_changed)
-	vr_rig.label_hover_changed.connect(_on_rig_label_hover_changed)
-	vr_rig.label_selected.connect(_on_rig_label_selected)
-	vr_rig.info_panel_toggled.connect(_on_info_panel_toggled)
+	ChapterDirector.connect_listener_once(vr_rig.vr_mode_changed, _on_vr_mode_changed)
+	ChapterDirector.connect_listener_once(vr_rig.label_hover_changed, _on_rig_label_hover_changed)
+	ChapterDirector.connect_listener_once(vr_rig.label_selected, _on_rig_label_selected)
+	ChapterDirector.connect_listener_once(vr_rig.ui_collider_hovered, _on_rig_ui_hovered)
+	ChapterDirector.connect_listener_once(vr_rig.ui_collider_clicked, _on_rig_ui_clicked)
+	ChapterDirector.connect_listener_once(vr_rig.info_panel_toggled, _on_info_panel_toggled)
 
 
 func _configure_labels() -> void:
 	if body_labels == null:
 		return
 	body_labels.set_selected_index(_current_scene_index)
-	body_labels.chapter_selected.connect(_on_chapter_selected)
+	ChapterDirector.connect_listener_once(body_labels.chapter_selected, _on_chapter_selected)
 	if floating_body != null:
-		floating_body.settled_near.connect(func() -> void:
-			body_labels.set_revealed(true)
-		)
-		floating_body.leaving_near.connect(func() -> void:
-			body_labels.set_revealed(false)
-		)
-		floating_body.energy_pulse_changed.connect(_on_chamber_pulse)
+		ChapterDirector.connect_listener_once(floating_body.settled_near, _on_body_settled_near)
+		ChapterDirector.connect_listener_once(floating_body.leaving_near, _on_body_leaving_near)
+		ChapterDirector.connect_listener_once(floating_body.energy_pulse_changed, _on_chamber_pulse)
+
+
+func _configure_directors() -> void:
+	audio_director.connect_to_chapter_director(chapter_director)
+	ChapterDirector.connect_listener_once(chapter_director.chapter_changed, _on_chapter_changed)
+	ChapterDirector.connect_listener_once(chapter_director.visited_updated, _on_visited_updated)
+	ChapterDirector.connect_listener_once(chapter_director.mute_changed, _on_mute_changed)
+	ChapterDirector.connect_listener_once(audio_director.subtitle_changed, _on_subtitle_changed)
+
+
+func _configure_components() -> void:
+	if skin_layer_block != null:
+		ChapterDirector.connect_listener_once(skin_layer_block.layer_picked, _on_skin_layer_picked)
+		ChapterDirector.connect_listener_once(skin_layer_block.interaction_event, _on_skin_interaction_event)
+	if vrihi_display != null:
+		ChapterDirector.connect_listener_once(vrihi_display.vrihi_sliced, _on_vrihi_sliced)
+	if disease_gallery != null:
+		ChapterDirector.connect_listener_once(disease_gallery.photo_zoomed, _on_disease_photo_zoomed)
+		ChapterDirector.connect_listener_once(disease_gallery.haptic_requested, _on_ui_haptic)
+	if chapter_controls != null:
+		ChapterDirector.connect_listener_once(chapter_controls.prev_pressed, func() -> void: chapter_director.prev_chapter())
+		ChapterDirector.connect_listener_once(chapter_controls.next_pressed, func() -> void: chapter_director.next_chapter())
+		ChapterDirector.connect_listener_once(chapter_controls.hub_pressed, func() -> void: chapter_director.go_hub())
+		ChapterDirector.connect_listener_once(chapter_controls.explode_toggled, _on_controls_explode_toggled)
+		ChapterDirector.connect_listener_once(chapter_controls.explode_amount_changed, _on_controls_explode_amount_changed)
+		ChapterDirector.connect_listener_once(chapter_controls.rotate_requested, _on_controls_rotate_requested)
+		ChapterDirector.connect_listener_once(chapter_controls.replay_audio_pressed, func() -> void: audio_director.replay_current())
+		ChapterDirector.connect_listener_once(chapter_controls.mute_toggled, _on_controls_mute_toggled)
+		ChapterDirector.connect_listener_once(chapter_controls.haptic_requested, _on_ui_haptic)
+
+	var init_muted: bool = chapter_director.is_muted()
+	audio_director.set_muted(init_muted)
+	if chapter_controls != null:
+		chapter_controls.set_muted(init_muted, false)
+
+
+func _on_chapter_changed(index: int, chapter: ChapterData) -> void:
+	_current_scene_index = index
+	_current_chapter = chapter
+	chapter_director.reset_event_cooldowns()
+	_refresh_visited_dots()
+	_apply_scene_info(index, chapter)
+	_apply_station_layout(chapter)
+
+	if chapter_controls != null:
+		var badge: String = chapter.title.replace("SCENE %d – " % chapter.number, "")
+		chapter_controls.set_chapter_state(index, chapter_director.get_chapter_count(), badge)
+		chapter_controls.set_next_button_label("Next Laye" if chapter.number == 5 else "")
+		chapter_controls.visible = (chapter.station_type != "body_hub")
+
+	if body_labels != null:
+		body_labels.set_selected_index(index)
+
+
+func _apply_station_layout(chapter: ChapterData) -> void:
+	var st: String = chapter.station_type
+
+	# Reset transient props & hitboxes cleanly with zero scene reload.
+	shloka_panel.hide_panel(true)
+	shloka_panel.set_auto_scroll(false)
+	disease_gallery.clear_gallery()
+	station_board.clear_board()
+	kshira_santana.visible = false
+	skin_layer_block.visible = false
+	skin_layer_block.stop_summary_sequence()
+	vrihi_display.visible = false
+	vrihi_display.set_auto_rotate(false)
+
+	var is_hub: bool = (st == "body_hub")
+	body_labels.visible = is_hub
+	body_labels.set_hit_enabled(is_hub)
+	if not is_hub:
+		body_labels.set_reveal_immediate(false)
+
+	match st:
+		"body_hub":
+			floating_body.visible = true
+			floating_body.position = _body_home_pos
+			_set_chamber_light_palette(Color(0.24, 0.84, 1.0, 1.0), Color(0.35, 0.78, 1.0, 1.0), 1.35)
+			_light_target = floating_body.get_visual_center()
+			if chapter_controls != null:
+				chapter_controls.set_explode_amount(0.0, false)
+
+		"intro_milk":
+			floating_body.visible = true
+			floating_body.position = Vector3(-0.68, 0.0, -0.05)
+			floating_body.set_facing_yaw_immediate(deg_to_rad(18.0))
+			_set_chamber_light_palette(Color(0.98, 0.74, 0.30, 1.0), Color(1.0, 0.84, 0.44, 1.0), 1.65)
+			_light_target = Vector3(0.05, 1.25, 0.0)
+
+			kshira_santana.visible = true
+			kshira_santana.position = Vector3(0.66, 1.18, 0.14)
+			kshira_santana.rotation = Vector3(deg_to_rad(14.0), deg_to_rad(-18.0), 0.0)
+			kshira_santana.scale = Vector3.ONE * 1.02
+			kshira_santana.set_animate(true)
+			kshira_santana.set_cycle_phase(0.30)
+
+			shloka_panel.position = Vector3(0.70, 2.06, -0.14)
+			shloka_panel.rotation = Vector3(0.0, deg_to_rad(-14.0), 0.0)
+			shloka_panel.scale = Vector3.ONE * 0.84
+			shloka_panel.set_shloka(
+				chapter.title,
+				chapter.shloka_text,
+				chapter.citation,
+				"Twacha forms during fetal development, like cream layers over boiling milk.",
+				false,
+				""
+			)
+			shloka_panel.show_panel(false)
+			if chapter_controls != null:
+				chapter_controls.set_explode_amount(chapter.default_explode, false)
+
+		"scroll_layers":
+			floating_body.visible = false
+			_set_chamber_light_palette(Color(0.30, 0.86, 1.0, 1.0), Color(0.92, 0.76, 0.42, 1.0), 1.45)
+			_light_target = Vector3(-0.78, 1.28, 0.14)
+
+			skin_layer_block.visible = true
+			skin_layer_block.position = Vector3(-0.84, 0.82, 0.14)
+			skin_layer_block.rotation = Vector3(0.0, deg_to_rad(16.0), 0.0)
+			skin_layer_block.scale = Vector3.ONE * 0.86
+			skin_layer_block.set_tags_visible(true)
+			skin_layer_block.set_focus_layer(-1)
+			skin_layer_block.set_explode(0.0, false)
+			skin_layer_block.set_explode(chapter.default_explode if chapter.default_explode > 0.05 else 0.88, true)
+
+			shloka_panel.position = Vector3(0.76, 1.78, -0.06)
+			shloka_panel.rotation = Vector3(0.0, deg_to_rad(-12.0), 0.0)
+			shloka_panel.scale = Vector3.ONE * 0.78
+			shloka_panel.set_shloka(
+				chapter.title,
+				chapter.shloka_text,
+				chapter.citation,
+				chapter.narration_text,
+				true,
+				SCROLL_REF_SCENE03
+			)
+			shloka_panel.show_panel(false)
+			shloka_panel.set_scroll_progress(0.0, 0)
+			shloka_panel.set_auto_scroll(true, 0.032)
+
+			station_board.position = Vector3(0.76, 1.11, 0.02)
+			station_board.rotation = Vector3(0.0, deg_to_rad(-12.0), 0.0)
+			station_board.show_layer_strip("SEVEN LAYERS OF TWACHA", LAYER_NAMES_NUMBERED, 1.98, 0.185)
+			if chapter_controls != null:
+				chapter_controls.set_explode_amount(0.88, false)
+
+		"vrihi_intro":
+			floating_body.visible = false
+			_set_chamber_light_palette(Color(0.98, 0.78, 0.30, 1.0), Color(0.32, 0.84, 1.0, 1.0), 1.55)
+			_light_target = Vector3(-0.46, 1.48, 0.14)
+
+			vrihi_display.visible = true
+			vrihi_display.position = Vector3(-0.48, 1.56, 0.14)
+			vrihi_display.rotation = Vector3.ZERO
+			vrihi_display.scale = Vector3.ONE * 1.38
+			vrihi_display.set_auto_rotate(true)
+			vrihi_display.set_division_config(
+				maxi(chapter.vrihi_denominator, 1),
+				maxi(chapter.vrihi_numerator, 1),
+				maxi(chapter.vrihi_grain_count, 1),
+				"1/18 Vrihi • First Layer"
+			)
+			vrihi_display.animate_slice_reveal(1.15)
+
+			station_board.position = Vector3(0.68, 1.56, 0.06)
+			station_board.rotation = Vector3(0.0, deg_to_rad(-14.0), 0.0)
+			station_board.show_vrihi_flow_card(
+				"VRIHI PRAMANA",
+				"Vrihi = Rice Grain",
+				"Traditional Unit of Measurement",
+				PackedStringArray(["1 Rice Grain", "18 Parts", "First Layer"]),
+				"= 1/18 Vrihi",
+				PackedStringArray(["Rice grain", "Divides into 18 equal parts", "One part glows."]),
+				1.24,
+				1.06
+			)
+			if chapter_controls != null:
+				chapter_controls.set_explode_amount(0.0, false)
+
+		"layer_study":
+			floating_body.visible = false
+			_set_chamber_light_palette(Color(0.28, 0.88, 1.0, 1.0), Color(0.35, 0.78, 1.0, 1.0), 1.45)
+			_light_target = Vector3(-0.72, 1.28, 0.12)
+			skin_layer_block.visible = true
+			skin_layer_block.position = Vector3(-0.76, 0.74, 0.14)
+			skin_layer_block.scale = Vector3.ONE * 0.90
+			skin_layer_block.set_explode(chapter.default_explode, true)
+			skin_layer_block.set_focus_layer(chapter.focus_layer_index)
+			if chapter.has_shloka():
+				shloka_panel.position = Vector3(0.72, 1.92, -0.14)
+				shloka_panel.rotation = Vector3(0.0, deg_to_rad(-12.0), 0.0)
+				shloka_panel.scale = Vector3.ONE * 0.76
+				shloka_panel.set_shloka(chapter.title, chapter.shloka_text, chapter.citation, chapter.vrihi_note, false, "")
+				shloka_panel.show_panel(false)
+			if chapter.has_diseases():
+				disease_gallery.position = Vector3(0.76, 1.12, 0.04)
+				disease_gallery.rotation = Vector3(0.0, deg_to_rad(-14.0), 0.0)
+				disease_gallery.scale = Vector3.ONE * 0.76
+				disease_gallery.set_chapter_data(chapter)
+			if chapter_controls != null:
+				chapter_controls.set_explode_amount(chapter.default_explode, false)
+
+		"summary_table":
+			floating_body.visible = false
+			_set_chamber_light_palette(Color(0.28, 0.90, 1.0, 1.0), Color(0.95, 0.78, 0.34, 1.0), 1.55)
+			_light_target = Vector3(-0.78, 1.20, 0.12)
+			skin_layer_block.visible = true
+			skin_layer_block.position = Vector3(-0.82, 0.76, 0.12)
+			skin_layer_block.scale = Vector3.ONE * 0.88
+			skin_layer_block.start_summary_sequence(0.55)
+			if chapter_controls != null:
+				chapter_controls.set_explode_amount(0.0, false)
+
+
+func _set_chamber_light_palette(bottom_col: Color, rim_col: Color, bottom_energy: float) -> void:
+	if chamber_bottom_light != null:
+		chamber_bottom_light.light_color = bottom_col
+		chamber_bottom_light.light_energy = bottom_energy
+	if body_rim_light != null:
+		body_rim_light.light_color = rim_col
+
+
+func _refresh_visited_dots() -> void:
+	if body_labels == null or chapter_director == null:
+		return
+	var store: ProgressStore = chapter_director.get_progress_store()
+	if store != null:
+		body_labels.set_visited_chapter_ids(store.visited_chapters)
+
+
+func _on_visited_updated(_chapter_id: String, _count: int) -> void:
+	_refresh_visited_dots()
 
 
 func _on_chamber_pulse(amount: float) -> void:
@@ -94,45 +475,179 @@ func _on_chamber_pulse(amount: float) -> void:
 		chamber_bottom_light.light_energy = 1.30 + amount * 1.25
 
 
+func _on_body_settled_near() -> void:
+	if _current_chapter != null and _current_chapter.station_type == "body_hub":
+		body_labels.set_revealed(true)
+	chapter_director.request_explanation("enter_near")
+
+
+func _on_body_leaving_near() -> void:
+	if _current_chapter != null and _current_chapter.station_type == "body_hub":
+		body_labels.set_revealed(false)
+	chapter_director.request_explanation("leave_near")
+
+
+func _on_skin_layer_picked(layer_idx: int) -> void:
+	if skin_layer_block == null:
+		return
+	var next_idx: int = -1 if skin_layer_block.get_focus_layer() == layer_idx else layer_idx
+	skin_layer_block.set_focus_layer(next_idx)
+
+
+func _on_skin_interaction_event(event_id: String, _payload: Dictionary) -> void:
+	chapter_director.request_explanation(event_id)
+
+
+func _on_vrihi_sliced(_divisions: int, _glow_count: int, _grain_count: int) -> void:
+	chapter_director.request_explanation("vrihi_sliced")
+
+
+func _on_disease_photo_zoomed(label_text: String) -> void:
+	var msg: String = "Enlarging clinical reference photo: %s. Select again to close." % label_text
+	chapter_director.request_explanation("photo_zoomed", msg)
+
+
+func _on_controls_explode_toggled(exploded: bool) -> void:
+	if skin_layer_block != null and skin_layer_block.visible:
+		skin_layer_block.set_explode(1.0 if exploded else 0.0, true)
+
+
+func _on_controls_explode_amount_changed(amount: float) -> void:
+	if skin_layer_block != null and skin_layer_block.visible:
+		skin_layer_block.set_explode(amount, false)
+
+
+func _on_controls_rotate_requested(dir: float) -> void:
+	var delta_yaw: float = dir * deg_to_rad(25.0)
+	if skin_layer_block != null and skin_layer_block.visible:
+		skin_layer_block.rotate_inspect(delta_yaw)
+	elif vrihi_display != null and vrihi_display.visible:
+		vrihi_display.rotation.y += delta_yaw
+		chapter_director.request_explanation("rotate_inspect")
+	elif kshira_santana != null and kshira_santana.visible:
+		kshira_santana.rotation.y += delta_yaw
+		chapter_director.request_explanation("rotate_inspect")
+	elif floating_body != null and floating_body.visible:
+		floating_body.set_facing_yaw_immediate(floating_body.get_facing_yaw() + delta_yaw)
+		chapter_director.request_explanation("rotate_inspect")
+
+
+func _on_controls_mute_toggled(muted: bool) -> void:
+	chapter_director.set_muted(muted)
+	audio_director.set_muted(muted)
+
+
+func _on_mute_changed(muted: bool) -> void:
+	if chapter_controls != null:
+		chapter_controls.set_muted(muted, false)
+
+
+func _on_ui_haptic(amplitude: float, duration_sec: float) -> void:
+	if vr_rig != null:
+		vr_rig.pulse_controller_haptic(amplitude, duration_sec)
+
+
 func _on_rig_label_hover_changed(index: int) -> void:
-	if body_labels != null:
+	if body_labels != null and body_labels.visible:
 		body_labels.set_hovered_index(index)
+		if index >= 0:
+			audio_director.play_sfx("hover", 0.04)
 
 
 func _on_rig_label_selected(index: int) -> void:
-	if body_labels != null:
+	if body_labels != null and body_labels.visible:
+		audio_director.play_sfx("select", 0.03)
 		body_labels.select_chapter(index)
 
 
+func _on_rig_ui_hovered(col: Object, hit_pos: Vector3) -> void:
+	if chapter_controls != null and chapter_controls.visible:
+		if chapter_controls.handle_ray_collider(col, false, hit_pos):
+			return
+		chapter_controls.set_hovered_button("")
+	if disease_gallery != null and disease_gallery.visible:
+		if disease_gallery.handle_ray_collider(col, false):
+			return
+		disease_gallery.set_hovered_card(-1)
+	if skin_layer_block != null and skin_layer_block.visible and col is Area3D:
+		var area := col as Area3D
+		if area.has_meta("layer_index") and skin_layer_block.is_ancestor_of(area):
+			skin_layer_block.set_hovered_layer(int(area.get_meta("layer_index")))
+			return
+	if skin_layer_block != null:
+		skin_layer_block.set_hovered_layer(-1)
+
+
+func _on_rig_ui_clicked(col: Object, hit_pos: Vector3) -> void:
+	if chapter_controls != null and chapter_controls.visible:
+		if chapter_controls.handle_ray_collider(col, true, hit_pos):
+			audio_director.play_sfx("select", 0.03)
+			return
+	if disease_gallery != null and disease_gallery.visible:
+		if disease_gallery.handle_ray_collider(col, true):
+			return
+	if skin_layer_block != null and skin_layer_block.visible and col is Area3D:
+		var area := col as Area3D
+		if area.has_meta("layer_index") and skin_layer_block.is_ancestor_of(area):
+			skin_layer_block.pick_layer(int(area.get_meta("layer_index")))
+			audio_director.play_sfx("select", 0.03)
+
+
 func _on_chapter_selected(index: int) -> void:
-	_current_scene_index = index
-	_apply_scene_info(index, true)
+	chapter_director.select_chapter(index)
 
 
-func _apply_scene_info(index: int, allow_scene_switch: bool) -> void:
-	var entry: Dictionary = SceneCatalog.get_scene(index)
-	if entry.is_empty():
-		return
-	var target_path: String = str(entry.get("scene_path", ""))
-	var is_available: bool = SceneCatalog.is_available(entry)
-	var current_path: String = scene_file_path
-	var is_active_scene: bool = is_available and (target_path == current_path or index == 0)
+func _apply_scene_info(_index: int, chapter: ChapterData) -> void:
+	var entry: Dictionary = chapter.to_catalog_entry()
+	# NotoSans lacks U+2193 (down arrow); replace only for display Labels while ChapterData stays verbatim.
+	var display_summary: String = chapter.summary.replace("\n↓\n", " -> ")
+	entry["summary"] = display_summary
 
 	if vr_rig != null:
-		vr_rig.set_scene_info(entry, is_active_scene)
+		vr_rig.set_scene_info(entry, true)
 
 	if desktop_status_label != null:
-		desktop_status_label.text = "ACTIVE SCENE" if is_active_scene else "COMING SOON • PREVIEW"
-		desktop_status_label.modulate = Color(0.32, 0.90, 1.0, 1.0) if is_active_scene else Color(1.0, 0.80, 0.34, 1.0)
+		desktop_status_label.text = "ACTIVE SCENE  •  %02d / %02d" % [chapter.number, chapter_director.get_chapter_count()]
+		desktop_status_label.modulate = Color(0.32, 0.90, 1.0, 1.0)
 	if desktop_title_label != null:
-		desktop_title_label.text = "%02d · %s" % [int(entry.get("number", index + 1)), str(entry.get("title", ""))]
+		desktop_title_label.text = chapter.title
 	if desktop_subtitle_label != null:
-		desktop_subtitle_label.text = str(entry.get("subtitle", ""))
+		desktop_subtitle_label.text = chapter.subtitle
 	if desktop_summary_label != null:
-		desktop_summary_label.text = str(entry.get("summary", ""))
+		desktop_summary_label.text = display_summary
 
-	if allow_scene_switch and is_available and target_path != current_path:
-		get_tree().change_scene_to_file(target_path)
+
+func _on_subtitle_changed(speaker: String, text: String) -> void:
+	_set_subtitle_display(speaker, text)
+	_subtitle_hide_timer = 5.0 if not text.strip_edges().is_empty() else 0.0
+
+
+func _set_subtitle_display(speaker: String, text: String) -> void:
+	_subtitle_speaker = speaker.strip_edges()
+	_subtitle_text = text.strip_edges()
+
+	var is_vr: bool = (vr_rig != null and vr_rig.is_vr_active)
+	if subtitle_bar_3d != null:
+		if is_vr:
+			subtitle_bar_3d.set_subtitle(_subtitle_speaker, _subtitle_text)
+		else:
+			subtitle_bar_3d.visible = false
+
+	if subtitle_toast != null:
+		if is_vr or _subtitle_text.is_empty():
+			subtitle_toast.visible = false
+		else:
+			var compact_text: String = _subtitle_text.replace("\n", " ")
+			if compact_text.length() > 110:
+				compact_text = compact_text.substr(0, 107) + "..."
+			var spk: String = _subtitle_speaker.to_upper() if not _subtitle_speaker.is_empty() else "GUIDE"
+			var col: Color = Color(0.98, 0.80, 0.34, 1.0) if spk == "SHLOKA" else Color(0.32, 0.90, 1.0, 1.0)
+			if subtitle_speaker_lbl != null:
+				subtitle_speaker_lbl.text = spk
+				subtitle_speaker_lbl.add_theme_color_override("font_color", col)
+			if subtitle_text_lbl != null:
+				subtitle_text_lbl.text = compact_text
+			subtitle_toast.visible = true
 
 
 func _on_vr_mode_changed(is_active: bool) -> void:
@@ -140,6 +655,7 @@ func _on_vr_mode_changed(is_active: bool) -> void:
 		hint_label.visible = not is_active and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED
 	if desktop_info_card != null:
 		desktop_info_card.visible = (not is_active) and vr_rig.is_info_panel_open()
+	_set_subtitle_display(_subtitle_speaker, _subtitle_text)
 
 
 func _on_info_panel_toggled(is_open: bool) -> void:
@@ -147,8 +663,10 @@ func _on_info_panel_toggled(is_open: bool) -> void:
 		desktop_info_card.visible = is_open
 
 
-func _aim_body_lights() -> void:
-	var target: Vector3 = floating_body.get_visual_center()
-	body_key_light.look_at(target, Vector3.UP)
-	body_fill_light.look_at(target + Vector3(0.0, -0.05, 0.0), Vector3.UP)
-	body_rim_light.look_at(target + Vector3(0.0, 0.1, 0.0), Vector3.UP)
+func _aim_chamber_lights(target: Vector3) -> void:
+	if body_key_light != null and body_key_light.global_position.distance_squared_to(target) > 0.01:
+		body_key_light.look_at(target, Vector3.UP)
+	if body_fill_light != null and body_fill_light.global_position.distance_squared_to(target) > 0.01:
+		body_fill_light.look_at(target + Vector3(0.0, -0.05, 0.0), Vector3.UP)
+	if body_rim_light != null and body_rim_light.global_position.distance_squared_to(target) > 0.01:
+		body_rim_light.look_at(target + Vector3(0.0, 0.1, 0.0), Vector3.UP)
