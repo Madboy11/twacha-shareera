@@ -1,0 +1,11 @@
+# Repository Structure
+
+- `addons/` — Third-party Godot plugins (`godot_ai` enabled; `godotopenxrvendors` gitignored).
+- `android/` — Godot Android Gradle build template (gitignored).
+- `assests/` — Game assets (original spelling): `models/` (Sketchfab GLBs + `optimized/` + future `generated/`), future `textures/`, `fonts/`, and `audio/`.
+- `build/` — Exported Quest 3 APKs (gitignored).
+- `docs/` — Source reference PDF (`VR Script 17- NOV-2026.pdf`).
+- `scenes/` — Godot scenes (`main.tscn` and reusable `components/`).
+- `scripts/` — Typed GDScript 2.0 logic (future `data/` for custom Resources).
+- `shaders/` — Mobile-Vulkan-compatible `.gdshader` files.
+- `.agent/` — Ralph Loop PRD, task specs, logs, steering, and screenshots.

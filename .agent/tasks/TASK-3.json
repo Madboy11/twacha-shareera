@@ -1,0 +1,28 @@
+{
+  "id": "TASK-3",
+  "title": "Verify Devanagari conjunct shaping and build reusable ShlokaScrollPanel component",
+  "category": "feature",
+  "milestone": "M1",
+  "flows": ["FLOW-1", "FLOW-2"],
+  "description": "Test Devanagari HarfBuzz shaping in Godot 4.7.2 Mobile Vulkan using bundled NotoSerifDevanagari / NotoSansDevanagariUI fonts (comparing SubViewport RichTextLabel vs Label3D MSDF), pick the cleanest renderer, and build scenes/components/shloka_scroll_panel.tscn supporting both compact per-chapter shloka cards and Scene 3's full Sanskrit scroll view.",
+  "acceptanceCriteria": [
+    "Visual Vulkan Mobile capture verifies complex Devanagari ligatures render cleanly without tofu boxes or broken matras for: प्रथमाऽवभासिनी, ग्रन्थ्यपच्यर्बुदश्लीपदगलगण्डाधिष्ठाना॥, भगन्दरविद्रध्यर्शोऽधिष्ठाना॥, क्षीरस्येव सन्तानिकाः",
+    "scenes/components/shloka_scroll_panel.tscn and scripts/shloka_scroll_panel.gd support set_shloka(title, sanskrit_text, citation, explanation_text, scroll_mode), show/hide smooth tween, and optional scroll progress highlight",
+    "Scroll mode (Scene 3) supports displaying the full Sanskrit paragraph inside a styled parchment/slate scroll card alongside an optional thumbnail/reference image slot from assests/textures/pdf_refs/",
+    "Readable at 2.0-3.0 m VR distance with high contrast and clean transparency sorting (render_priority consistent with lab shaders)",
+    "Screenshot saved to .agent/screenshots/TASK-3-devanagari.png and visually inspected via read_file"
+  ],
+  "steps": [
+    { "step": 1, "description": "Read Godot UI/3D skills", "details": "Read ~/.gemini/config/skills/godot-ui-control/SKILL.md and ~/.gemini/config/skills/godot-3d-essentials/SKILL.md.", "pass": false },
+    { "step": 2, "description": "Run Devanagari shaping comparison", "details": "Use a tiny temporary test scene (remove after verifying) rendering the 4 hardest PDF conjunct strings via both Label3D (MSDF) and SubViewport (CanvasItem Control/RichTextLabel, oversampling/high-res). Render via Vulkan Mobile Movie Maker, extract frame to .agent/screenshots/TASK-3-spike.png, inspect with read_file. Use SubViewport texture on QuadMesh if Label3D MSDF breaks HarfBuzz shaping or glyphs.", "pass": false },
+    { "step": 3, "description": "Build ShlokaScrollPanel", "details": "Create scenes/components/shloka_scroll_panel.tscn + scripts/shloka_scroll_panel.gd matching the lab's dark navy + cyan/gold aesthetic (compact card for Ch 02/05-11 and wide parchment/dark-gold scroll mode for Ch 03). Support scrollable/auto-scroll reveal for Scene 3's full Sanskrit paragraph and expose typed setter APIs.", "pass": false },
+    { "step": 4, "description": "Verify visually & headlessly", "details": "Render a Vulkan Mobile screenshot showing both compact shloka card and Scene 3 scroll mode (.agent/screenshots/TASK-3-devanagari.png), inspect via read_file, and run godot --headless --path . --quit-after 3.", "pass": false }
+  ],
+  "dependencies": ["TASK-1"],
+  "prerequisites": ["P-1", "P-2", "P-7"],
+  "estimatedComplexity": "medium",
+  "technicalNotes": [
+    "SubViewport transparent_bg=false or proper alpha premultiply avoids blue-floor bleed on Quest 3.",
+    "Use NotoSerifDevanagari-Regular/Bold for Sanskrit shlokas and NotoSansDevanagariUI for crisp UI labels; verify fallback Latin glyphs exist or use SystemFont/FontVariation fallback chain."
+  ]
+}

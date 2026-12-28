@@ -1,0 +1,30 @@
+{
+  "id": "TASK-4",
+  "title": "Build ChapterData resources (01-12 verbatim), ChapterDirector, and ProgressStore",
+  "category": "feature",
+  "milestone": "M1",
+  "flows": ["FLOW-2"],
+  "description": "Create typed ChapterData custom Resource class, generate all 12 data/chapters/01_welcome.tres .. 12_summary.tres from data/chapters_source_verbatim.json (keeping every PDF string verbatim), add ProgressStore (user://progress.cfg), add ChapterDirector skeleton for zero-reload persistent lab switching, and update SceneCatalog to load ChapterData while staying backward-compatible.",
+  "acceptanceCriteria": [
+    "scripts/data/chapter_data.gd defines class_name ChapterData extends Resource with typed exports: id, number, title, subtitle, station_type, focus_layer_index, default_explode, shloka_text, citation, narration_text, summary, animation_note, vrihi_numerator, vrihi_denominator, vrihi_grain_count, vrihi_note, disease_labels (PackedStringArray), disease_texture_paths (PackedStringArray), shloka_audio_path, narration_audio_path, cue_texts (Dictionary)",
+    "All 12 data/chapters/01_welcome.tres .. 12_summary.tres exist, load via ResourceLoader.load(), and preserve PDF text verbatim (zero silent typo edits)",
+    "scripts/scene_catalog.gd exposes get_count(), get_scene(index), get_chapter(index), is_available(entry) returning true for ALL 12 scenes",
+    "scripts/progress_store.gd atomically saves/loads visited chapters, last chapter index, and mute flag in user://progress.cfg and recovers cleanly from missing/corrupt files",
+    "scripts/chapter_director.gd emits chapter_changed(index, chapter), station_requested(station_type, chapter), and explanation_requested(event_id, text) with zero duplicate listeners",
+    "Headless test snippet confirms all 12 chapters load, every disease texture path exists, and ProgressStore round-trips cleanly"
+  ],
+  "steps": [
+    { "step": 1, "description": "Read Godot resource/save skills", "details": "Read ~/.gemini/config/skills/godot-resources/SKILL.md and ~/.gemini/config/skills/save-systems/SKILL.md.", "pass": false },
+    { "step": 2, "description": "Create ChapterData & generator", "details": "Write scripts/data/chapter_data.gd and tools/generate_chapters_tres.gd (or python generator producing clean Godot 4.7 .tres files) populating data/chapters/01_welcome.tres .. 12_summary.tres from data/chapters_source_verbatim.json and data/disease_media.json. Populate station_type: 'body_hub' (01), 'intro_milk' (02), 'scroll_layers' (03), 'vrihi_intro' (04), 'layer_focus' (05-11), 'summary' (12). Populate cue_texts for events: enter_far, enter_near, leave_near, explode_open, explode_close, layer_isolated, rotate_inspect, vrihi_sliced.", "pass": false },
+    { "step": 3, "description": "Update SceneCatalog", "details": "Refactor scripts/scene_catalog.gd to load all 12 .tres resources cleanly, keeping get_scene(index) Dictionary shape compatible with controller_info_panel.gd and body_labels.gd while marking all 12 chapters available.", "pass": false },
+    { "step": 4, "description": "Add ProgressStore & ChapterDirector", "details": "Write scripts/progress_store.gd (temp file write + rename atomic pattern on user://progress.cfg) and scripts/chapter_director.gd managing current index, next/prev/hub navigation, visited marking, and reactive event throttling (cooldown >= 2.0s per event_id).", "pass": false },
+    { "step": 5, "description": "Verify headlessly", "details": "Run a headless GDScript check verifying all 12 resources, exact counts, disease texture paths, station types, and ProgressStore round-trip + corrupt-file recovery; remove temp script or place reusable checks under tests/.", "pass": false }
+  ],
+  "dependencies": ["TASK-1"],
+  "prerequisites": ["P-1", "P-2"],
+  "estimatedComplexity": "medium",
+  "technicalNotes": [
+    "Avoid mutating shared .tres resources at runtime; treat ChapterData as read-only config.",
+    "Reserve shloka_audio_path = res://assests/audio/shlokas/chXX_shloka.ogg even before TASK-7 generates them (check ResourceLoader.exists at runtime)."
+  ]
+}

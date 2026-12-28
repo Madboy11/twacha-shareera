@@ -1,0 +1,31 @@
+{
+  "id": "TASK-7",
+  "title": "Generate replaceable Sanskrit shloka and reactive explanation audio with AudioDirector bus layout",
+  "category": "feature",
+  "milestone": "M1",
+  "flows": ["FLOW-2"],
+  "description": "Create tools/audio/generate_audio.py using edge-tts + ffmpeg (-14 LUFS / -1.0 dBTP) to generate placeholder Sanskrit shloka audio (assests/audio/shlokas/chXX_shloka.ogg — clean drop-in slots for user's real recordings later), English scene narration (assests/audio/narration/chXX_narration.ogg), and reactive spatial/movement explanation cues (assests/audio/cues/*.ogg). Add default_bus_layout.tres (Master, Ambience, SFX, Voice) and scripts/audio_director.gd wired to proximity & part-motion events.",
+  "acceptanceCriteria": [
+    "assests/audio/shlokas/ contains placeholder OGG Vorbis clips for every scene that has a Sanskrit shloka (ch02, ch03, ch05, ch06, ch07, ch08, ch09, ch10, ch11) plus audio manifest data/audio_manifest.json documenting exact filenames so user can overwrite them with real recordings later",
+    "assests/audio/narration/ contains OGG Vorbis narration clips for all 12 scenes (ch01..ch12) read verbatim from data/chapters_source_verbatim.json",
+    "assests/audio/cues/ contains reactive movement/interaction explanation OGG clips (approach_body, step_back, layer_exploded, layer_assembled, forceps_peel, vrihi_sliced, rotate_inspect, photo_zoomed) plus subtle synthesized sine/noise UI SFX (hover tick, select chime, layer slide — generated purely with Python/ffmpeg, NO AssetForge)",
+    "All voice clips pass ffprobe verification and are normalized to ~ -14 LUFS / -1.0 dBTP via ffmpeg loudnorm (two-pass or verified EBU R128)",
+    "default_bus_layout.tres defines Master, Ambience, SFX, and Voice buses (with gentle Ambience ducking or bus volume helper) and is referenced in project.godot",
+    "scripts/audio_director.gd handles play_chapter_sequence(chapter), play_reactive_cue(event_id, text), replay_current(), stop_all(), set_muted(muted), cooldown/priority throttling so moving back and forth never spams overlapping audio",
+    "Headless test verifies all generated OGG paths load as AudioStream in Godot and AudioDirector cooldown/mute/replaceability logic passes"
+  ],
+  "steps": [
+    { "step": 1, "description": "Read audio skills", "details": "Read ~/.gemini/config/skills/godot-audio/SKILL.md, ~/.gemini/config/skills/audio-design/SKILL.md, and ~/.agents/skills_library_aas/skills/ffmpeg-lufs-voiceover-mastering/SKILL.md.", "pass": false },
+    { "step": 2, "description": "Write audio generator", "details": "Write tools/audio/generate_audio.py using /home/mbg/.local/bin/edge-tts (hi-IN-MadhurNeural rate -8% for Devanagari shlokas; en-IN-NeerjaExpressiveNeural for English narration and reactive cues). Strip stray trailing Latin 'S' only in TTS pronunciation input if needed? No — log verbatim text in manifest, feed clean Devanagari pronunciation if TTS chokes on symbol artifacts, and note it in data/audio_manifest.json. Convert + normalize with ffmpeg (-14 LUFS, -1.0 dBTP, mono 24-32 kHz OGG Vorbis q=4 for lean Quest 3 APK). Generate subtle UI hover/click/slide WAV/OGG SFX with Python numpy/wave + ffmpeg (NO AssetForge).", "pass": false },
+    { "step": 3, "description": "Generate & verify clips", "details": "Run tools/audio/generate_audio.py, inspect file sizes and ffprobe durations, and ensure total audio folder stays reasonably compact for Quest 3 APK.", "pass": false },
+    { "step": 4, "description": "Create bus layout & AudioDirector", "details": "Create default_bus_layout.tres, register in project.godot [audio] buses/default_bus_layout, and write scripts/audio_director.gd with separate Voice/SFX/Ambience players, dynamic reactive subtitle text signal (subtitle_changed(speaker, text)), cooldown timers (>= 3.0s per cue event_id), and interrupt-cleanly-on-chapter-change behavior.", "pass": false },
+    { "step": 5, "description": "Verify in Godot", "details": "Run godot --headless --path . --import --quit and verify every OGG resource loads cleanly and AudioDirector passes unit checks (cooldown blocks rapid double-fire, mute silences buses, missing optional clip fails gracefully without error).", "pass": false }
+  ],
+  "dependencies": ["TASK-1", "TASK-4"],
+  "prerequisites": ["P-1", "P-8", "P-10", "P-11"],
+  "estimatedComplexity": "high",
+  "technicalNotes": [
+    "If edge-tts hits temporary network issues for a single line, retry with exponential backoff; if completely offline, report BLOCKED with details instead of generating empty audio.",
+    "Real Sanskrit shloka recordings supplied by the user later simply overwrite assests/audio/shlokas/chXX_shloka.ogg (or .wav) with no script changes."
+  ]
+}

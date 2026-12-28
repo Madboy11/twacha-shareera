@@ -1,0 +1,122 @@
+[
+  {
+    "id": "TASK-1",
+    "title": "Verify prerequisites, extract PDF images, bundle Devanagari fonts, and capture verbatim chapter JSON",
+    "category": "setup",
+    "milestone": "M1",
+    "flows": [],
+    "dependencies": [],
+    "specFilePath": ".agent/tasks/TASK-1.json",
+    "passes": false
+  },
+  {
+    "id": "TASK-2",
+    "title": "Author and export Blender 3D hero assets (skin block, forceps, vrihi grain, kshira-santana)",
+    "category": "feature",
+    "milestone": "M1",
+    "flows": ["FLOW-1"],
+    "dependencies": ["TASK-1"],
+    "specFilePath": ".agent/tasks/TASK-2.json",
+    "passes": false
+  },
+  {
+    "id": "TASK-3",
+    "title": "Verify Devanagari conjunct shaping and build reusable ShlokaScrollPanel component",
+    "category": "feature",
+    "milestone": "M1",
+    "flows": ["FLOW-1", "FLOW-2"],
+    "dependencies": ["TASK-1"],
+    "specFilePath": ".agent/tasks/TASK-3.json",
+    "passes": false
+  },
+  {
+    "id": "TASK-4",
+    "title": "Build ChapterData resources (01-12 verbatim), ChapterDirector, and ProgressStore",
+    "category": "feature",
+    "milestone": "M1",
+    "flows": ["FLOW-2"],
+    "dependencies": ["TASK-1"],
+    "specFilePath": ".agent/tasks/TASK-4.json",
+    "passes": false
+  },
+  {
+    "id": "TASK-5",
+    "title": "Build interactive SkinLayerBlock, VrihiDisplay, focus/division shaders, and reactive motion cues",
+    "category": "feature",
+    "milestone": "M1",
+    "flows": ["FLOW-2"],
+    "dependencies": ["TASK-2", "TASK-3", "TASK-4"],
+    "specFilePath": ".agent/tasks/TASK-5.json",
+    "passes": false
+  },
+  {
+    "id": "TASK-6",
+    "title": "Build immediate DiseaseGalleryPanel and VR/desktop ChapterControls UI",
+    "category": "feature",
+    "milestone": "M1",
+    "flows": ["FLOW-2"],
+    "dependencies": ["TASK-1", "TASK-4"],
+    "specFilePath": ".agent/tasks/TASK-6.json",
+    "passes": false
+  },
+  {
+    "id": "TASK-7",
+    "title": "Generate replaceable Sanskrit shloka and reactive explanation audio with AudioDirector bus layout",
+    "category": "feature",
+    "milestone": "M1",
+    "flows": ["FLOW-2"],
+    "dependencies": ["TASK-1", "TASK-4"],
+    "specFilePath": ".agent/tasks/TASK-7.json",
+    "passes": false
+  },
+  {
+    "id": "TASK-8",
+    "title": "Wire Scenes 01-04 (Welcome, Intro + Kshira-Santana, Scroll, Vrihi Pramana) inside main scene",
+    "category": "assembly",
+    "milestone": "M2",
+    "flows": ["FLOW-3"],
+    "dependencies": ["TASK-3", "TASK-5", "TASK-6", "TASK-7"],
+    "specFilePath": ".agent/tasks/TASK-8.json",
+    "passes": false
+  },
+  {
+    "id": "TASK-9",
+    "title": "Wire Scenes 05-08 (Avabhasini, Lohita, Shweta, Tamra) with immediate disease galleries",
+    "category": "assembly",
+    "milestone": "M2",
+    "flows": ["FLOW-3"],
+    "dependencies": ["TASK-8"],
+    "specFilePath": ".agent/tasks/TASK-9.json",
+    "passes": false
+  },
+  {
+    "id": "TASK-10",
+    "title": "Wire Scenes 09-12 (Vedini, Rohini, Mamsadhara, Summary table + sequential light-up)",
+    "category": "assembly",
+    "milestone": "M2",
+    "flows": ["FLOW-3"],
+    "dependencies": ["TASK-9"],
+    "specFilePath": ".agent/tasks/TASK-10.json",
+    "passes": false
+  },
+  {
+    "id": "TASK-11",
+    "title": "Run full 12-scene headless E2E suite, optimize export filters, and build verified Quest 3 v1.0.0 APK",
+    "category": "e2e",
+    "milestone": "M3",
+    "flows": ["FLOW-4"],
+    "dependencies": ["TASK-10"],
+    "specFilePath": ".agent/tasks/TASK-11.json",
+    "passes": false
+  },
+  {
+    "id": "TASK-12",
+    "title": "Update README (audio swap guide & PDF notes), CHANGELOG, and Obsidian logs",
+    "category": "docs",
+    "milestone": "M3",
+    "flows": ["FLOW-4"],
+    "dependencies": ["TASK-11"],
+    "specFilePath": ".agent/tasks/TASK-12.json",
+    "passes": false
+  }
+]

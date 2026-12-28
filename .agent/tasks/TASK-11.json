@@ -1,0 +1,28 @@
+{
+  "id": "TASK-11",
+  "title": "Run full 12-scene headless E2E suite, optimize export filters, and build verified Quest 3 v1.0.0 APK",
+  "category": "e2e",
+  "milestone": "M3",
+  "flows": ["FLOW-4"],
+  "description": "Write and pass a comprehensive headless GDScript E2E test suite verifying all 12 scenes, assets, fonts, audio streams, reactive motion cues, layer 5 UI hits, and ProgressStore recovery; update export_presets.cfg for clean Quest 3 v1.0.0 APK export excluding dev/source/PDF bloat; export and verify the APK.",
+  "acceptanceCriteria": [
+    "tests/test_twacha_all_scenes.gd exits 0 with zero errors/warnings, covering: all 12 ChapterData .tres load, all disease image textures exist, all font files load, all 9 shloka + 12 narration + cue OGG streams load, Ch 01->12->01 switching succeeds, SkinLayerBlock explode/focus/peel/summary events fire cleanly, VrihiDisplay modes (18,16,12,8,5,1,2) validate, AudioDirector cooldown/mute works, ProgressStore round-trip + corrupt-file recovery works, and v0.4.0 room/obstacle collision bounds still pass",
+    "export_presets.cfg bumped to version/name='1.0.0' and version/code=5; exclude_filter excludes .agent/**, docs/**, tools/**, tests/**, *.blend, assests/textures/pdf_refs/** (except any ref texture actively displayed in Scene 3!), and unused raw skeleton.glb / document_clipboard_with_pen.glb / Medical table.fbx / Op.fbx",
+    "godot --headless --path . --export-pack 'Meta Quest 3' smoke test + --main-pack run exits 0 with zero runtime errors",
+    "godot --headless --path . --export-debug 'Meta Quest 3' produces build/android/twacha-shareera-quest3-v1.0.0.apk",
+    "APK verified via aapt2 dump badging (versionCode=5, versionName=1.0.0, com.twachashareera.vr, arm64-v8a), apksigner verify (valid signature matching v0.4.0), and unzip -l confirming generated GLBs, Noto Devanagari fonts, disease textures, and audio OGGs are packed while docs/, tools/, tests/, .agent/ are absent"
+  ],
+  "steps": [
+    { "step": 1, "description": "Read testing & export skills", "details": "Read ~/.gemini/config/skills/godot-gdscript-headless-testing/SKILL.md, ~/.gemini/config/skills/godot-export/SKILL.md, and ~/.gemini/config/skills/performance-optimization/SKILL.md.", "pass": false },
+    { "step": 2, "description": "Write & run E2E test suite", "details": "Create tests/test_twacha_all_scenes.gd and run /home/mbg/.local/bin/godot --headless --path . --script res://tests/test_twacha_all_scenes.gd. Fix any failures before continuing.", "pass": false },
+    { "step": 3, "description": "Audit Quest 3 budgets & export filters", "details": "Verify tools/blender/qa_report.json tri counts, ETC2/ASTC texture import settings, active light count (keep <= 7 dynamic lights), and update export_presets.cfg exclude_filter + version 1.0.0 / code 5. Check that any Scene 3 scroll image actively used in-game is NOT excluded.", "pass": false },
+    { "step": 4, "description": "Build & verify PCK + APK", "details": "Run --export-pack + --main-pack smoke check, then --export-debug 'Meta Quest 3' build/android/twacha-shareera-quest3-v1.0.0.apk. Verify with aapt2, apksigner, and unzip -l.", "pass": false }
+  ],
+  "dependencies": ["TASK-10"],
+  "prerequisites": ["P-1", "P-9"],
+  "estimatedComplexity": "high",
+  "technicalNotes": [
+    "Never exclude res://assests/textures/pdf_refs/ files that scenes actively load at runtime.",
+    "Leave build/android/*.apk gitignored."
+  ]
+}

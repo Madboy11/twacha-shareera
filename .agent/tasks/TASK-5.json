@@ -1,0 +1,31 @@
+{
+  "id": "TASK-5",
+  "title": "Build interactive SkinLayerBlock, VrihiDisplay, focus/division shaders, and reactive motion cues",
+  "category": "feature",
+  "milestone": "M1",
+  "flows": ["FLOW-2"],
+  "description": "Port exploded-view concepts to Godot 4.7 Mobile Vulkan using the Blender-authored GLBs from TASK-2. Build SkinLayerBlock (7 separable layers, forceps peel animation, active isolate + ghosting, left-side 7-layer stack tags with single-draw-call ArrayMesh leaders, click/trigger layer picking on layer 5, and reactive proximity/motion signals) plus VrihiDisplay (shader-sliced grain supporting 18/16/12/8/5/1/2 Vrihi modes).",
+  "acceptanceCriteria": [
+    "shaders/skin_layer_focus.gdshader renders Mobile-Vulkan-safe rim highlight, ghost/x-ray translucency (proper alpha/depth sorting), and gentle sensory pulse mode for Vedini",
+    "shaders/vrihi_division.gdshader slices vrihi_grain.glb cleanly along UV.y into N equal bands (18, 16, 12, 8, 5, 1) with crisp anti-aliased dividers and animated golden glow on the highlighted slice",
+    "scenes/components/skin_layer_block.tscn + scripts/skin_layer_block.gd support set_explode(t, animate), set_focus_layer(layer_idx), play_peel_animation(layer_idx), start_summary_sequence(), set_player_head_position(pos), rotate_inspect(delta_yaw), and emit signals: layer_picked(index), interaction_event(event_id, payload)",
+    "Surgical forceps animates to gently pinch and lift the active layer on Layers 1, 3, and 6 (matching PDF p. 6, 11, 18) and hides cleanly otherwise",
+    "7 layer tags on the left side match PDF visual hierarchy (Avabhasini .. Mamsadhara) with single-draw-call ArrayMesh leader lines and active green/cyan highlight",
+    "scenes/components/vrihi_display.tscn + scripts/vrihi_display.gd handle 1/18, 1/16, 1/12, 1/8, 1/5, 1 Vrihi, and 2 stacked Vrihi grains (plus optional animate_slice_reveal())",
+    "Vulkan Mobile renders saved to .agent/screenshots/TASK-5-{assembled,exploded,focus_vedini,vrihi_18}.png and inspected via read_file"
+  ],
+  "steps": [
+    { "step": 1, "description": "Read shader/animation skills", "details": "Read ~/.gemini/config/skills/godot-shaders/SKILL.md, ~/.gemini/config/skills/godot-animation/SKILL.md, and ~/.agents/skills_library_aas/skills/exploded-view/SKILL.md.", "pass": false },
+    { "step": 2, "description": "Write shaders", "details": "Create shaders/skin_layer_focus.gdshader and shaders/vrihi_division.gdshader using standard Mobile Vulkan spatial features (no screen-reading post hacks, explicit render_priority ordering for ghost shells so inner layers remain legible).", "pass": false },
+    { "step": 3, "description": "Build SkinLayerBlock", "details": "Instance res://assests/models/generated/skin_layers_block.glb and surgical_forceps.glb. Duplicate each layer's material once on _ready() so ghosting/highlighting never leaks across meshes. Add staged explode curve (outer layer lifts first), focus/isolate with ghost alpha, Vedini nerve pulse, clickable Area3D on layer 5 ('ui') per layer tag and layer slab, and interaction_event emission for near/far/explode/isolate/rotate.", "pass": false },
+    { "step": 4, "description": "Build VrihiDisplay", "details": "Instance res://assests/models/generated/vrihi_grain.glb (two instances; second hidden unless grain_count == 2). Wire vrihi_division.gdshader uniforms (divisions, glow_index, reveal_progress) and smooth rotation + scale animation + reactive vrihi_sliced signal.", "pass": false },
+    { "step": 5, "description": "Verify visually & headlessly", "details": "Capture Vulkan Mobile frames for assembled block, exploded block, Vedini focus/ghost, and Vrihi 1/18 glow into .agent/screenshots/TASK-5-*.png and inspect via read_file. Run headless scene/compile checks.", "pass": false }
+  ],
+  "dependencies": ["TASK-2", "TASK-3", "TASK-4"],
+  "prerequisites": ["P-1", "P-2", "P-11"],
+  "estimatedComplexity": "high",
+  "technicalNotes": [
+    "Avoid double-sided alpha sorting artifacts by lowering render_priority on ghosted shells and keeping opaque mode on the single active hero layer.",
+    "Preserve exact PDF Scene 10 behavior option: expose set_division_config(divisions, glow_count, grain_count, note_text) so Chapter 10 displays exact PDF text/note cleanly."
+  ]
+}

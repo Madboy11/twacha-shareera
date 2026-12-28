@@ -1,0 +1,36 @@
+{
+  "id": "TASK-2",
+  "title": "Author and export Blender 3D hero assets (skin block, forceps, vrihi grain, kshira-santana)",
+  "category": "feature",
+  "milestone": "M1",
+  "flows": ["FLOW-1"],
+  "description": "Use Blender MCP (if port 9876 is listening) or clean headless Blender 5.3.1 Python scripts in tools/blender/ to build, QA-audit, preview-render, and export 4 GLB assets matching docs/VR Script 17- NOV-2026.pdf references into assests/models/generated/. Save editable .blend files in tools/blender_src/. Never use AssetForge.",
+  "acceptanceCriteria": [
+    "tools/blender/ contains reproducible bpy build scripts for all 4 assets plus qa_audit_and_export.py",
+    "assests/models/generated/skin_layers_block.glb exists, <= 25000 tris, with 7 distinctly named layer meshes (Layer_01_Avabhasini .. Layer_07_Mamsadhara) and anatomical detail meshes (Detail_HairFollicle, Detail_SweatGland, Detail_SebaceousGland, Detail_Vessels, Detail_Nerves, Detail_Adipose, Detail_MuscleBase) matching PDF reference aesthetics (translucent pale outer, reddish Lohita, pale Shweta, coppery Tamra, nerve-rich Vedini, vascular/healing Rohini, fibrous fat+muscle-anchored Mamsadhara)",
+    "assests/models/generated/surgical_forceps.glb exists, <= 3000 tris, stainless steel PBR, pivot at pinch hinge/tip cleanly aligned to lift a skin layer",
+    "assests/models/generated/vrihi_grain.glb exists, <= 4000 tris, tapered organic barley/rice grain with normalized vertical UV.y (0 bottom -> 1 top) so shaders slice exact equal segments cleanly",
+    "assests/models/generated/kshira_santana.glb exists, <= 8000 tris, shallow dark metal/copper boiling-milk vessel with gently rippled layered cream sheets (santana) for Scene 2 embryological metaphor",
+    "All GLBs pass scale (1,1,1), +Y Up, outward normals, valid UVs, and material checks (no Blender-only unexported procedural nodes — bake textures or use Principled BSDF PBR inputs)",
+    "Preview PNG renders saved to .agent/screenshots/TASK-2-*.png and visually verified via read_file (front, 3/4, exploded skin block, forceps, vrihi, kshira-santana)",
+    "tools/blender/qa_report.json documents exact tri counts, mesh names, and material counts per GLB"
+  ],
+  "steps": [
+    { "step": 1, "description": "Read Blender skills", "details": "Read ~/.agents/skills_library_aas/skills/{blender-modeler,blender-materials,blender-asset-optimization,blender-godot-export,blender-medical-animation}/SKILL.md before authoring.", "pass": false },
+    { "step": 2, "description": "Check Blender MCP or headless CLI", "details": "Check if localhost:9876 is listening. If open, author via blender-mcp (execute_blender_code + look) and still save bpy scripts for reproducibility. If closed, run /usr/bin/blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/blender/<script>.py.", "pass": false },
+    { "step": 3, "description": "Build skin_layers_block.glb", "details": "Write tools/blender/build_skin_layers_block.py (~0.72 x 0.72 x 0.56 m block, slightly beveled front cutaway edges, distinct layered strata with clear top/side colors, organic slight surface waves, protruding fine hairs + follicles, coiled sweat glands, branching artery/vein capillaries, golden sensory nerve fibers inside Vedini, yellow adipose lobules inside Rohini/Mamsadhara boundary, red striated muscle anchor slab). Keep each layer its own Mesh object named Layer_01_Avabhasini .. Layer_07_Mamsadhara with unique MAT_ slots so Godot can highlight, peel, and ghost independently. Export packed Principled BSDF textures/colors cleanly.", "pass": false },
+    { "step": 4, "description": "Build surgical_forceps.glb", "details": "Write tools/blender/build_surgical_forceps.py (sleek anatomical forceps ~0.34 m long, brushed stainless Principled BSDF, beveled jaws, ergonomic ridges, origin near center grip so animation pinches layer edges cleanly).", "pass": false },
+    { "step": 5, "description": "Build vrihi_grain.glb", "details": "Write tools/blender/build_vrihi_grain.py (golden-ivory paddy/rice grain ~0.55 m tall display scale, slight natural ridge groove, clean cylindrical/planar UV with V exactly 0.0 at bottom tip and 1.0 at top tip so Godot shader slices N equal horizontal bands accurately).", "pass": false },
+    { "step": 6, "description": "Build kshira_santana.glb", "details": "Write tools/blender/build_kshira_santana.py (dark iron/brass kadhai-style bowl ~0.56 m diameter with handles, creamy off-white milk surface, and 3 gently rippled cream skin/layer ribbons lifted slightly to illustrate boiling milk santanika formation).", "pass": false },
+    { "step": 7, "description": "QA audit, preview render & export", "details": "Run tools/blender/qa_audit_and_export.py to verify budgets/transforms/normals/UVs, export GLBs with export_yup=True to assests/models/generated/, save .blend files to tools/blender_src/, render preview PNGs to .agent/screenshots/TASK-2-*.png (Eevee or Cycles CPU low samples), write tools/blender/qa_report.json, and inspect every PNG with read_file.", "pass": false },
+    { "step": 8, "description": "Verify Godot GLB import", "details": "Run /home/mbg/.local/bin/godot --headless --path . --import --quit and verify zero import errors on the 4 GLBs.", "pass": false }
+  ],
+  "dependencies": ["TASK-1"],
+  "prerequisites": ["P-1", "P-3", "P-4", "P-11"],
+  "estimatedComplexity": "high",
+  "technicalNotes": [
+    "In Blender 5.3.1, look up Principled BSDF node by type ('BSDF_PRINCIPLED'), never localized name.",
+    "Remember export_yup=True maps Blender Z-up to Godot Y-up cleanly.",
+    "Keep original human.glb and Sketchfab models in assests/models/ untouched."
+  ]
+}

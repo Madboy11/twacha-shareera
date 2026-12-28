@@ -1,0 +1,27 @@
+{
+  "id": "TASK-9",
+  "title": "Wire Scenes 05-08 (Avabhasini, Lohita, Shweta, Tamra) with immediate disease galleries",
+  "category": "assembly",
+  "milestone": "M2",
+  "flows": ["FLOW-3"],
+  "description": "Wire Scenes 05 (Avabhasini, 1/18), 06 (Lohita, 1/16), 07 (Shweta, 1/12), and 08 (Tamra, 1/8) with verbatim PDF Sanskrit shlokas, active-layer highlight + ghosting, surgical forceps peel animation on Layers 1 and 3, exact Vrihi fractional glow, immediate side-by-side disease photo galleries (zero confirmation gate), and reactive movement explanations + audio.",
+  "acceptanceCriteria": [
+    "Scene 05 (Avabhasini): Layer 1 glows + lifts with surgical forceps, Layers 2-7 ghost, Vrihi 1/18 glows, shloka verbatim, immediate side-by-side photos for Sidhma (3 panels) and Padmakantaka",
+    "Scene 06 (Lohita): Layer 2 highlighted, others ghost, Vrihi 1/16 glows, shloka verbatim, immediate photos for Tilakalaka (2), Nyaccha, Vyanga",
+    "Scene 07 (Shweta): Layer 3 highlighted + forceps peel, others ghost, Vrihi 1/12 glows, shloka + narration verbatim (including 'one-twelveth' & 'Mashak'), immediate photos for Charmadala (2), Ajagallika (2), Mashak",
+    "Scene 08 (Tamra): Layer 4 copper glow, others ghost, Vrihi 1/8 glows, shloka verbatim (including 'नामS'), immediate photos for Kilasa Kushtha",
+    "All disease photos are visible immediately on scene entry with exact captions underneath, clickable to zoom, and reactive cues play on layer switch / explode / photo zoom",
+    "Vulkan Mobile screenshots captured and visually verified via read_file: .agent/screenshots/TASK-9-ch05.png, ch06.png, ch07.png, ch08.png"
+  ],
+  "steps": [
+    { "step": 1, "description": "Bind layer focus presets 05-08", "details": "Verify data/chapters/05..08.tres focus_layer_index (0..3), Vrihi denominators (18, 16, 12, 8), forceps peel enabled on 05 & 07, verbatim shlokas/captions, and exact disease texture lists.", "pass": false },
+    { "step": 2, "description": "Tune camera framing & label spacing", "details": "Ensure SkinLayerBlock (left-center), VrihiDisplay (flank/upper-right), ShlokaScrollPanel (top/left-readable), DiseaseGalleryPanel (right/lower-arc), and ChapterControls never overlap at desktop spawn or 1.8-2.5 m VR distance.", "pass": false },
+    { "step": 3, "description": "Capture & verify Ch 05-08", "details": "Render Vulkan Mobile screenshots for Ch 05, 06, 07, 08 into .agent/screenshots/TASK-9-*.png (plus one zoomed disease card shot), inspect every PNG via read_file, fix any visual overlap or sorting issues, and run headless boot check.", "pass": false }
+  ],
+  "dependencies": ["TASK-8"],
+  "prerequisites": ["P-1", "P-2"],
+  "estimatedComplexity": "medium",
+  "technicalNotes": [
+    "Keep exact PDF text verbatim per user instruction — do not silently rewrite 'नामS', 'one-twelveth', or 'Mashak'."
+  ]
+}

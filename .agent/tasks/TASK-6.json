@@ -1,0 +1,28 @@
+{
+  "id": "TASK-6",
+  "title": "Build immediate DiseaseGalleryPanel and VR/desktop ChapterControls UI",
+  "category": "feature",
+  "milestone": "M1",
+  "flows": ["FLOW-2"],
+  "description": "Build the side-by-side 3D DiseaseGalleryPanel showing all extracted PDF disease photos immediately (ZERO confirmation or blur gate) with only the exact disease name caption beneath each photo plus click/trigger zoom inspection, and build ChapterControls (Prev Layer, Next Layer, Hub, Explode toggle/slider, Rotate Left/Right, Replay Audio, Mute) synced for VR laser rays (layer 5 'ui') and desktop fallback.",
+  "acceptanceCriteria": [
+    "scenes/components/disease_gallery_panel.tscn + scripts/disease_gallery_panel.gd display 1-5 disease photos side-by-side immediately on scene entry with NO confirmation dialog, NO click-to-reveal gate, and exact PDF caption below each photo",
+    "Clicking/triggering any disease card toggles a crisp enlarged view facing the player and emits photo_zoomed(label) for reactive feedback",
+    "Cards preserve each image's real aspect ratio (no stretching/cropping important lesions) and keep crisp contrast against the dark lab background",
+    "scenes/components/chapter_controls.tscn + scripts/chapter_controls.gd sit comfortably in reach (VR world-space dock beside the station + matching desktop hotkeys/buttons) on layer 5 ('ui') with Prev, Next, Hub, Explode, Replay, and Mute controls",
+    "Visual Vulkan Mobile capture saved to .agent/screenshots/TASK-6-gallery.png (tested with Rohini's 5 diseases AND Avabhasini's 2 diseases) and inspected via read_file"
+  ],
+  "steps": [
+    { "step": 1, "description": "Read UI skills", "details": "Read ~/.gemini/config/skills/game-ui-ux/SKILL.md and ~/.gemini/config/skills/godot-ui-control/SKILL.md.", "pass": false },
+    { "step": 2, "description": "Build DiseaseGalleryPanel", "details": "Use textured QuadMesh cards with aspect-preserving framing, opaque navy backing panel, gold/cyan trim matching controller_info_panel.tscn, crisp caption Label3Ds below each image (using NotoSansDevanagariUI fallback font chain), layer 5 Area3D hitboxes for hover highlight + zoom toggle, and automatic clear/hide on scenes without diseases.", "pass": false },
+    { "step": 3, "description": "Build ChapterControls", "details": "Create compact VR floating control bar (layer 5 'ui' buttons + hover/click haptics + keyboard shortcuts N/P/H/E/M for desktop testing). Wire typed signals: prev_pressed, next_pressed, hub_pressed, explode_toggled(exploded), rotate_requested(dir), replay_audio_pressed, mute_toggled(muted).", "pass": false },
+    { "step": 4, "description": "Verify visually & headlessly", "details": "Render .agent/screenshots/TASK-6-gallery.png using Vulkan Mobile Movie Maker showing both 2-image and 5-image layouts + zoomed card + ChapterControls; inspect via read_file and verify zero errors headlessly.", "pass": false }
+  ],
+  "dependencies": ["TASK-1", "TASK-4"],
+  "prerequisites": ["P-1", "P-2"],
+  "estimatedComplexity": "medium",
+  "technicalNotes": [
+    "Explicit user rule: display images immediately with zero confirmation gate.",
+    "Respect Scene 5 button text note: keep PDF-verbatim text where applicable, while keeping Prev/Hub/Next intuitive for full navigation."
+  ]
+}

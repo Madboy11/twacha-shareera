@@ -1,0 +1,25 @@
+{
+  "id": "TASK-12",
+  "title": "Update README (audio swap guide & PDF notes), CHANGELOG, and Obsidian logs",
+  "category": "docs",
+  "milestone": "M3",
+  "flows": ["FLOW-4"],
+  "description": "Update README.md, CHANGELOG.md, and Obsidian Agent-Memory logs with v1.0.0 features, Blender rebuild commands, exact drop-in replacement guide for real Sanskrit shloka audio recordings, Quest 3 on-device QA checklist, and the verbatim PDF errata list logged for future optional edits.",
+  "acceptanceCriteria": [
+    "README.md documents all 12 scenes, Blender rebuild pipeline (no AssetForge), Devanagari fonts credit (SIL OFL), audio swap table listing exact res://assests/audio/shlokas/chXX_shloka.ogg filenames, Quest 3 on-device verification checklist, CC-BY-4.0 Sketchfab credits preserved, and verbatim PDF notes section (listing untouched PDF items for later user review)",
+    "CHANGELOG.md adds [1.0.0] release entry accurately summarizing M1-M3 changes and verified APK metadata",
+    "Obsidian daily log (/home/mbg/Applications/Obsidian Vault/Agent-Memory/logs/YYYY-MM-DD.md) and project changelog (/home/mbg/Applications/Obsidian Vault/Agent-Memory/logs/projects/Twacha-Shareera.md) updated with paths and verification results",
+    "No unrelated dirty files in addons/godot_ai/ committed"
+  ],
+  "steps": [
+    { "step": 1, "description": "Update README.md & CHANGELOG.md", "details": "Document v1.0.0 features, controls, directory tree, drop-in shloka audio replacement instructions, Quest 3 testing checklist, Blender rebuild steps, credits, and the verbatim PDF discrepancy checklist (Scene 5 'Next Laye', Scene 7 'one-twelveth'/'Mashak', Scene 8 'नामS', Scene 10 '5 equal parts' vs '1 Vrihi', Scene 11 'Vidhradi', Scene 12 stock graphic '1 1/2').", "pass": false },
+    { "step": 2, "description": "Update Obsidian logs", "details": "Append timestamped entry to /home/mbg/Applications/Obsidian Vault/Agent-Memory/logs/2026-12-28.md (linking [[projects/Twacha-Shareera]]) and update Twacha-Shareera.md.", "pass": false },
+    { "step": 3, "description": "Final sanity check", "details": "Confirm git status shows only intended committed/untracked state and tests/tasks.json reflect 12/12 passing (after marking TASK-12 passes=true right before final commit).", "pass": false }
+  ],
+  "dependencies": ["TASK-11"],
+  "prerequisites": [],
+  "estimatedComplexity": "low",
+  "technicalNotes": [
+    "Do NOT push to GitHub or publish a release unless the user explicitly asks."
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "id": "TASK-10",
+  "title": "Wire Scenes 09-12 (Vedini, Rohini, Mamsadhara, Summary table + sequential light-up)",
+  "category": "assembly",
+  "milestone": "M2",
+  "flows": ["FLOW-3"],
+  "description": "Wire Scenes 09 (Vedini, 1/5), 10 (Rohini, PDF-verbatim text & animation note), 11 (Mamsadhara, 2 stacked Vrihi grains), and 12 (Summary: all 7 layers assemble together + sequential light-up + crisp table matching PDF rows 1/18 .. 2 Vrihi) with immediate clinical photo galleries and reactive movement/part explanations + audio.",
+  "acceptanceCriteria": [
+    "Scene 09 (Vedini): Layer 5 highlighted with subtle sensory nerve pulse, others ghost, Vrihi 1/5 animated division, shloka verbatim, immediate photos for Kushtha (2) and Visarpa",
+    "Scene 10 (Rohini): Layer 6 highlighted + forceps lift, others ghost, shloka & narration verbatim ('equal to one Vrihi') and PDF's exact Scene 10 animation note preserved verbatim until user requests edits, immediate photos for Granthi, Apachi, Arbuda -Neoplasm, Shlipada – Filariasis, Galaganda – Goitre",
+    "Scene 11 (Mamsadhara): Layer 7 highlighted against muscle fascia, others ghost, 2 stacked glowing Vrihi grains, shloka verbatim, immediate photos for Bhagandara, Vidhradi (verbatim caption), Arsha",
+    "Scene 12 (Summary): All 7 layers assemble together, each layer lights up sequentially (1..7 loop), interactive click-any-layer jump/inspect works, in-engine Summary Table displays all 7 exact PDF rows (1/18, 1/16, 1/12, 1/8, 1/5, 1 Vrihi, 2 Vrihi + diseases), and final narration plays (stock p. 24 1-1/2 infographic NOT embedded)",
+    "Vulkan Mobile screenshots captured and inspected via read_file: .agent/screenshots/TASK-10-ch09.png, ch10.png, ch11.png, ch12.png"
+  ],
+  "steps": [
+    { "step": 1, "description": "Build SummaryTablePanel", "details": "Create scenes/components/summary_table_panel.tscn + scripts/summary_table_panel.gd rendering a high-contrast 7-row comparison table (Layer | Thickness | Diseases) synced to SkinLayerBlock.summary_layer_lit(index) so the active row glows in lockstep with the 3D layer.", "pass": false },
+    { "step": 2, "description": "Wire Ch 09-12 in ChapterDirector", "details": "Verify focus_layer_index (4, 5, 6), Vedini nerve pulse, Rohini 5-photo layout spacing (zero overlap), Mamsadhara 2-grain stack, and Scene 12 sequential assembly + click-to-jump-to-layer support.", "pass": false },
+    { "step": 3, "description": "Capture & verify Ch 09-12", "details": "Render Vulkan Mobile screenshots for Ch 09, 10, 11, 12 into .agent/screenshots/TASK-10-*.png, visually inspect every PNG via read_file, fix any overlap/contrast/clipping issues, and verify clean headless run.", "pass": false }
+  ],
+  "dependencies": ["TASK-9"],
+  "prerequisites": ["P-1", "P-2"],
+  "estimatedComplexity": "high",
+  "technicalNotes": [
+    "Explicit user choice: yes we need ALL scenes including Scene 12, immediate images with no confirmation, and PDF text kept as-is."
+  ]
+}
