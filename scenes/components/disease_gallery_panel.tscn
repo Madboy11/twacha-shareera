@@ -1,0 +1,48 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/disease_gallery_panel.gd" id="1_gallery"]
+
+[node name="DiseaseGalleryPanel" type="Node3D"]
+script = ExtResource("1_gallery")
+
+[node name="PanelRoot" type="Node3D" parent="."]
+
+[node name="FrameBacking" type="MeshInstance3D" parent="PanelRoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.02)
+cast_shadow = 0
+
+[node name="TopRail" type="MeshInstance3D" parent="PanelRoot"]
+cast_shadow = 0
+
+[node name="BottomRail" type="MeshInstance3D" parent="PanelRoot"]
+cast_shadow = 0
+
+[node name="HeaderPip" type="MeshInstance3D" parent="PanelRoot"]
+cast_shadow = 0
+
+[node name="HeaderDivider" type="MeshInstance3D" parent="PanelRoot"]
+cast_shadow = 0
+
+[node name="TitleLabel" type="Label3D" parent="PanelRoot"]
+pixel_size = 0.00050
+shaded = false
+render_priority = 4
+outline_size = 0
+text = "CLINICAL GALLERY"
+font_size = 64
+horizontal_alignment = 0
+
+[node name="CountLabel" type="Label3D" parent="PanelRoot"]
+pixel_size = 0.00044
+shaded = false
+render_priority = 4
+outline_size = 0
+text = "0 PHOTOS"
+font_size = 52
+horizontal_alignment = 2
+
+[node name="CardsRoot" type="Node3D" parent="PanelRoot"]
+
+[node name="ZoomOverlay" type="Node3D" parent="."]
+visible = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.24)

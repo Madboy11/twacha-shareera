@@ -1,0 +1,52 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/chapter_controls.gd" id="1_controls"]
+
+[node name="ChapterControls" type="Node3D"]
+script = ExtResource("1_controls")
+
+[node name="DockRoot" type="Node3D" parent="."]
+
+[node name="FrameBacking" type="MeshInstance3D" parent="DockRoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.018)
+cast_shadow = 0
+
+[node name="TopRail" type="MeshInstance3D" parent="DockRoot"]
+cast_shadow = 0
+
+[node name="BottomRail" type="MeshInstance3D" parent="DockRoot"]
+cast_shadow = 0
+
+[node name="HeaderPip" type="MeshInstance3D" parent="DockRoot"]
+cast_shadow = 0
+
+[node name="HeaderLabel" type="Label3D" parent="DockRoot"]
+pixel_size = 0.00042
+shaded = false
+render_priority = 4
+outline_size = 0
+text = "CHAPTER CONTROLS"
+font_size = 54
+horizontal_alignment = 0
+
+[node name="ChapterBadge" type="Label3D" parent="DockRoot"]
+pixel_size = 0.00042
+shaded = false
+render_priority = 4
+outline_size = 0
+text = "01 / 12"
+font_size = 54
+horizontal_alignment = 0
+
+[node name="KeyHintLabel" type="Label3D" parent="DockRoot"]
+pixel_size = 0.00042
+shaded = false
+render_priority = 4
+outline_size = 0
+text = "VR Laser / Keys"
+font_size = 48
+horizontal_alignment = 2
+
+[node name="ButtonsRoot" type="Node3D" parent="DockRoot"]
+
+[node name="SliderRoot" type="Node3D" parent="DockRoot"]
