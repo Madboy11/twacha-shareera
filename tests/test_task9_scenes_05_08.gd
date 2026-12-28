@@ -124,6 +124,7 @@ func _run_all() -> void:
 
 	# --- Scene 08: Tamra (1/8, Layer 4, Copper glow, Forceps OFF, 2 disease cards, 'नामS') ---
 	director.select_chapter(7)
+	await create_timer(0.45).timeout
 	await process_frame
 	var ch08: ChapterData = director.get_chapter(7)
 	_check(skin.visible and skin.get_focus_layer() == 3, "Ch08 focuses Layer 4 (index 3)")

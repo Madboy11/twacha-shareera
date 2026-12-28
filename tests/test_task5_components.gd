@@ -62,7 +62,7 @@ func _run_all() -> void:
 	_assert("layer_isolated" in events, "layer_isolated emitted")
 
 	# Check Vedini focus sets pulse_strength > 0 on Vedini slab & Detail_Nerves, and ghosts others.
-	skin.set_focus_layer(4)
+	skin.set_focus_layer(4, false)
 	var vedini_slab: MeshInstance3D = skin.find_child("Layer_05_Vedini", true, false) as MeshInstance3D
 	var nerves_mi: MeshInstance3D = skin.find_child("Detail_Nerves", true, false) as MeshInstance3D
 	var avab_slab: MeshInstance3D = skin.find_child("Layer_01_Avabhasini", true, false) as MeshInstance3D

@@ -64,6 +64,13 @@ const PDF_SUMMARY_ROWS: Array[Dictionary] = [
 	{"layer": "Mamsadhara", "thickness": "2 Vrihi", "diseases": "Bhagandara, Vidradhi, Arsha"},
 ]
 
+const ROW_LERP_SPEED: float = 12.0
+const COLOR_EPS: float = 0.004
+
+
+static func _color_close(a: Color, b: Color) -> bool:
+	return absf(a.r - b.r) <= COLOR_EPS and absf(a.g - b.g) <= COLOR_EPS and absf(a.b - b.b) <= COLOR_EPS and absf(a.a - b.a) <= COLOR_EPS
+
 @export var render_priority_override: int = 2
 
 @onready var viewport: SubViewport = $ContentViewport
@@ -86,6 +93,16 @@ var _ui_font_bold: FontVariation = null
 
 var _row_panels: Array[Panel] = []
 var _row_styles: Array[StyleBoxFlat] = []
+var _row_target_bg: Array[Color] = []
+var _row_target_border: Array[Color] = []
+var _row_target_border_left: Array[float] = []
+var _row_border_left_cur: Array[float] = []
+var _row_target_pill_bg: Array[Color] = []
+var _row_target_pill_border: Array[Color] = []
+var _row_target_thick_col: Array[Color] = []
+var _row_target_idx_col: Array[Color] = []
+var _row_target_arrow_col: Array[Color] = []
+var _row_styles_animating: bool = false
 var _row_idx_labels: Array[Label] = []
 var _row_name_labels: Array[Label] = []
 var _row_thick_pills: Array[Panel] = []
@@ -111,16 +128,70 @@ func _ready() -> void:
 	_build_hit_areas()
 	_is_ready = true
 	_populate_rows()
-	_refresh_row_styles()
+	_refresh_row_styles(true)
 	_mark_viewport_dirty(4)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not _is_ready:
 		return
+	if _row_styles_animating and visible:
+		var dt: float = clampf(delta, 0.0, 0.1)
+		var w: float = 1.0 - exp(-ROW_LERP_SPEED * dt)
+		var still_dirty: bool = false
+		for i: int in _row_styles.size():
+			var rs: StyleBoxFlat = _row_styles[i]
+			var ps: StyleBoxFlat = _row_thick_styles[i]
+			if not _color_close(rs.bg_color, _row_target_bg[i]):
+				rs.bg_color = rs.bg_color.lerp(_row_target_bg[i], w)
+				still_dirty = true
+			else:
+				rs.bg_color = _row_target_bg[i]
+			if not _color_close(rs.border_color, _row_target_border[i]):
+				rs.border_color = rs.border_color.lerp(_row_target_border[i], w)
+				still_dirty = true
+			else:
+				rs.border_color = _row_target_border[i]
+			if absf(_row_border_left_cur[i] - _row_target_border_left[i]) > 0.08:
+				_row_border_left_cur[i] = lerpf(_row_border_left_cur[i], _row_target_border_left[i], w)
+				rs.border_width_left = int(round(_row_border_left_cur[i]))
+				still_dirty = true
+			else:
+				_row_border_left_cur[i] = _row_target_border_left[i]
+				rs.border_width_left = int(round(_row_target_border_left[i]))
+			if not _color_close(ps.bg_color, _row_target_pill_bg[i]):
+				ps.bg_color = ps.bg_color.lerp(_row_target_pill_bg[i], w)
+				still_dirty = true
+			else:
+				ps.bg_color = _row_target_pill_bg[i]
+			if not _color_close(ps.border_color, _row_target_pill_border[i]):
+				ps.border_color = ps.border_color.lerp(_row_target_pill_border[i], w)
+				still_dirty = true
+			else:
+				ps.border_color = _row_target_pill_border[i]
+			var cur_tc: Color = _row_thick_labels[i].get_theme_color("font_color")
+			if not _color_close(cur_tc, _row_target_thick_col[i]):
+				_row_thick_labels[i].add_theme_color_override("font_color", cur_tc.lerp(_row_target_thick_col[i], w))
+				still_dirty = true
+			else:
+				_row_thick_labels[i].add_theme_color_override("font_color", _row_target_thick_col[i])
+			var cur_ic: Color = _row_idx_labels[i].get_theme_color("font_color")
+			if not _color_close(cur_ic, _row_target_idx_col[i]):
+				_row_idx_labels[i].add_theme_color_override("font_color", cur_ic.lerp(_row_target_idx_col[i], w))
+				still_dirty = true
+			else:
+				_row_idx_labels[i].add_theme_color_override("font_color", _row_target_idx_col[i])
+			var cur_ac: Color = _row_arrow_labels[i].get_theme_color("font_color")
+			if not _color_close(cur_ac, _row_target_arrow_col[i]):
+				_row_arrow_labels[i].add_theme_color_override("font_color", cur_ac.lerp(_row_target_arrow_col[i], w))
+				still_dirty = true
+			else:
+				_row_arrow_labels[i].add_theme_color_override("font_color", _row_target_arrow_col[i])
+		_row_styles_animating = still_dirty
+		_mark_viewport_dirty(2)
 	if _vp_dirty_frames > 0:
 		_vp_dirty_frames -= 1
-		if _vp_dirty_frames == 0:
+		if _vp_dirty_frames == 0 and not _row_styles_animating:
 			viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 
 
@@ -360,6 +431,15 @@ func _build_ui() -> void:
 	# 7 fixed-height data rows
 	_row_panels.clear()
 	_row_styles.clear()
+	_row_target_bg.clear()
+	_row_target_border.clear()
+	_row_target_border_left.clear()
+	_row_border_left_cur.clear()
+	_row_target_pill_bg.clear()
+	_row_target_pill_border.clear()
+	_row_target_thick_col.clear()
+	_row_target_idx_col.clear()
+	_row_target_arrow_col.clear()
 	_row_idx_labels.clear()
 	_row_name_labels.clear()
 	_row_thick_pills.clear()
@@ -431,6 +511,15 @@ func _build_ui() -> void:
 
 		_row_panels.append(rp)
 		_row_styles.append(rs)
+		_row_target_bg.append(rs.bg_color)
+		_row_target_border.append(rs.border_color)
+		_row_target_border_left.append(4.0)
+		_row_border_left_cur.append(4.0)
+		_row_target_pill_bg.append(ps.bg_color)
+		_row_target_pill_border.append(ps.border_color)
+		_row_target_thick_col.append(COLOR_CYAN)
+		_row_target_idx_col.append(COLOR_TEXT_MUTED)
+		_row_target_arrow_col.append(COLOR_TEXT_MUTED)
 		_row_swatches.append(swatch)
 		_row_idx_labels.append(idx_lbl)
 		_row_name_labels.append(name_lbl)
@@ -517,71 +606,98 @@ func _populate_rows() -> void:
 		_row_dis_labels[i].text = str(item.get("diseases", ""))
 
 
-func _refresh_row_styles() -> void:
+func _refresh_row_styles(instant: bool = false) -> void:
 	for i: int in _row_styles.size():
 		var is_active: bool = (i == _active_layer)
 		var is_hover: bool = (i == _hovered_row)
 		var rs: StyleBoxFlat = _row_styles[i]
 		var ps: StyleBoxFlat = _row_thick_styles[i]
 
+		var t_bg: Color
+		var t_bd: Color
+		var t_bw_l: float
+		var t_bw_o: int
+		var t_p_bg: Color
+		var t_p_bd: Color
+		var t_thick: Color
+		var t_idx: Color
+		var t_arrow: Color
+
 		if is_active:
-			rs.bg_color = COLOR_ROW_ACTIVE
-			rs.border_width_left = 10
-			rs.border_width_top = 3
-			rs.border_width_right = 3
-			rs.border_width_bottom = 3
-			rs.border_color = COLOR_GOLD
-			ps.bg_color = Color(0.28, 0.20, 0.04, 1.0)
-			ps.border_color = COLOR_GOLD
-			_row_thick_labels[i].add_theme_color_override("font_color", COLOR_GOLD)
-			_row_idx_labels[i].add_theme_color_override("font_color", COLOR_GOLD)
+			t_bg = COLOR_ROW_ACTIVE
+			t_bd = COLOR_GOLD
+			t_bw_l = 10.0
+			t_bw_o = 3
+			t_p_bg = Color(0.28, 0.20, 0.04, 1.0)
+			t_p_bd = COLOR_GOLD
+			t_thick = COLOR_GOLD
+			t_idx = COLOR_GOLD
+			t_arrow = COLOR_GOLD
 			_row_name_labels[i].add_theme_color_override("font_color", Color.WHITE)
 			_row_dis_labels[i].add_theme_color_override("font_color", Color.WHITE)
-			_row_arrow_labels[i].add_theme_color_override("font_color", COLOR_GOLD)
 		elif is_hover:
-			rs.bg_color = COLOR_ROW_HOVER
-			rs.border_width_left = 8
-			rs.border_width_top = 2
-			rs.border_width_right = 2
-			rs.border_width_bottom = 2
-			rs.border_color = COLOR_CYAN
-			ps.bg_color = Color(0.08, 0.22, 0.36, 1.0)
-			ps.border_color = COLOR_CYAN
-			_row_thick_labels[i].add_theme_color_override("font_color", COLOR_CYAN)
-			_row_idx_labels[i].add_theme_color_override("font_color", COLOR_CYAN)
+			t_bg = COLOR_ROW_HOVER
+			t_bd = COLOR_CYAN
+			t_bw_l = 8.0
+			t_bw_o = 2
+			t_p_bg = Color(0.08, 0.22, 0.36, 1.0)
+			t_p_bd = COLOR_CYAN
+			t_thick = COLOR_CYAN
+			t_idx = COLOR_CYAN
+			t_arrow = COLOR_CYAN
 			_row_name_labels[i].add_theme_color_override("font_color", Color.WHITE)
 			_row_dis_labels[i].add_theme_color_override("font_color", Color.WHITE)
-			_row_arrow_labels[i].add_theme_color_override("font_color", COLOR_CYAN)
 		elif _all_lit_mode:
-			rs.bg_color = COLOR_ROW_ALL_LIT
-			rs.border_width_left = 6
-			rs.border_width_top = 2
-			rs.border_width_right = 2
-			rs.border_width_bottom = 2
-			rs.border_color = Color(0.32, 0.88, 1.0, 0.72)
-			ps.bg_color = Color(0.08, 0.18, 0.32, 1.0)
-			ps.border_color = Color(0.95, 0.78, 0.34, 0.75)
-			_row_thick_labels[i].add_theme_color_override("font_color", COLOR_GOLD)
-			_row_idx_labels[i].add_theme_color_override("font_color", COLOR_CYAN)
+			t_bg = COLOR_ROW_ALL_LIT
+			t_bd = Color(0.32, 0.88, 1.0, 0.72)
+			t_bw_l = 6.0
+			t_bw_o = 2
+			t_p_bg = Color(0.08, 0.18, 0.32, 1.0)
+			t_p_bd = Color(0.95, 0.78, 0.34, 0.75)
+			t_thick = COLOR_GOLD
+			t_idx = COLOR_CYAN
+			t_arrow = COLOR_CYAN
 			_row_name_labels[i].add_theme_color_override("font_color", COLOR_TEXT_LIGHT)
 			_row_dis_labels[i].add_theme_color_override("font_color", COLOR_TEXT_LIGHT)
-			_row_arrow_labels[i].add_theme_color_override("font_color", COLOR_CYAN)
 		else:
-			rs.bg_color = COLOR_ROW_EVEN if (i % 2 == 0) else COLOR_ROW_ODD
-			rs.border_width_left = 4
-			rs.border_width_top = 1
-			rs.border_width_right = 1
-			rs.border_width_bottom = 1
-			rs.border_color = COLOR_BORDER_IDLE
-			ps.bg_color = Color(0.08, 0.16, 0.28, 1.0)
-			ps.border_color = Color(0.32, 0.72, 0.90, 0.52)
-			_row_thick_labels[i].add_theme_color_override("font_color", COLOR_CYAN)
-			_row_idx_labels[i].add_theme_color_override("font_color", COLOR_TEXT_MUTED)
+			t_bg = COLOR_ROW_EVEN if (i % 2 == 0) else COLOR_ROW_ODD
+			t_bd = COLOR_BORDER_IDLE
+			t_bw_l = 4.0
+			t_bw_o = 1
+			t_p_bg = Color(0.08, 0.16, 0.28, 1.0)
+			t_p_bd = Color(0.32, 0.72, 0.90, 0.52)
+			t_thick = COLOR_CYAN
+			t_idx = COLOR_TEXT_MUTED
+			t_arrow = COLOR_TEXT_MUTED
 			_row_name_labels[i].add_theme_color_override("font_color", COLOR_TEXT_LIGHT)
 			_row_dis_labels[i].add_theme_color_override("font_color", COLOR_TEXT_LIGHT)
-			_row_arrow_labels[i].add_theme_color_override("font_color", COLOR_TEXT_MUTED)
+
+		_row_target_bg[i] = t_bg
+		_row_target_border[i] = t_bd
+		_row_target_border_left[i] = t_bw_l
+		_row_target_pill_bg[i] = t_p_bg
+		_row_target_pill_border[i] = t_p_bd
+		_row_target_thick_col[i] = t_thick
+		_row_target_idx_col[i] = t_idx
+		_row_target_arrow_col[i] = t_arrow
+		rs.border_width_top = t_bw_o
+		rs.border_width_right = t_bw_o
+		rs.border_width_bottom = t_bw_o
+
+		if instant:
+			rs.bg_color = t_bg
+			rs.border_color = t_bd
+			_row_border_left_cur[i] = t_bw_l
+			rs.border_width_left = int(round(t_bw_l))
+			ps.bg_color = t_p_bg
+			ps.border_color = t_p_bd
+			_row_thick_labels[i].add_theme_color_override("font_color", t_thick)
+			_row_idx_labels[i].add_theme_color_override("font_color", t_idx)
+			_row_arrow_labels[i].add_theme_color_override("font_color", t_arrow)
 
 		_row_swatches[i].color = LAYER_SWATCH_COLORS[i]
+
+	_row_styles_animating = not instant
 
 
 func _on_row_input_event(_camera: Node, event: InputEvent, _event_position: Vector3, _normal: Vector3, _shape_idx: int, layer_idx: int) -> void:

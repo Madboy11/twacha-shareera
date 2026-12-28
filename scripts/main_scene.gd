@@ -40,10 +40,21 @@ const LAYER_NAMES_NUMBERED: PackedStringArray = [
 @onready var subtitle_text_lbl: Label = $HUD/SubtitleToast/Margin/VBox/TextLabel
 @onready var desktop_info_card: DesktopInfoCard = $HUD/InfoCard
 
+const LIGHT_LERP_SPEED: float = 6.5
+
 var _zone_center := Vector2.ZERO
 var _current_scene_index: int = 0
 var _current_chapter: ChapterData = null
 var _light_target: Vector3 = Vector3(0.0, 1.35, 0.0)
+var _light_aim_cur: Vector3 = Vector3(0.0, 1.35, 0.0)
+var _target_bottom_col: Color = Color(0.24, 0.84, 1.0, 1.0)
+var _target_rim_col: Color = Color(0.35, 0.78, 1.0, 1.0)
+var _target_bottom_energy: float = 1.35
+var _target_key_col: Color = Color(1.0, 0.96, 0.91, 1.0)
+var _target_key_energy: float = 6.8
+var _target_fill_col: Color = Color(0.62, 0.84, 1.0, 1.0)
+var _target_fill_energy: float = 1.6
+var _lights_initialized: bool = false
 var _body_home_pos: Vector3 = Vector3.ZERO
 var _subtitle_hide_timer: float = 0.0
 var _subtitle_speaker: String = ""
@@ -51,6 +62,7 @@ var _subtitle_text: String = ""
 var _ui_font_reg: FontVariation = null
 var _ui_font_bold: FontVariation = null
 var _cli_forced_near: bool = false
+var _initializing_cli_near: bool = false
 
 
 func _ready() -> void:
@@ -66,10 +78,12 @@ func _ready() -> void:
 	_configure_components()
 
 	var initial_index: int = _resolve_initial_chapter_index()
+	_initializing_cli_near = _cli_forced_near
 	if initial_index >= 0:
 		chapter_director.select_chapter(initial_index, true)
 	else:
 		chapter_director.select_chapter(0, true)
+	_initializing_cli_near = false
 
 	if _cli_forced_near:
 		vr_rig.global_position = Vector3(0.0, 0.0, 2.32 if (initial_index == 0) else 2.95)
@@ -168,7 +182,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	_update_dynamic_tracking()
+	_update_dynamic_tracking(delta)
+	_update_smooth_lights(delta)
 	if hint_label != null and not vr_rig.is_vr_active:
 		hint_label.visible = Input.mouse_mode != Input.MOUSE_MODE_CAPTURED
 	if _subtitle_hide_timer > 0.0:
@@ -177,7 +192,30 @@ func _process(delta: float) -> void:
 			_set_subtitle_display("", "")
 
 
-func _update_dynamic_tracking() -> void:
+func _update_smooth_lights(delta: float) -> void:
+	var dt: float = clampf(delta, 0.0, 0.1)
+	var lw: float = 1.0 - exp(-LIGHT_LERP_SPEED * dt)
+	if chamber_bottom_light != null:
+		if not chamber_bottom_light.light_color.is_equal_approx(_target_bottom_col):
+			chamber_bottom_light.light_color = chamber_bottom_light.light_color.lerp(_target_bottom_col, lw)
+		if absf(chamber_bottom_light.light_energy - _target_bottom_energy) > 0.005:
+			chamber_bottom_light.light_energy = lerpf(chamber_bottom_light.light_energy, _target_bottom_energy, lw)
+	if body_rim_light != null:
+		if not body_rim_light.light_color.is_equal_approx(_target_rim_col):
+			body_rim_light.light_color = body_rim_light.light_color.lerp(_target_rim_col, lw)
+	if body_key_light != null:
+		if not body_key_light.light_color.is_equal_approx(_target_key_col):
+			body_key_light.light_color = body_key_light.light_color.lerp(_target_key_col, lw)
+		if absf(body_key_light.light_energy - _target_key_energy) > 0.005:
+			body_key_light.light_energy = lerpf(body_key_light.light_energy, _target_key_energy, lw)
+	if body_fill_light != null:
+		if not body_fill_light.light_color.is_equal_approx(_target_fill_col):
+			body_fill_light.light_color = body_fill_light.light_color.lerp(_target_fill_col, lw)
+		if absf(body_fill_light.light_energy - _target_fill_energy) > 0.005:
+			body_fill_light.light_energy = lerpf(body_fill_light.light_energy, _target_fill_energy, lw)
+
+
+func _update_dynamic_tracking(delta: float = 0.016) -> void:
 	if vr_rig == null:
 		return
 	var head_pos: Vector3 = vr_rig.get_head_position()
@@ -207,7 +245,7 @@ func _update_dynamic_tracking() -> void:
 	if disease_gallery != null and disease_gallery.visible and disease_gallery.is_zoomed():
 		disease_gallery.face_zoom_toward(head_pos)
 
-	_aim_chamber_lights(_light_target)
+	_aim_chamber_lights(_light_target, delta)
 
 
 func _configure_rig() -> void:
@@ -310,6 +348,7 @@ func _apply_station_layout(chapter: ChapterData) -> void:
 	kshira_santana.visible = false
 	skin_layer_block.visible = false
 	skin_layer_block.stop_summary_sequence()
+	skin_layer_block.set_selection_locked(false, -1)
 	vrihi_display.visible = false
 	vrihi_display.set_auto_rotate(false)
 
@@ -367,7 +406,8 @@ func _apply_station_layout(chapter: ChapterData) -> void:
 			skin_layer_block.rotation = Vector3(0.0, deg_to_rad(16.0), 0.0)
 			skin_layer_block.scale = Vector3.ONE * 0.86
 			skin_layer_block.set_tags_visible(true)
-			skin_layer_block.set_focus_layer(-1)
+			skin_layer_block.set_selection_locked(false, -1)
+			skin_layer_block.set_focus_layer(-1, false)
 			skin_layer_block.set_explode(0.0, false)
 			skin_layer_block.set_explode(chapter.default_explode if chapter.default_explode > 0.05 else 0.88, true)
 
@@ -447,8 +487,9 @@ func _apply_station_layout(chapter: ChapterData) -> void:
 			skin_layer_block.rotation = Vector3(0.0, deg_to_rad(14.0), 0.0)
 			skin_layer_block.scale = Vector3.ONE * 0.92
 			skin_layer_block.set_tags_visible(true)
-			skin_layer_block.set_explode(target_explode, false)
-			skin_layer_block.set_focus_layer(focus_idx)
+			skin_layer_block.set_selection_locked(true, focus_idx)
+			skin_layer_block.set_explode(target_explode, not _initializing_cli_near)
+			skin_layer_block.set_focus_layer(focus_idx, not _initializing_cli_near)
 
 			vrihi_display.visible = true
 			var denom: int = maxi(chapter.vrihi_denominator, 1)
@@ -508,7 +549,8 @@ func _apply_station_layout(chapter: ChapterData) -> void:
 			skin_layer_block.rotation = Vector3(0.0, deg_to_rad(16.0), 0.0)
 			skin_layer_block.scale = Vector3.ONE * 0.96
 			skin_layer_block.set_tags_visible(true)
-			skin_layer_block.set_focus_layer(-1)
+			skin_layer_block.set_selection_locked(false, -1)
+			skin_layer_block.set_focus_layer(-1, false)
 			skin_layer_block.set_explode(0.0, false)
 			skin_layer_block.start_summary_sequence(0.95, true)
 
@@ -524,18 +566,28 @@ func _apply_station_layout(chapter: ChapterData) -> void:
 
 
 func _set_chamber_light_palette(bottom_col: Color, rim_col: Color, bottom_energy: float, warm_clinical: bool = false) -> void:
-	if chamber_bottom_light != null:
-		chamber_bottom_light.light_color = bottom_col
-		chamber_bottom_light.light_energy = bottom_energy
-	if body_rim_light != null:
-		body_rim_light.light_color = rim_col
-	if body_key_light != null:
-		body_key_light.light_color = Color(1.0, 0.94, 0.85, 1.0) if warm_clinical else Color(1.0, 0.96, 0.91, 1.0)
-		body_key_light.light_energy = 6.2 if warm_clinical else 6.8
-	if body_fill_light != null:
-		# Warm clinical inspection fill eliminates cold cyan wash over pink/copper/gold skin layers (keeps <= 7 total lights).
-		body_fill_light.light_color = Color(1.0, 0.90, 0.80, 1.0) if warm_clinical else Color(0.62, 0.84, 1.0, 1.0)
-		body_fill_light.light_energy = 2.05 if warm_clinical else 1.6
+	_target_bottom_col = bottom_col
+	_target_rim_col = rim_col
+	_target_bottom_energy = bottom_energy
+	_target_key_col = Color(1.0, 0.94, 0.85, 1.0) if warm_clinical else Color(1.0, 0.96, 0.91, 1.0)
+	_target_key_energy = 6.2 if warm_clinical else 6.8
+	# Warm clinical inspection fill eliminates cold cyan wash over pink/copper/gold skin layers (keeps <= 7 total lights).
+	_target_fill_col = Color(1.0, 0.90, 0.80, 1.0) if warm_clinical else Color(0.62, 0.84, 1.0, 1.0)
+	_target_fill_energy = 2.05 if warm_clinical else 1.6
+
+	if not _lights_initialized or _initializing_cli_near:
+		_lights_initialized = true
+		if chamber_bottom_light != null:
+			chamber_bottom_light.light_color = _target_bottom_col
+			chamber_bottom_light.light_energy = _target_bottom_energy
+		if body_rim_light != null:
+			body_rim_light.light_color = _target_rim_col
+		if body_key_light != null:
+			body_key_light.light_color = _target_key_col
+			body_key_light.light_energy = _target_key_energy
+		if body_fill_light != null:
+			body_fill_light.light_color = _target_fill_col
+			body_fill_light.light_energy = _target_fill_energy
 
 
 func _refresh_visited_dots() -> void:
@@ -553,8 +605,8 @@ func _on_visited_updated(_chapter_id: String, _count: int) -> void:
 func _on_chamber_pulse(amount: float) -> void:
 	if lab_environment != null:
 		lab_environment.set_chamber_pulse(amount)
-	if chamber_bottom_light != null:
-		chamber_bottom_light.light_energy = 1.30 + amount * 1.25
+	if _current_chapter != null and _current_chapter.station_type == "body_hub":
+		_target_bottom_energy = 1.30 + amount * 1.25
 
 
 func _on_body_settled_near() -> void:
@@ -573,14 +625,18 @@ func _on_body_leaving_near() -> void:
 
 
 func _on_skin_layer_picked(layer_idx: int) -> void:
-	if skin_layer_block == null:
+	if skin_layer_block == null or not skin_layer_block.is_layer_selectable(layer_idx):
 		return
 	if _current_chapter != null and _current_chapter.station_type == "summary":
 		var target_ch: int = 4 + clampi(layer_idx, 0, 6)
 		chapter_director.select_chapter(target_ch)
 		return
+	if _current_chapter != null and _current_chapter.station_type == "layer_focus":
+		# Keep the active Kala focused while locked on Scenes 05-11.
+		skin_layer_block.set_focus_layer(layer_idx, true)
+		return
 	var next_idx: int = -1 if skin_layer_block.get_focus_layer() == layer_idx else layer_idx
-	skin_layer_block.set_focus_layer(next_idx)
+	skin_layer_block.set_focus_layer(next_idx, true)
 
 
 func _on_skin_summary_layer_lit(layer_idx: int) -> void:
@@ -692,8 +748,10 @@ func _on_rig_ui_hovered(col: Object, hit_pos: Vector3) -> void:
 	if skin_layer_block != null and skin_layer_block.visible and col is Area3D:
 		var area := col as Area3D
 		if area.has_meta("layer_index") and skin_layer_block.is_ancestor_of(area):
-			skin_layer_block.set_hovered_layer(int(area.get_meta("layer_index")))
-			return
+			var l_idx: int = int(area.get_meta("layer_index"))
+			if skin_layer_block.is_layer_selectable(l_idx):
+				skin_layer_block.set_hovered_layer(l_idx)
+				return
 	if skin_layer_block != null:
 		skin_layer_block.set_hovered_layer(-1)
 
@@ -717,8 +775,10 @@ func _on_rig_ui_clicked(col: Object, hit_pos: Vector3) -> void:
 	if skin_layer_block != null and skin_layer_block.visible and col is Area3D:
 		var area := col as Area3D
 		if area.has_meta("layer_index") and skin_layer_block.is_ancestor_of(area):
-			skin_layer_block.pick_layer(int(area.get_meta("layer_index")))
-			audio_director.play_sfx("select", 0.03)
+			var l_idx: int = int(area.get_meta("layer_index"))
+			if skin_layer_block.is_layer_selectable(l_idx):
+				skin_layer_block.pick_layer(l_idx)
+				audio_director.play_sfx("select", 0.03)
 
 
 func _on_chapter_selected(index: int) -> void:
@@ -779,10 +839,16 @@ func _on_info_panel_toggled(is_open: bool) -> void:
 		desktop_info_card.set_open(is_open, false)
 
 
-func _aim_chamber_lights(target: Vector3) -> void:
-	if body_key_light != null and body_key_light.global_position.distance_squared_to(target) > 0.01:
-		body_key_light.look_at(target, Vector3.UP)
-	if body_fill_light != null and body_fill_light.global_position.distance_squared_to(target) > 0.01:
-		body_fill_light.look_at(target + Vector3(0.0, -0.05, 0.0), Vector3.UP)
-	if body_rim_light != null and body_rim_light.global_position.distance_squared_to(target) > 0.01:
-		body_rim_light.look_at(target + Vector3(0.0, 0.1, 0.0), Vector3.UP)
+func _aim_chamber_lights(target: Vector3, delta: float = 0.016) -> void:
+	var dt: float = clampf(delta, 0.0, 0.1)
+	if _initializing_cli_near or not _lights_initialized:
+		_light_aim_cur = target
+	else:
+		var aw: float = 1.0 - exp(-LIGHT_LERP_SPEED * dt)
+		_light_aim_cur = _light_aim_cur.lerp(target, aw)
+	if body_key_light != null and body_key_light.global_position.distance_squared_to(_light_aim_cur) > 0.01:
+		body_key_light.look_at(_light_aim_cur, Vector3.UP)
+	if body_fill_light != null and body_fill_light.global_position.distance_squared_to(_light_aim_cur) > 0.01:
+		body_fill_light.look_at(_light_aim_cur + Vector3(0.0, -0.05, 0.0), Vector3.UP)
+	if body_rim_light != null and body_rim_light.global_position.distance_squared_to(_light_aim_cur) > 0.01:
+		body_rim_light.look_at(_light_aim_cur + Vector3(0.0, 0.1, 0.0), Vector3.UP)

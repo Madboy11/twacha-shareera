@@ -38,6 +38,11 @@ const COLOR_PARCHMENT_ACTIVE_BORDER: Color = Color(0.68, 0.44, 0.12, 0.92)
 const COLOR_COMPACT_ACTIVE: Color = Color(0.82, 0.56, 0.10, 0.24)
 const COLOR_COMPACT_ACTIVE_BORDER: Color = Color(0.98, 0.80, 0.34, 0.96)
 
+const OPEN_LERP_SPEED: float = 13.5
+const CLOSE_LERP_SPEED: float = 17.0
+const SCROLL_LERP_SPEED: float = 10.0
+const SETTLE_EPS: float = 0.002
+
 @export var open_by_default: bool = false
 @export var scroll_mode_default: bool = false
 @export var auto_scroll_enabled: bool = false
@@ -69,8 +74,12 @@ var _ref_caption: String = "Original PDF Scroll Illustration"
 var _has_pending_shloka: bool = false
 var _is_ready: bool = false
 var _vp_dirty_frames: int = 0
-var _tween: Tween = null
-var _scroll_tween: Tween = null
+var _scale_cur: float = 0.05
+var _scale_target: float = 0.05
+var _closing_pending: bool = false
+var _scroll_y_cur: float = 0.0
+var _scroll_y_target: float = 0.0
+var _scroll_lerping: bool = false
 
 var _quad_mesh: QuadMesh = null
 var _quad_mat: StandardMaterial3D = null
@@ -182,8 +191,35 @@ func _process(delta: float) -> void:
 	if not _is_ready:
 		return
 
+	var dt: float = clampf(delta, 0.0, 0.1)
+
+	# Smooth exponential open/close scale lerp.
+	if absf(_scale_cur - _scale_target) > SETTLE_EPS:
+		var spd: float = CLOSE_LERP_SPEED if _closing_pending else OPEN_LERP_SPEED
+		var w: float = 1.0 - exp(-spd * dt)
+		_scale_cur = lerpf(_scale_cur, _scale_target, w)
+		if absf(_scale_cur - _scale_target) <= SETTLE_EPS:
+			_scale_cur = _scale_target
+		display_root.scale = Vector3.ONE * maxf(_scale_cur, 0.005)
+	if _closing_pending and _scale_cur <= 0.075:
+		_closing_pending = false
+		display_root.visible = false
+		visible = false
+		viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		visibility_changed_panel.emit(false)
+
+	# Smooth exponential scroll lerp for parchment ScrollContainer.
+	if _scroll_lerping and _scroll_container != null:
+		var sw: float = 1.0 - exp(-SCROLL_LERP_SPEED * dt)
+		_scroll_y_cur = lerpf(_scroll_y_cur, _scroll_y_target, sw)
+		if absf(_scroll_y_cur - _scroll_y_target) <= 0.5:
+			_scroll_y_cur = _scroll_y_target
+			_scroll_lerping = false
+		_scroll_container.scroll_vertical = int(round(_scroll_y_cur))
+		_mark_viewport_dirty(2)
+
 	if is_open and is_scroll_mode and auto_scroll_enabled and not _scroll_line_panels.is_empty():
-		var next_p: float = clampf(scroll_progress + auto_scroll_speed * delta, 0.0, 1.0)
+		var next_p: float = clampf(scroll_progress + auto_scroll_speed * dt, 0.0, 1.0)
 		if next_p >= 1.0:
 			next_p = 1.0
 			auto_scroll_enabled = false
@@ -192,7 +228,7 @@ func _process(delta: float) -> void:
 
 	if _vp_dirty_frames > 0:
 		_vp_dirty_frames -= 1
-		if _vp_dirty_frames == 0 and not auto_scroll_enabled:
+		if _vp_dirty_frames == 0 and not auto_scroll_enabled and not _scroll_lerping:
 			viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 
 
@@ -270,14 +306,13 @@ func set_open(open: bool, instant: bool = false) -> void:
 	if not _is_ready:
 		return
 
-	if _tween != null and _tween.is_valid():
-		_tween.kill()
-		_tween = null
-
 	if instant:
+		_closing_pending = false
+		_scale_cur = 1.0 if is_open else 0.05
+		_scale_target = _scale_cur
 		display_root.visible = is_open
 		visible = is_open
-		display_root.scale = Vector3.ONE if is_open else Vector3.ONE * 0.05
+		display_root.scale = Vector3.ONE * _scale_cur
 		if is_open:
 			_mark_viewport_dirty(4)
 		else:
@@ -286,27 +321,18 @@ func set_open(open: bool, instant: bool = false) -> void:
 		return
 
 	if is_open:
+		_closing_pending = false
 		visible = true
 		display_root.visible = true
-		display_root.scale = Vector3.ONE * 0.08
+		if _scale_cur < 0.06 or _scale_cur > 0.94:
+			_scale_cur = 0.08
+		_scale_target = 1.0
+		display_root.scale = Vector3.ONE * _scale_cur
 		_mark_viewport_dirty(6)
-		_tween = create_tween()
-		_tween.set_trans(Tween.TRANS_BACK)
-		_tween.set_ease(Tween.EASE_OUT)
-		_tween.tween_property(display_root, "scale", Vector3.ONE, 0.28)
 		visibility_changed_panel.emit(true)
 	else:
-		_tween = create_tween()
-		_tween.set_trans(Tween.TRANS_SINE)
-		_tween.set_ease(Tween.EASE_IN)
-		_tween.tween_property(display_root, "scale", Vector3.ONE * 0.06, 0.18)
-		_tween.tween_callback(func() -> void:
-			if not is_open:
-				display_root.visible = false
-				visible = false
-				viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
-				visibility_changed_panel.emit(false)
-		)
+		_closing_pending = true
+		_scale_target = 0.05
 
 
 func get_line_count() -> int:
@@ -874,15 +900,13 @@ func _apply_scroll_visuals(instant: bool) -> void:
 		if vbar != null:
 			var max_scroll: float = maxf(vbar.max_value - vbar.page, 0.0)
 			var target_y: float = max_scroll * scroll_progress
-			if _scroll_tween != null and _scroll_tween.is_valid():
-				_scroll_tween.kill()
+			_scroll_y_target = target_y
 			if instant or max_scroll <= 1.0:
+				_scroll_y_cur = target_y
+				_scroll_lerping = false
 				_scroll_container.scroll_vertical = int(round(target_y))
 			else:
-				_scroll_tween = create_tween()
-				_scroll_tween.set_trans(Tween.TRANS_CUBIC)
-				_scroll_tween.set_ease(Tween.EASE_OUT)
-				_scroll_tween.tween_property(_scroll_container, "scroll_vertical", int(round(target_y)), 0.25)
+				_scroll_lerping = true
 	else:
 		_compact_progress_fill.anchor_right = scroll_progress
 		for i in _compact_line_panels.size():

@@ -50,6 +50,7 @@ func _run_all() -> void:
 
 	# --- Scene 09: Vedini (1/5, Layer 5, Nerve Pulse, Forceps OFF, 5 disease cards) ---
 	director.select_chapter(8)
+	await create_timer(0.45).timeout
 	await process_frame
 	var ch09: ChapterData = director.get_chapter(8)
 	_check(main.get_instance_id() == main_id, "Ch09 zero scene reload")

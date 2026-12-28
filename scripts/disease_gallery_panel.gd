@@ -33,6 +33,11 @@ const CARD_PAD_TOP: float = 0.018
 const CARD_CAPTION_H: float = 0.082
 const MAX_ZOOM_IMG_SIZE: Vector2 = Vector2(1.24, 0.76)
 
+const CARD_HOVER_LERP_SPEED: float = 15.0
+const ZOOM_OPEN_LERP_SPEED: float = 15.0
+const ZOOM_CLOSE_LERP_SPEED: float = 18.0
+const SETTLE_EPS: float = 0.002
+
 @export var hide_when_empty: bool = true
 @export var default_title: String = "CLINICAL GALLERY"
 
@@ -72,7 +77,10 @@ var _card_records: Array[Dictionary] = []
 var _tex_cache: Dictionary = {}
 var _hovered_index: int = -1
 var _zoomed_index: int = -1
-var _zoom_tween: Tween = null
+var _zoom_scale_cur: float = 1.0
+var _zoom_scale_target: float = 1.0
+var _zoom_hiding: bool = false
+var _zoom_hide_emit_closed: bool = false
 var _zoom_target_world: Vector3 = Vector3.ZERO
 var _has_zoom_target: bool = false
 
@@ -106,6 +114,55 @@ func _ready() -> void:
 		_rebuild_gallery()
 	elif hide_when_empty:
 		visible = false
+
+
+func _process(delta: float) -> void:
+	if not _is_ready:
+		return
+	var dt: float = clampf(delta, 0.0, 0.1)
+	var card_w: float = 1.0 - exp(-CARD_HOVER_LERP_SPEED * dt)
+
+	for i: int in _card_records.size():
+		var rec: Dictionary = _card_records[i]
+		var root_node: Node3D = rec.get("root") as Node3D
+		if root_node == null:
+			continue
+		var target_scale: float = float(rec.get("target_scale", 1.0))
+		var target_z: float = float(rec.get("target_z", 0.0))
+		if absf(root_node.scale.x - target_scale) > SETTLE_EPS:
+			var next_s: float = lerpf(root_node.scale.x, target_scale, card_w)
+			if absf(next_s - target_scale) <= SETTLE_EPS:
+				next_s = target_scale
+			root_node.scale = Vector3.ONE * next_s
+		if absf(root_node.position.z - target_z) > 0.0004:
+			var next_z: float = lerpf(root_node.position.z, target_z, card_w)
+			if absf(next_z - target_z) <= 0.0004:
+				next_z = target_z
+			root_node.position.z = next_z
+		var b_mat: StandardMaterial3D = rec.get("border_mat") as StandardMaterial3D
+		var target_b: Color = rec.get("target_border_col", COLOR_BORDER_IDLE) as Color
+		if b_mat != null and not b_mat.albedo_color.is_equal_approx(target_b):
+			b_mat.albedo_color = b_mat.albedo_color.lerp(target_b, card_w)
+		var bg_mat: StandardMaterial3D = rec.get("bg_mat") as StandardMaterial3D
+		var target_bg: Color = rec.get("target_bg_col", COLOR_CARD_BG) as Color
+		if bg_mat != null and not bg_mat.albedo_color.is_equal_approx(target_bg):
+			bg_mat.albedo_color = bg_mat.albedo_color.lerp(target_bg, card_w)
+
+	if zoom_overlay != null and zoom_overlay.visible and _zoom_card_pivot != null:
+		var z_speed: float = ZOOM_CLOSE_LERP_SPEED if _zoom_hiding else ZOOM_OPEN_LERP_SPEED
+		var z_w: float = 1.0 - exp(-z_speed * dt)
+		if absf(_zoom_scale_cur - _zoom_scale_target) > SETTLE_EPS:
+			_zoom_scale_cur = lerpf(_zoom_scale_cur, _zoom_scale_target, z_w)
+			if absf(_zoom_scale_cur - _zoom_scale_target) <= SETTLE_EPS:
+				_zoom_scale_cur = _zoom_scale_target
+			_zoom_card_pivot.scale = Vector3.ONE * maxf(_zoom_scale_cur, 0.01)
+		if _zoom_hiding and _zoom_scale_cur <= 0.14:
+			_zoom_hiding = false
+			zoom_overlay.visible = false
+			_zoom_card_pivot.scale = Vector3.ONE
+			if _zoom_hide_emit_closed:
+				_zoom_hide_emit_closed = false
+				photo_zoom_closed.emit()
 
 
 func _init_materials() -> void:
@@ -442,29 +499,22 @@ func close_zoom(instant: bool = false) -> void:
 	_zoomed_index = -1
 	_refresh_card_highlights()
 
-	if _zoom_tween != null and _zoom_tween.is_valid():
-		_zoom_tween.kill()
-		_zoom_tween = null
-
 	if zoom_overlay == null:
 		return
 	if instant or not is_inside_tree():
+		_zoom_hiding = false
+		_zoom_hide_emit_closed = false
+		_zoom_scale_cur = 1.0
+		_zoom_scale_target = 1.0
 		zoom_overlay.visible = false
 		_zoom_card_pivot.scale = Vector3.ONE
 		if was_open:
 			photo_zoom_closed.emit()
 		return
 
-	_zoom_tween = create_tween()
-	_zoom_tween.set_trans(Tween.TRANS_SINE)
-	_zoom_tween.set_ease(Tween.EASE_IN)
-	_zoom_tween.tween_property(_zoom_card_pivot, "scale", Vector3.ONE * 0.12, 0.15)
-	_zoom_tween.tween_callback(func() -> void:
-		if _zoomed_index < 0:
-			zoom_overlay.visible = false
-			if was_open:
-				photo_zoom_closed.emit()
-	)
+	_zoom_hiding = true
+	_zoom_hide_emit_closed = was_open
+	_zoom_scale_target = 0.10
 
 
 func handle_ray_collider(col: Object, clicked: bool) -> bool:
@@ -555,19 +605,18 @@ func _open_zoom(index: int, instant: bool) -> bool:
 	_refresh_card_highlights()
 	_apply_zoom_facing()
 	zoom_overlay.visible = true
-
-	if _zoom_tween != null and _zoom_tween.is_valid():
-		_zoom_tween.kill()
-		_zoom_tween = null
+	_zoom_hiding = false
+	_zoom_hide_emit_closed = false
 
 	if instant or not is_inside_tree():
+		_zoom_scale_cur = 1.0
+		_zoom_scale_target = 1.0
 		_zoom_card_pivot.scale = Vector3.ONE
 	else:
-		_zoom_card_pivot.scale = Vector3.ONE * 0.14
-		_zoom_tween = create_tween()
-		_zoom_tween.set_trans(Tween.TRANS_BACK)
-		_zoom_tween.set_ease(Tween.EASE_OUT)
-		_zoom_tween.tween_property(_zoom_card_pivot, "scale", Vector3.ONE, 0.24)
+		if _zoom_scale_cur > 0.90 or _zoom_scale_cur < 0.08:
+			_zoom_scale_cur = 0.14
+		_zoom_scale_target = 1.0
+		_zoom_card_pivot.scale = Vector3.ONE * _zoom_scale_cur
 
 	photo_zoomed.emit(label_text)
 	return true
@@ -682,23 +731,25 @@ func _create_card(
 	card.position = pos
 	cards_root.add_child(card)
 
+	var border_mat: StandardMaterial3D = _make_unshaded_mat(COLOR_BORDER_IDLE, 1, false)
 	var border_mesh := MeshInstance3D.new()
 	border_mesh.name = "Border"
 	var bq := QuadMesh.new()
 	bq.size = Vector2(card_w + 0.012, card_h + 0.012)
 	border_mesh.mesh = bq
 	border_mesh.position = Vector3(0.0, 0.0, 0.002)
-	border_mesh.material_override = _mat_border_idle
+	border_mesh.material_override = border_mat
 	border_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	card.add_child(border_mesh)
 
+	var bg_mat: StandardMaterial3D = _make_unshaded_mat(COLOR_CARD_BG, 2, false)
 	var bg_mesh := MeshInstance3D.new()
 	bg_mesh.name = "Bg"
 	var bgq := QuadMesh.new()
 	bgq.size = Vector2(card_w, card_h)
 	bg_mesh.mesh = bgq
 	bg_mesh.position = Vector3(0.0, 0.0, 0.006)
-	bg_mesh.material_override = _mat_card_idle
+	bg_mesh.material_override = bg_mat
 	bg_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	card.add_child(bg_mesh)
 
@@ -767,13 +818,19 @@ func _create_card(
 	return {
 		"root": card,
 		"border": border_mesh,
+		"border_mat": border_mat,
 		"bg": bg_mesh,
+		"bg_mat": bg_mat,
 		"photo": photo_mesh,
 		"caption": caption,
 		"area": area,
 		"texture": tex,
 		"tex_aspect": tex_ar,
 		"quad_aspect": fit.x / maxf(fit.y, 0.0001),
+		"target_scale": 1.0,
+		"target_z": 0.0,
+		"target_border_col": COLOR_BORDER_IDLE,
+		"target_bg_col": COLOR_CARD_BG,
 	}
 
 
@@ -809,23 +866,27 @@ func _load_texture_safe(path: String) -> Texture2D:
 func _refresh_card_highlights() -> void:
 	for i: int in _card_records.size():
 		var rec: Dictionary = _card_records[i]
-		var border_mesh: MeshInstance3D = rec.get("border") as MeshInstance3D
-		var bg_mesh: MeshInstance3D = rec.get("bg") as MeshInstance3D
-		var root_node: Node3D = rec.get("root") as Node3D
 		var is_zoom: bool = (i == _zoomed_index)
 		var is_hover: bool = (i == _hovered_index)
 
-		if border_mesh != null:
-			if is_zoom:
-				border_mesh.material_override = _mat_border_zoom
-			elif is_hover:
-				border_mesh.material_override = _mat_border_hover
-			else:
-				border_mesh.material_override = _mat_border_idle
-		if bg_mesh != null:
-			bg_mesh.material_override = _mat_card_hover if (is_hover or is_zoom) else _mat_card_idle
-		if root_node != null:
-			root_node.scale = Vector3.ONE * (1.03 if is_hover else 1.0)
+		var target_border: Color = COLOR_BORDER_ZOOM if is_zoom else (COLOR_BORDER_HOVER if is_hover else COLOR_BORDER_IDLE)
+		var target_bg: Color = COLOR_CARD_HOVER_BG if (is_hover or is_zoom) else COLOR_CARD_BG
+		rec["target_border_col"] = target_border
+		rec["target_bg_col"] = target_bg
+		rec["target_scale"] = 1.038 if is_hover else (1.015 if is_zoom else 1.0)
+		rec["target_z"] = 0.014 if is_hover else 0.0
+
+		if not is_inside_tree():
+			var b_mat: StandardMaterial3D = rec.get("border_mat") as StandardMaterial3D
+			var bg_mat: StandardMaterial3D = rec.get("bg_mat") as StandardMaterial3D
+			var root_node: Node3D = rec.get("root") as Node3D
+			if b_mat != null:
+				b_mat.albedo_color = target_border
+			if bg_mat != null:
+				bg_mat.albedo_color = target_bg
+			if root_node != null:
+				root_node.scale = Vector3.ONE * float(rec["target_scale"])
+				root_node.position.z = float(rec["target_z"])
 
 
 func _clear_cards() -> void:

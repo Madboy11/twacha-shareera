@@ -46,6 +46,17 @@ const DETAIL_PARENT_LAYER: Dictionary = {
 # Upward explode offsets (+Y meters) at explode = 1.0 (bottom layer anchored at 0).
 const EXPLODE_OFFSETS_Y: Array[float] = [0.60, 0.49, 0.38, 0.27, 0.17, 0.08, 0.00]
 
+# Exact PDF Scene 12 summary metadata per layer (for Scene 03/12 hover info pill).
+const LAYER_HOVER_INFO: Array[Dictionary] = [
+	{"thickness": "1/18 Vrihi", "disease_count": 2, "swatch": Color(0.24, 0.92, 0.90, 1.0)},
+	{"thickness": "1/16 Vrihi", "disease_count": 3, "swatch": Color(0.96, 0.42, 0.36, 1.0)},
+	{"thickness": "1/12 Vrihi", "disease_count": 3, "swatch": Color(0.88, 0.94, 1.00, 1.0)},
+	{"thickness": "1/8 Vrihi", "disease_count": 2, "swatch": Color(0.98, 0.56, 0.24, 1.0)},
+	{"thickness": "1/5 Vrihi", "disease_count": 2, "swatch": Color(1.00, 0.84, 0.26, 1.0)},
+	{"thickness": "1 Vrihi", "disease_count": 5, "swatch": Color(0.94, 0.46, 0.56, 1.0)},
+	{"thickness": "2 Vrihi", "disease_count": 3, "swatch": Color(0.88, 0.58, 0.30, 1.0)},
+]
+
 # Forceps appear only on Layers 1, 3, and 6 (0-based: 0, 2, 5), matching PDF p. 6, 11, 18.
 const FORCEPS_LAYER_INDICES: Array[int] = [0, 2, 5]
 
@@ -54,6 +65,22 @@ const TAG_Z: float = 0.32
 const TAG_SIZE: Vector2 = Vector2(0.36, 0.068)
 const TAG_MIN_SPACING_Y: float = 0.082
 const CORNER_Z_SIGN: float = 1.0
+
+# Frame-rate-independent exponential smoothing rates (1.0 - exp(-k * delta)).
+const EXPLODE_LERP_SPEED: float = 7.5
+const SHADER_LERP_SPEED: float = 11.0
+const TAG_POS_LERP_SPEED: float = 11.5
+const TAG_STYLE_LERP_SPEED: float = 14.0
+const FORCEPS_LERP_SPEED: float = 7.2
+const PEEL_LERP_SPEED: float = 7.8
+const HOVER_PILL_LERP_SPEED: float = 15.0
+const SLAB_HOVER_LERP_SPEED: float = 14.0
+const SETTLE_EPS: float = 0.0015
+const COLOR_EPS: float = 0.004
+
+
+static func _color_close(a: Color, b: Color, eps: float = COLOR_EPS) -> bool:
+	return absf(a.r - b.r) <= eps and absf(a.g - b.g) <= eps and absf(a.b - b.b) <= eps and absf(a.a - b.a) <= eps
 
 @export_range(0.0, 1.0, 0.01) var default_explode: float = 0.0
 @export var default_focus_layer: int = -1
@@ -85,7 +112,34 @@ var _layer_surface_mats: Array[Array] = []
 
 var _layer_current_offset_y: Array[float] = []
 var _layer_peel_amount: Array[float] = []
+var _layer_peel_target: Array[float] = []
+var _layer_hover_nudge: Array[float] = []
 var _layer_summary_glow: Array[float] = []
+var _layer_summary_glow_target: Array[float] = []
+
+# Smoothed per-layer shader state for silky crossfades across chapters/focus.
+var _layer_ghost_alpha_cur: Array[float] = []
+var _layer_ghost_alpha_target: Array[float] = []
+var _layer_focus_cur: Array[float] = []
+var _layer_focus_target: Array[float] = []
+var _layer_rim_int_cur: Array[float] = []
+var _layer_rim_int_target: Array[float] = []
+var _layer_pulse_cur: Array[float] = []
+var _layer_pulse_target: Array[float] = []
+var _layer_rim_col_cur: Array[Color] = []
+var _layer_rim_col_target: Array[Color] = []
+var _layer_sum_col_cur: Array[Color] = []
+var _layer_sum_col_target: Array[Color] = []
+var _layer_leader_col_cur: Array[Color] = []
+var _layer_leader_col_target: Array[Color] = []
+var _layer_leader_w_cur: Array[float] = []
+var _layer_leader_w_target: Array[float] = []
+var _layer_shader_dirty: bool = false
+
+var _slab_hit_areas: Array[Area3D] = []
+var _tag_hit_areas: Array[Area3D] = []
+var _selection_locked: bool = false
+var _locked_layer_index: int = -1
 
 var _tag_roots: Array[Node3D] = []
 var _tag_bg_mats: Array[StandardMaterial3D] = []
@@ -93,6 +147,23 @@ var _tag_border_mats: Array[StandardMaterial3D] = []
 var _tag_labels: Array[Label3D] = []
 var _tag_dot_mats: Array[StandardMaterial3D] = []
 var _tag_current_y: Array[float] = []
+var _tag_target_y: Array[float] = []
+var _tag_target_scale: Array[float] = []
+var _tag_target_bg: Array[Color] = []
+var _tag_target_border: Array[Color] = []
+var _tag_target_dot: Array[Color] = []
+var _tag_target_label_col: Array[Color] = []
+
+var _hover_pill_root: Node3D = null
+var _hover_pill_border_mat: StandardMaterial3D = null
+var _hover_pill_swatch_mat: StandardMaterial3D = null
+var _hover_pill_label: Label3D = null
+var _hover_pill_scale_cur: float = 0.0
+var _hover_pill_scale_target: float = 0.0
+var _hover_pill_pos_cur: Vector3 = Vector3.ZERO
+var _hover_pill_pos_target: Vector3 = Vector3.ZERO
+var _hover_pill_layer_shown: int = -1
+var _hover_pill_text: String = ""
 
 var _forceps_root: Node3D = null
 var _forceps_left_blade: MeshInstance3D = null
@@ -101,7 +172,10 @@ var _forceps_left_base_pos: Vector3 = Vector3.ZERO
 var _forceps_right_base_pos: Vector3 = Vector3.ZERO
 var _forceps_layer_idx: int = -1
 var _forceps_slide_t: float = 0.0
+var _forceps_slide_target: float = 0.0
 var _forceps_pinch_t: float = 0.0
+var _forceps_pinch_target: float = 0.0
+var _forceps_auto_peel_active: bool = false
 var _forceps_anim_time: float = 0.0
 
 var _leader_array_mesh: ArrayMesh = null
@@ -111,6 +185,7 @@ var _bracket_array_mesh: ArrayMesh = null
 var _bracket_mat: StandardMaterial3D = null
 
 var _explode_t: float = 0.0
+var _explode_target_t: float = 0.0
 var _explode_was_open: bool = false
 var _focus_layer: int = -1
 var _hovered_layer: int = -1
@@ -120,9 +195,6 @@ var _summary_loop: bool = false
 var _summary_step_duration: float = 0.55
 var _summary_active_idx: int = -1
 
-var _explode_tween: Tween = null
-var _peel_tween: Tween = null
-var _forceps_tween: Tween = null
 var _summary_tween: Tween = null
 
 var _is_near: bool = false
@@ -132,6 +204,10 @@ var _is_ready: bool = false
 
 const COLOR_TAG_IDLE_BG: Color = Color(0.032, 0.072, 0.145, 1.0)
 const COLOR_TAG_IDLE_BORDER: Color = Color(0.32, 0.62, 0.84, 1.0)
+const COLOR_TAG_LOCKED_BG: Color = Color(0.018, 0.032, 0.060, 1.0)
+const COLOR_TAG_LOCKED_BORDER: Color = Color(0.14, 0.21, 0.30, 1.0)
+const COLOR_TAG_LOCKED_DOT: Color = Color(0.18, 0.25, 0.34, 1.0)
+const COLOR_TAG_LOCKED_TEXT: Color = Color(0.42, 0.49, 0.58, 1.0)
 const COLOR_TAG_ACTIVE_BG: Color = Color(0.06, 0.34, 0.24, 1.0)
 const COLOR_TAG_ACTIVE_BORDER: Color = Color(0.24, 1.0, 0.68, 1.0)
 const COLOR_TAG_HOVER_BG: Color = Color(0.08, 0.18, 0.32, 1.0)
@@ -142,6 +218,10 @@ const COLOR_ACTIVE_EMERALD: Color = Color(0.18, 0.98, 0.66, 1.0)
 const COLOR_TAMRA_COPPER: Color = Color(0.98, 0.54, 0.22, 1.0)
 const COLOR_VEDINI_PULSE: Color = Color(1.0, 0.84, 0.26, 1.0)
 const COLOR_SUMMARY_CYAN: Color = Color(0.24, 0.92, 1.0, 1.0)
+const COLOR_LEADER_IDLE: Color = Color(0.56, 0.78, 0.96, 1.0)
+const COLOR_LEADER_LOCKED: Color = Color(0.19, 0.27, 0.37, 1.0)
+const COLOR_PILL_BG: Color = Color(0.022, 0.056, 0.128, 1.0)
+const HOVER_PILL_SIZE: Vector2 = Vector2(0.74, 0.112)
 
 
 func _ready() -> void:
@@ -154,14 +234,16 @@ func _ready() -> void:
 	_build_skin_layers()
 	_build_forceps()
 	_build_layer_tags()
+	_build_hover_pill()
 
 	_is_ready = true
 	tags_root.visible = show_tags
 	leader_mesh_inst.visible = show_tags
 
 	set_explode(default_explode, false)
-	set_focus_layer(default_focus_layer)
-	_apply_transforms_and_shaders()
+	set_focus_layer(default_focus_layer, false)
+	_apply_selection_lock_to_hitboxes()
+	_apply_transforms_and_shaders(true)
 	_rebuild_dynamic_lines()
 
 
@@ -169,22 +251,183 @@ func _process(delta: float) -> void:
 	if not _is_ready:
 		return
 
+	var dt: float = clampf(delta, 0.0, 0.1)
+	var exp_w: float = 1.0 - exp(-EXPLODE_LERP_SPEED * dt)
+	var shader_w: float = 1.0 - exp(-SHADER_LERP_SPEED * dt)
+	var tag_pos_w: float = 1.0 - exp(-TAG_POS_LERP_SPEED * dt)
+	var tag_sty_w: float = 1.0 - exp(-TAG_STYLE_LERP_SPEED * dt)
+	var f_w: float = 1.0 - exp(-FORCEPS_LERP_SPEED * dt)
+	var peel_w: float = 1.0 - exp(-PEEL_LERP_SPEED * dt)
+	var hover_w: float = 1.0 - exp(-SLAB_HOVER_LERP_SPEED * dt)
+	var pill_w: float = 1.0 - exp(-HOVER_PILL_LERP_SPEED * dt)
+
+	var transforms_dirty: bool = false
+	var lines_need_rebuild: bool = _lines_dirty
+
+	# 1. Smooth explode / assemble.
+	if absf(_explode_t - _explode_target_t) > SETTLE_EPS:
+		_explode_t = lerpf(_explode_t, _explode_target_t, exp_w)
+		if absf(_explode_t - _explode_target_t) <= SETTLE_EPS:
+			_explode_t = _explode_target_t
+		transforms_dirty = true
+		lines_need_rebuild = true
+
+	# 2. Smooth forceps slide/pinch & coupled peel.
+	var forceps_moved: bool = false
+	if _forceps_layer_idx >= 0 and _forceps_root != null:
+		if absf(_forceps_slide_t - _forceps_slide_target) > SETTLE_EPS:
+			_forceps_slide_t = lerpf(_forceps_slide_t, _forceps_slide_target, f_w)
+			if absf(_forceps_slide_t - _forceps_slide_target) <= SETTLE_EPS:
+				_forceps_slide_t = _forceps_slide_target
+			forceps_moved = true
+		var next_pinch_target: float = smoothstep(0.45, 0.95, _forceps_slide_t) if _forceps_auto_peel_active else _forceps_pinch_target
+		if absf(_forceps_pinch_t - next_pinch_target) > SETTLE_EPS:
+			_forceps_pinch_t = lerpf(_forceps_pinch_t, next_pinch_target, f_w)
+			if absf(_forceps_pinch_t - next_pinch_target) <= SETTLE_EPS:
+				_forceps_pinch_t = next_pinch_target
+			forceps_moved = true
+		if _forceps_auto_peel_active and _forceps_slide_target > 0.01:
+			_layer_peel_target[_forceps_layer_idx] = smoothstep(0.55, 1.0, _forceps_slide_t)
+		if _forceps_slide_target <= 0.001 and _forceps_slide_t <= 0.015:
+			_forceps_slide_t = 0.0
+			_forceps_pinch_t = 0.0
+			_forceps_layer_idx = -1
+			_forceps_auto_peel_active = false
+			forceps_pivot.visible = false
+			lines_need_rebuild = true
+
+	# 3. Smooth per-layer peel & subtle hover nudge.
+	for i in LAYER_NAMES.size():
+		if absf(_layer_peel_amount[i] - _layer_peel_target[i]) > SETTLE_EPS:
+			_layer_peel_amount[i] = lerpf(_layer_peel_amount[i], _layer_peel_target[i], peel_w)
+			if absf(_layer_peel_amount[i] - _layer_peel_target[i]) <= SETTLE_EPS:
+				_layer_peel_amount[i] = _layer_peel_target[i]
+			transforms_dirty = true
+			lines_need_rebuild = true
+		var hover_target: float = 1.0 if (i == _hovered_layer and is_layer_selectable(i)) else 0.0
+		if absf(_layer_hover_nudge[i] - hover_target) > SETTLE_EPS:
+			_layer_hover_nudge[i] = lerpf(_layer_hover_nudge[i], hover_target, hover_w)
+			if absf(_layer_hover_nudge[i] - hover_target) <= SETTLE_EPS:
+				_layer_hover_nudge[i] = hover_target
+			transforms_dirty = true
+
+	if transforms_dirty:
+		_compute_layer_and_tag_targets()
+		_apply_layer_transforms()
+		lines_need_rebuild = true
+
 	if _forceps_layer_idx >= 0 and _forceps_root != null and forceps_pivot.visible:
-		_forceps_anim_time += delta
+		_forceps_anim_time += dt
 		var gentle_lift: float = sin(_forceps_anim_time * 2.1) * 0.005 * _forceps_slide_t
 		_update_forceps_transform(gentle_lift)
-		_lines_dirty = true
+		if forceps_moved:
+			lines_need_rebuild = true
 
-	if _lines_dirty:
+	# 4. Smooth tag Y position, scale, colors & leader-line colors.
+	for i in _tag_roots.size():
+		if absf(_tag_current_y[i] - _tag_target_y[i]) > 0.0005:
+			_tag_current_y[i] = lerpf(_tag_current_y[i], _tag_target_y[i], tag_pos_w)
+			if absf(_tag_current_y[i] - _tag_target_y[i]) <= 0.0005:
+				_tag_current_y[i] = _tag_target_y[i]
+			_tag_roots[i].position = Vector3(TAG_X, _tag_current_y[i], TAG_Z)
+			lines_need_rebuild = true
+		var cur_sc: float = _tag_roots[i].scale.x
+		if absf(cur_sc - _tag_target_scale[i]) > SETTLE_EPS:
+			var nxt_sc: float = lerpf(cur_sc, _tag_target_scale[i], tag_sty_w)
+			if absf(nxt_sc - _tag_target_scale[i]) <= SETTLE_EPS:
+				nxt_sc = _tag_target_scale[i]
+			_tag_roots[i].scale = Vector3.ONE * nxt_sc
+		if not _color_close(_tag_bg_mats[i].albedo_color, _tag_target_bg[i]):
+			_tag_bg_mats[i].albedo_color = _tag_bg_mats[i].albedo_color.lerp(_tag_target_bg[i], tag_sty_w)
+		else:
+			_tag_bg_mats[i].albedo_color = _tag_target_bg[i]
+		if not _color_close(_tag_border_mats[i].albedo_color, _tag_target_border[i]):
+			_tag_border_mats[i].albedo_color = _tag_border_mats[i].albedo_color.lerp(_tag_target_border[i], tag_sty_w)
+		else:
+			_tag_border_mats[i].albedo_color = _tag_target_border[i]
+		if not _color_close(_tag_dot_mats[i].albedo_color, _tag_target_dot[i]):
+			_tag_dot_mats[i].albedo_color = _tag_dot_mats[i].albedo_color.lerp(_tag_target_dot[i], tag_sty_w)
+		else:
+			_tag_dot_mats[i].albedo_color = _tag_target_dot[i]
+		if not _color_close(_tag_labels[i].modulate, _tag_target_label_col[i]):
+			_tag_labels[i].modulate = _tag_labels[i].modulate.lerp(_tag_target_label_col[i], tag_sty_w)
+		else:
+			_tag_labels[i].modulate = _tag_target_label_col[i]
+		if not _color_close(_layer_leader_col_cur[i], _layer_leader_col_target[i]):
+			_layer_leader_col_cur[i] = _layer_leader_col_cur[i].lerp(_layer_leader_col_target[i], tag_sty_w)
+			lines_need_rebuild = true
+		else:
+			_layer_leader_col_cur[i] = _layer_leader_col_target[i]
+		if absf(_layer_leader_w_cur[i] - _layer_leader_w_target[i]) > 0.0001:
+			_layer_leader_w_cur[i] = lerpf(_layer_leader_w_cur[i], _layer_leader_w_target[i], tag_sty_w)
+			lines_need_rebuild = true
+
+	# 5. Smooth per-layer shader uniforms (ghost_alpha, rim, pulse, summary glow).
+	if _layer_shader_dirty:
+		var any_pending: bool = false
+		for i in LAYER_NAMES.size():
+			if absf(_layer_ghost_alpha_cur[i] - _layer_ghost_alpha_target[i]) > SETTLE_EPS:
+				_layer_ghost_alpha_cur[i] = lerpf(_layer_ghost_alpha_cur[i], _layer_ghost_alpha_target[i], shader_w)
+				any_pending = true
+			else:
+				_layer_ghost_alpha_cur[i] = _layer_ghost_alpha_target[i]
+			if absf(_layer_focus_cur[i] - _layer_focus_target[i]) > SETTLE_EPS:
+				_layer_focus_cur[i] = lerpf(_layer_focus_cur[i], _layer_focus_target[i], shader_w)
+				any_pending = true
+			else:
+				_layer_focus_cur[i] = _layer_focus_target[i]
+			if absf(_layer_rim_int_cur[i] - _layer_rim_int_target[i]) > SETTLE_EPS:
+				_layer_rim_int_cur[i] = lerpf(_layer_rim_int_cur[i], _layer_rim_int_target[i], shader_w)
+				any_pending = true
+			else:
+				_layer_rim_int_cur[i] = _layer_rim_int_target[i]
+			if absf(_layer_pulse_cur[i] - _layer_pulse_target[i]) > SETTLE_EPS:
+				_layer_pulse_cur[i] = lerpf(_layer_pulse_cur[i], _layer_pulse_target[i], shader_w)
+				any_pending = true
+			else:
+				_layer_pulse_cur[i] = _layer_pulse_target[i]
+			if absf(_layer_summary_glow[i] - _layer_summary_glow_target[i]) > SETTLE_EPS:
+				_layer_summary_glow[i] = lerpf(_layer_summary_glow[i], _layer_summary_glow_target[i], shader_w)
+				any_pending = true
+			else:
+				_layer_summary_glow[i] = _layer_summary_glow_target[i]
+			if not _color_close(_layer_rim_col_cur[i], _layer_rim_col_target[i]):
+				_layer_rim_col_cur[i] = _layer_rim_col_cur[i].lerp(_layer_rim_col_target[i], shader_w)
+				any_pending = true
+			else:
+				_layer_rim_col_cur[i] = _layer_rim_col_target[i]
+			if not _color_close(_layer_sum_col_cur[i], _layer_sum_col_target[i]):
+				_layer_sum_col_cur[i] = _layer_sum_col_cur[i].lerp(_layer_sum_col_target[i], shader_w)
+				any_pending = true
+			else:
+				_layer_sum_col_cur[i] = _layer_sum_col_target[i]
+		_push_shader_uniforms()
+		_layer_shader_dirty = any_pending
+
+	# 6. Smooth floating hover info pill (unlocked Scene 03/12 only).
+	if _hover_pill_root != null:
+		if _hover_pill_layer_shown >= 0 and not _selection_locked:
+			var mid_y: float = _layer_rest_y_center[_hover_pill_layer_shown] + _layer_current_offset_y[_hover_pill_layer_shown]
+			_hover_pill_pos_target = Vector3(0.0, mid_y + 0.015, _layer_slab_half_z + 0.14)
+		if absf(_hover_pill_scale_cur - _hover_pill_scale_target) > SETTLE_EPS:
+			_hover_pill_scale_cur = lerpf(_hover_pill_scale_cur, _hover_pill_scale_target, pill_w)
+			if absf(_hover_pill_scale_cur - _hover_pill_scale_target) <= SETTLE_EPS:
+				_hover_pill_scale_cur = _hover_pill_scale_target
+			_hover_pill_root.scale = Vector3.ONE * maxf(_hover_pill_scale_cur, 0.001)
+			if _hover_pill_scale_target <= 0.001 and _hover_pill_scale_cur <= 0.03:
+				_hover_pill_root.visible = false
+		if _hover_pill_root.visible and _hover_pill_pos_cur.distance_squared_to(_hover_pill_pos_target) > 0.000004:
+			_hover_pill_pos_cur = _hover_pill_pos_cur.lerp(_hover_pill_pos_target, pill_w)
+			_hover_pill_root.position = _hover_pill_pos_cur
+
+	if lines_need_rebuild:
 		_rebuild_dynamic_lines()
 		_lines_dirty = false
 
 
 func set_explode(t: float, animate: bool = true) -> void:
 	var target: float = clampf(t, 0.0, 1.0)
-	if _explode_tween != null and _explode_tween.is_valid():
-		_explode_tween.kill()
-		_explode_tween = null
+	_explode_target_t = target
 
 	if not _is_ready:
 		default_explode = target
@@ -192,12 +435,7 @@ func set_explode(t: float, animate: bool = true) -> void:
 		return
 
 	var prev_open: bool = _explode_was_open
-	if animate:
-		_explode_tween = create_tween()
-		_explode_tween.set_trans(Tween.TRANS_CUBIC)
-		_explode_tween.set_ease(Tween.EASE_IN_OUT)
-		_explode_tween.tween_method(_apply_explode_value, _explode_t, target, 0.58)
-	else:
+	if not animate:
 		_apply_explode_value(target)
 
 	if target >= 0.35 and not prev_open:
@@ -208,7 +446,60 @@ func set_explode(t: float, animate: bool = true) -> void:
 		interaction_event.emit("explode_close", {"explode": target})
 
 
-func set_focus_layer(layer_idx: int) -> void:
+func set_selection_locked(locked: bool, locked_index: int = -1) -> void:
+	_selection_locked = locked
+	_locked_layer_index = (-1 if locked_index < 0 else clampi(locked_index, 0, LAYER_NAMES.size() - 1)) if locked else -1
+
+	if _selection_locked and _hovered_layer >= 0 and _hovered_layer != _locked_layer_index:
+		_hovered_layer = -1
+
+	if not _is_ready:
+		return
+
+	_apply_selection_lock_to_hitboxes()
+	_refresh_hover_pill(true)
+	_update_material_targets(false)
+	_update_tag_targets(_summary_active_idx if _summary_active else -1, false)
+	_lines_dirty = true
+
+
+func is_selection_locked() -> bool:
+	return _selection_locked
+
+
+func get_locked_layer_index() -> int:
+	return _locked_layer_index
+
+
+func is_layer_selectable(layer_idx: int) -> bool:
+	if layer_idx < 0 or layer_idx >= LAYER_NAMES.size():
+		return false
+	if not _selection_locked:
+		return true
+	return layer_idx == _locked_layer_index
+
+
+func get_slab_hit_area(layer_idx: int) -> Area3D:
+	if layer_idx < 0 or layer_idx >= _slab_hit_areas.size():
+		return null
+	return _slab_hit_areas[layer_idx]
+
+
+func get_tag_hit_area(layer_idx: int) -> Area3D:
+	if layer_idx < 0 or layer_idx >= _tag_hit_areas.size():
+		return null
+	return _tag_hit_areas[layer_idx]
+
+
+func is_hover_pill_visible() -> bool:
+	return _hover_pill_root != null and _hover_pill_root.visible and _hover_pill_scale_target > 0.5
+
+
+func get_hover_pill_text() -> String:
+	return _hover_pill_text
+
+
+func set_focus_layer(layer_idx: int, animate: bool = true) -> void:
 	var clamped: int = -1 if layer_idx < 0 else clampi(layer_idx, 0, LAYER_NAMES.size() - 1)
 	var changed: bool = (clamped != _focus_layer)
 	_focus_layer = clamped
@@ -223,16 +514,18 @@ func set_focus_layer(layer_idx: int) -> void:
 		_summary_tween.kill()
 		_summary_tween = null
 	for i in LAYER_NAMES.size():
-		_layer_summary_glow[i] = 0.0
+		_layer_summary_glow_target[i] = 0.0
+		if not animate:
+			_layer_summary_glow[i] = 0.0
 
-	_apply_material_states()
-	_update_tag_styles()
+	_update_material_targets(not animate)
+	_update_tag_targets(-1, not animate)
 	_lines_dirty = true
 
 	if show_forceps_on_focus and clamped in FORCEPS_LAYER_INDICES:
-		set_forceps_for_layer(clamped, false)
+		set_forceps_for_layer(clamped, not animate)
 	else:
-		set_forceps_for_layer(-1, true)
+		set_forceps_for_layer(-1, not animate)
 
 	if changed and clamped >= 0:
 		interaction_event.emit("layer_isolated", {
@@ -246,57 +539,53 @@ func play_peel_animation(layer_idx: int, instant: bool = false) -> void:
 		return
 	var clamped: int = clampi(layer_idx, 0, LAYER_NAMES.size() - 1)
 
-	if _peel_tween != null and _peel_tween.is_valid():
-		_peel_tween.kill()
-		_peel_tween = null
-
 	for i in LAYER_NAMES.size():
 		if i != clamped:
-			_layer_peel_amount[i] = 0.0
+			_layer_peel_target[i] = 0.0
+			if instant:
+				_layer_peel_amount[i] = 0.0
 
 	if clamped in FORCEPS_LAYER_INDICES:
 		set_forceps_for_layer(clamped, instant)
 	else:
-		set_forceps_for_layer(-1, true)
+		set_forceps_for_layer(-1, instant)
 
+	_layer_peel_target[clamped] = 1.0
 	if instant:
 		_layer_peel_amount[clamped] = 1.0
 		_forceps_slide_t = 1.0 if clamped in FORCEPS_LAYER_INDICES else 0.0
-		_forceps_pinch_t = 1.0 if clamped in FORCEPS_LAYER_INDICES else 0.0
+		_forceps_slide_target = _forceps_slide_t
+		_forceps_pinch_t = _forceps_slide_t
+		_forceps_pinch_target = _forceps_slide_t
+		_compute_layer_and_tag_targets()
 		_apply_layer_transforms()
 		_update_forceps_transform(0.0)
 		_lines_dirty = true
-		return
-
-	_layer_peel_amount[clamped] = 0.0
-	_peel_tween = create_tween()
-	_peel_tween.set_trans(Tween.TRANS_CUBIC)
-	_peel_tween.set_ease(Tween.EASE_OUT)
-	_peel_tween.tween_method(func(val: float) -> void:
-		_layer_peel_amount[clamped] = val
-		_apply_layer_transforms()
-		_update_forceps_transform(0.0)
-		_lines_dirty = true
-	, 0.0, 1.0, 0.65)
+	else:
+		_forceps_auto_peel_active = false
+		_layer_peel_amount[clamped] = minf(_layer_peel_amount[clamped], 0.05)
 
 
 func set_forceps_for_layer(layer_idx: int, instant: bool = false) -> void:
-	if _forceps_tween != null and _forceps_tween.is_valid():
-		_forceps_tween.kill()
-		_forceps_tween = null
-
 	var should_show: bool = (layer_idx in FORCEPS_LAYER_INDICES)
 	if not should_show:
-		_forceps_layer_idx = -1
-		_forceps_slide_t = 0.0
-		_forceps_pinch_t = 0.0
+		_forceps_slide_target = 0.0
+		_forceps_pinch_target = 0.0
+		_forceps_auto_peel_active = false
 		for i in LAYER_NAMES.size():
-			_layer_peel_amount[i] = 0.0
-		if forceps_pivot != null:
-			forceps_pivot.visible = false
-		if _is_ready:
-			_apply_layer_transforms()
-			_lines_dirty = true
+			_layer_peel_target[i] = 0.0
+		if instant or not _is_ready or _forceps_layer_idx < 0:
+			_forceps_layer_idx = -1
+			_forceps_slide_t = 0.0
+			_forceps_pinch_t = 0.0
+			for i in LAYER_NAMES.size():
+				_layer_peel_amount[i] = 0.0
+			if forceps_pivot != null:
+				forceps_pivot.visible = false
+			if _is_ready:
+				_compute_layer_and_tag_targets()
+				_apply_layer_transforms()
+				_lines_dirty = true
 		return
 
 	_forceps_layer_idx = layer_idx
@@ -304,28 +593,24 @@ func set_forceps_for_layer(layer_idx: int, instant: bool = false) -> void:
 	if forceps_pivot != null:
 		forceps_pivot.visible = true
 
+	_forceps_slide_target = 1.0
+	_forceps_pinch_target = 1.0
+	_forceps_auto_peel_active = true
+	_layer_peel_target[layer_idx] = 1.0
+
 	if instant:
 		_forceps_slide_t = 1.0
 		_forceps_pinch_t = 1.0
 		_layer_peel_amount[layer_idx] = 1.0
+		_compute_layer_and_tag_targets()
 		_apply_layer_transforms()
 		_update_forceps_transform(0.0)
 		_lines_dirty = true
-		return
-
-	_forceps_slide_t = 0.0
-	_forceps_pinch_t = 0.0
-	_forceps_tween = create_tween()
-	_forceps_tween.set_trans(Tween.TRANS_CUBIC)
-	_forceps_tween.set_ease(Tween.EASE_OUT)
-	_forceps_tween.tween_method(func(v: float) -> void:
-		_forceps_slide_t = v
-		_forceps_pinch_t = smoothstep(0.45, 0.95, v)
-		_layer_peel_amount[layer_idx] = smoothstep(0.55, 1.0, v)
-		_apply_layer_transforms()
+	else:
+		_forceps_slide_t = 0.0
+		_forceps_pinch_t = 0.0
 		_update_forceps_transform(0.0)
 		_lines_dirty = true
-	, 0.0, 1.0, 0.72)
 
 
 func start_summary_sequence(step_duration: float = 0.55, loop: bool = false) -> void:
@@ -343,8 +628,9 @@ func start_summary_sequence(step_duration: float = 0.55, loop: bool = false) -> 
 
 	for i in LAYER_NAMES.size():
 		_layer_summary_glow[i] = 0.0
-	_apply_material_states()
-	_update_tag_styles()
+		_layer_summary_glow_target[i] = 0.0
+	_update_material_targets(false)
+	_update_tag_targets(-1, false)
 	_lines_dirty = true
 
 	_queue_summary_cycle()
@@ -389,10 +675,11 @@ func stop_summary_sequence() -> void:
 	_summary_loop = false
 	_summary_active_idx = -1
 	for i in LAYER_NAMES.size():
+		_layer_summary_glow_target[i] = 0.0
 		_layer_summary_glow[i] = 0.0
 	if _is_ready:
-		_apply_material_states()
-		_update_tag_styles()
+		_update_material_targets(false)
+		_update_tag_targets(-1, false)
 		_lines_dirty = true
 
 
@@ -428,11 +715,14 @@ func rotate_inspect(delta_yaw: float) -> void:
 
 func set_hovered_layer(layer_idx: int) -> void:
 	var clamped: int = -1 if layer_idx < 0 else clampi(layer_idx, 0, LAYER_NAMES.size() - 1)
+	if clamped >= 0 and not is_layer_selectable(clamped):
+		return
 	if clamped == _hovered_layer:
 		return
 	_hovered_layer = clamped
 	if _is_ready:
-		_update_tag_styles()
+		_update_tag_targets(_summary_active_idx if _summary_active else -1, false)
+		_refresh_hover_pill(false)
 
 
 func set_tags_visible(is_visible: bool) -> void:
@@ -459,11 +749,11 @@ func get_explode() -> float:
 
 
 func is_forceps_visible() -> bool:
-	return forceps_pivot != null and forceps_pivot.visible and _forceps_layer_idx >= 0
+	return forceps_pivot != null and forceps_pivot.visible and _forceps_layer_idx >= 0 and _forceps_slide_target > 0.01
 
 
 func get_forceps_layer() -> int:
-	return _forceps_layer_idx
+	return _forceps_layer_idx if _forceps_slide_target > 0.01 else -1
 
 
 func get_block_center() -> Vector3:
@@ -471,7 +761,7 @@ func get_block_center() -> Vector3:
 
 
 func pick_layer(layer_idx: int) -> void:
-	if layer_idx < 0 or layer_idx >= LAYER_NAMES.size():
+	if not is_layer_selectable(layer_idx):
 		return
 	layer_picked.emit(layer_idx)
 
@@ -480,9 +770,9 @@ func _set_summary_step(idx: int) -> void:
 	_summary_active_idx = idx
 	_summary_highlight_all = false
 	for j in LAYER_NAMES.size():
-		_layer_summary_glow[j] = 1.45 if j == idx else (0.28 if j < idx else 0.0)
-	_apply_material_states()
-	_update_tag_styles(idx)
+		_layer_summary_glow_target[j] = 1.45 if j == idx else (0.28 if j < idx else 0.0)
+	_update_material_targets(false)
+	_update_tag_targets(idx, false)
 	_lines_dirty = true
 	summary_layer_lit.emit(idx)
 	interaction_event.emit("summary_step", {
@@ -495,9 +785,9 @@ func _finish_summary_sequence() -> void:
 	_summary_active_idx = -1
 	_summary_highlight_all = true
 	for j in LAYER_NAMES.size():
-		_layer_summary_glow[j] = 0.42
-	_apply_material_states()
-	_update_tag_styles(-1)
+		_layer_summary_glow_target[j] = 0.42
+	_update_material_targets(false)
+	_update_tag_targets(-1, false)
 	_lines_dirty = true
 	summary_layer_lit.emit(-1)
 	interaction_event.emit("summary_complete", {})
@@ -545,7 +835,28 @@ func _build_skin_layers() -> void:
 	_layer_rest_y_max.clear()
 	_layer_current_offset_y.clear()
 	_layer_peel_amount.clear()
+	_layer_peel_target.clear()
+	_layer_hover_nudge.clear()
 	_layer_summary_glow.clear()
+	_layer_summary_glow_target.clear()
+	_layer_ghost_alpha_cur.clear()
+	_layer_ghost_alpha_target.clear()
+	_layer_focus_cur.clear()
+	_layer_focus_target.clear()
+	_layer_rim_int_cur.clear()
+	_layer_rim_int_target.clear()
+	_layer_pulse_cur.clear()
+	_layer_pulse_target.clear()
+	_layer_rim_col_cur.clear()
+	_layer_rim_col_target.clear()
+	_layer_sum_col_cur.clear()
+	_layer_sum_col_target.clear()
+	_layer_leader_col_cur.clear()
+	_layer_leader_col_target.clear()
+	_layer_leader_w_cur.clear()
+	_layer_leader_w_target.clear()
+	_slab_hit_areas.clear()
+	_slab_hit_areas.resize(LAYER_NAMES.size())
 
 	for i in LAYER_NAMES.size():
 		var group := Node3D.new()
@@ -558,7 +869,26 @@ func _build_skin_layers() -> void:
 		_layer_rest_y_max.append(0.35)
 		_layer_current_offset_y.append(0.0)
 		_layer_peel_amount.append(0.0)
+		_layer_peel_target.append(0.0)
+		_layer_hover_nudge.append(0.0)
 		_layer_summary_glow.append(0.0)
+		_layer_summary_glow_target.append(0.0)
+		_layer_ghost_alpha_cur.append(0.14)
+		_layer_ghost_alpha_target.append(0.14)
+		_layer_focus_cur.append(0.0)
+		_layer_focus_target.append(0.0)
+		_layer_rim_int_cur.append(0.06)
+		_layer_rim_int_target.append(0.06)
+		_layer_pulse_cur.append(0.0)
+		_layer_pulse_target.append(0.0)
+		_layer_rim_col_cur.append(COLOR_ACTIVE_EMERALD)
+		_layer_rim_col_target.append(COLOR_ACTIVE_EMERALD)
+		_layer_sum_col_cur.append(COLOR_SUMMARY_CYAN)
+		_layer_sum_col_target.append(COLOR_SUMMARY_CYAN)
+		_layer_leader_col_cur.append(COLOR_LEADER_IDLE)
+		_layer_leader_col_target.append(COLOR_LEADER_IDLE)
+		_layer_leader_w_cur.append(0.0034)
+		_layer_leader_w_target.append(0.0034)
 
 	var source_nodes: Array[Node] = []
 	for c in glb_root.get_children():
@@ -685,6 +1015,7 @@ func _attach_slab_hitbox(parent_group: Node3D, layer_idx: int, aabb: AABB) -> vo
 	cs.position = aabb.get_center()
 	area.add_child(cs)
 	parent_group.add_child(area)
+	_slab_hit_areas[layer_idx] = area
 
 
 func _build_forceps() -> void:
@@ -712,6 +1043,13 @@ func _build_layer_tags() -> void:
 	_tag_labels.clear()
 	_tag_dot_mats.clear()
 	_tag_current_y.clear()
+	_tag_target_y.clear()
+	_tag_target_scale.clear()
+	_tag_target_bg.clear()
+	_tag_target_border.clear()
+	_tag_target_dot.clear()
+	_tag_target_label_col.clear()
+	_tag_hit_areas.clear()
 
 	var quad := QuadMesh.new()
 	quad.size = TAG_SIZE
@@ -802,25 +1140,168 @@ func _build_layer_tags() -> void:
 		_tag_labels.append(lbl)
 		_tag_dot_mats.append(dot_mat)
 		_tag_current_y.append(_layer_rest_y_center[i])
+		_tag_target_y.append(_layer_rest_y_center[i])
+		_tag_target_scale.append(1.0)
+		_tag_target_bg.append(COLOR_TAG_IDLE_BG)
+		_tag_target_border.append(COLOR_TAG_IDLE_BORDER)
+		_tag_target_dot.append(COLOR_TAG_IDLE_BORDER)
+		_tag_target_label_col.append(Color(0.86, 0.92, 0.98, 1.0))
+		_tag_hit_areas.append(area)
+
+
+func _build_hover_pill() -> void:
+	_hover_pill_root = Node3D.new()
+	_hover_pill_root.name = "HoverInfoPill"
+	_hover_pill_root.visible = false
+	_hover_pill_root.scale = Vector3.ONE * 0.001
+	model_pivot.add_child(_hover_pill_root)
+
+	_hover_pill_border_mat = StandardMaterial3D.new()
+	_hover_pill_border_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_hover_pill_border_mat.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+	_hover_pill_border_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
+	_hover_pill_border_mat.cull_mode = BaseMaterial3D.CULL_BACK
+	_hover_pill_border_mat.render_priority = 7
+	_hover_pill_border_mat.albedo_color = COLOR_TAG_HOVER_BORDER
+
+	var border := MeshInstance3D.new()
+	border.name = "Border"
+	var bq := QuadMesh.new()
+	bq.size = HOVER_PILL_SIZE + Vector2(0.018, 0.018)
+	border.mesh = bq
+	border.position = Vector3(0.0, 0.0, -0.002)
+	border.material_override = _hover_pill_border_mat
+	border.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_hover_pill_root.add_child(border)
+
+	var bg_mat := StandardMaterial3D.new()
+	bg_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bg_mat.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+	bg_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
+	bg_mat.cull_mode = BaseMaterial3D.CULL_BACK
+	bg_mat.render_priority = 8
+	bg_mat.albedo_color = COLOR_PILL_BG
+
+	var bg := MeshInstance3D.new()
+	bg.name = "Bg"
+	var q := QuadMesh.new()
+	q.size = HOVER_PILL_SIZE
+	bg.mesh = q
+	bg.material_override = bg_mat
+	bg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_hover_pill_root.add_child(bg)
+
+	_hover_pill_swatch_mat = StandardMaterial3D.new()
+	_hover_pill_swatch_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_hover_pill_swatch_mat.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+	_hover_pill_swatch_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
+	_hover_pill_swatch_mat.cull_mode = BaseMaterial3D.CULL_BACK
+	_hover_pill_swatch_mat.render_priority = 9
+	_hover_pill_swatch_mat.albedo_color = COLOR_SUMMARY_CYAN
+
+	var swatch := MeshInstance3D.new()
+	swatch.name = "Swatch"
+	var sq := QuadMesh.new()
+	sq.size = Vector2(0.018, HOVER_PILL_SIZE.y - 0.030)
+	swatch.mesh = sq
+	swatch.position = Vector3(-HOVER_PILL_SIZE.x * 0.5 + 0.026, 0.0, 0.004)
+	swatch.material_override = _hover_pill_swatch_mat
+	swatch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_hover_pill_root.add_child(swatch)
+
+	_hover_pill_label = Label3D.new()
+	_hover_pill_label.name = "PillLabel"
+	if _ui_font != null:
+		_hover_pill_label.font = _ui_font
+	_hover_pill_label.font_size = 56
+	_hover_pill_label.pixel_size = 0.00064
+	_hover_pill_label.outline_size = 0
+	_hover_pill_label.shaded = false
+	_hover_pill_label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_hover_pill_label.modulate = Color(0.96, 0.99, 1.0, 1.0)
+	_hover_pill_label.render_priority = 9
+	_hover_pill_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hover_pill_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_hover_pill_label.position = Vector3(0.014, 0.0, 0.006)
+	_hover_pill_root.add_child(_hover_pill_label)
+
+
+func _apply_selection_lock_to_hitboxes() -> void:
+	for i in LAYER_NAMES.size():
+		var enabled: bool = (not _selection_locked) or (i == _locked_layer_index)
+		var mask_bits: int = UI_LAYER_BIT if enabled else 0
+		if i < _slab_hit_areas.size() and _slab_hit_areas[i] != null:
+			_slab_hit_areas[i].collision_layer = mask_bits
+			_slab_hit_areas[i].monitorable = enabled
+			_slab_hit_areas[i].input_ray_pickable = enabled
+		if i < _tag_hit_areas.size() and _tag_hit_areas[i] != null:
+			_tag_hit_areas[i].collision_layer = mask_bits
+			_tag_hit_areas[i].monitorable = enabled
+			_tag_hit_areas[i].input_ray_pickable = enabled
+
+
+func _refresh_hover_pill(instant: bool) -> void:
+	if _hover_pill_root == null:
+		return
+	var should_show: bool = (not _selection_locked) and (_hovered_layer >= 0 and _hovered_layer < LAYER_HOVER_INFO.size())
+	if not should_show:
+		_hover_pill_scale_target = 0.0
+		_hover_pill_layer_shown = -1
+		if instant:
+			_hover_pill_scale_cur = 0.0
+			_hover_pill_root.scale = Vector3.ONE * 0.001
+			_hover_pill_root.visible = false
+		return
+
+	var info: Dictionary = LAYER_HOVER_INFO[_hovered_layer]
+	var d_count: int = int(info.get("disease_count", 0))
+	var thick: String = str(info.get("thickness", ""))
+	var swatch_col: Color = info.get("swatch", COLOR_SUMMARY_CYAN) as Color
+	_hover_pill_text = "Layer %d/7 • %s • %d %s" % [_hovered_layer + 1, thick, d_count, "disease" if d_count == 1 else "diseases"]
+	_hover_pill_label.text = _hover_pill_text
+	_hover_pill_swatch_mat.albedo_color = swatch_col
+	_hover_pill_border_mat.albedo_color = swatch_col.lerp(COLOR_TAG_HOVER_BORDER, 0.45)
+
+	var mid_y: float = _layer_rest_y_center[_hovered_layer] + _layer_current_offset_y[_hovered_layer]
+	_hover_pill_pos_target = Vector3(0.0, mid_y + 0.015, _layer_slab_half_z + 0.14)
+	if not _hover_pill_root.visible or instant:
+		_hover_pill_pos_cur = _hover_pill_pos_target
+		_hover_pill_root.position = _hover_pill_pos_cur
+	_hover_pill_layer_shown = _hovered_layer
+	_hover_pill_root.visible = true
+	_hover_pill_scale_target = 1.0
+	if instant:
+		_hover_pill_scale_cur = 1.0
+		_hover_pill_root.scale = Vector3.ONE
 
 
 func _apply_explode_value(t: float) -> void:
 	_explode_t = clampf(t, 0.0, 1.0)
+	_explode_target_t = _explode_t
+	_compute_layer_and_tag_targets()
 	_apply_layer_transforms()
+	for i in _tag_roots.size():
+		_tag_current_y[i] = _tag_target_y[i]
+		_tag_roots[i].position = Vector3(TAG_X, _tag_current_y[i], TAG_Z)
 	if _forceps_layer_idx >= 0:
 		_update_forceps_transform(0.0)
 	_lines_dirty = true
 
 
-func _apply_transforms_and_shaders() -> void:
+func _apply_transforms_and_shaders(instant: bool = true) -> void:
+	_compute_layer_and_tag_targets()
 	_apply_layer_transforms()
-	_apply_material_states()
-	_update_tag_styles()
+	if instant:
+		for i in _tag_roots.size():
+			_tag_current_y[i] = _tag_target_y[i]
+			_tag_roots[i].position = Vector3(TAG_X, _tag_current_y[i], TAG_Z)
+	_update_material_targets(instant)
+	_update_tag_targets(_summary_active_idx if _summary_active else -1, instant)
 	_update_forceps_transform(0.0)
 	_lines_dirty = true
 
 
-func _apply_layer_transforms() -> void:
+func _compute_layer_and_tag_targets() -> void:
 	# Staged explode: outer layer (0 = Avabhasini) moves first, each next layer overlaps cleanly.
 	var window: float = 0.46
 	var step: float = (1.0 - window) / 5.0
@@ -829,15 +1310,8 @@ func _apply_layer_transforms() -> void:
 		if i < 6:
 			var start_t: float = float(i) * step
 			local_t = clampf((_explode_t - start_t) / window, 0.0, 1.0)
-			# Smooth ease-out cubic per stage
 			local_t = 1.0 - pow(1.0 - local_t, 3.0)
-		var off_y: float = EXPLODE_OFFSETS_Y[i] * local_t
-		_layer_current_offset_y[i] = off_y
-
-		var peel: float = _layer_peel_amount[i]
-		var grp: Node3D = _layer_groups[i]
-		grp.position = Vector3(0.0, off_y + peel * 0.022, 0.0)
-		grp.rotation = Vector3(-deg_to_rad(2.8) * peel, 0.0, deg_to_rad(4.0) * peel)
+		_layer_current_offset_y[i] = EXPLODE_OFFSETS_Y[i] * local_t
 
 	# Compute non-overlapping tag Y positions blended toward layer centers as block explodes.
 	var raw_y: Array[float] = []
@@ -845,7 +1319,6 @@ func _apply_layer_transforms() -> void:
 		raw_y.append(_layer_rest_y_center[i] + _layer_current_offset_y[i])
 
 	var spread_y: Array[float] = raw_y.duplicate()
-	# Top-down pass then bottom-up pass to guarantee TAG_MIN_SPACING_Y without drifting off center.
 	for i in range(1, LAYER_NAMES.size()):
 		if spread_y[i] > spread_y[i - 1] - TAG_MIN_SPACING_Y:
 			spread_y[i] = spread_y[i - 1] - TAG_MIN_SPACING_Y
@@ -856,79 +1329,161 @@ func _apply_layer_transforms() -> void:
 			spread_y[i] += shift
 
 	for i in LAYER_NAMES.size():
-		_tag_current_y[i] = spread_y[i]
-		_tag_roots[i].position = Vector3(TAG_X, spread_y[i], TAG_Z)
+		_tag_target_y[i] = spread_y[i]
 
 
-func _apply_material_states() -> void:
+func _apply_layer_transforms() -> void:
+	for i in LAYER_NAMES.size():
+		var off_y: float = _layer_current_offset_y[i]
+		var peel: float = _layer_peel_amount[i]
+		var nudge: float = _layer_hover_nudge[i]
+		var grp: Node3D = _layer_groups[i]
+		grp.position = Vector3(0.0, off_y + peel * 0.022 + nudge * 0.004, nudge * 0.012)
+		grp.rotation = Vector3(-deg_to_rad(2.8) * peel, 0.0, deg_to_rad(4.0) * peel)
+		grp.scale = Vector3.ONE * (1.0 + nudge * 0.014)
+
+
+func _update_material_targets(instant: bool) -> void:
 	var isolating: bool = (_focus_layer >= 0)
 	for i in LAYER_NAMES.size():
 		var is_focused: bool = (i == _focus_layer)
 		var is_ghosted: bool = isolating and not is_focused
 		var is_tamra_focus: bool = is_focused and (i == 3)
 		var is_vedini_focus: bool = is_focused and (i == 4)
-		var sum_glow: float = _layer_summary_glow[i]
+		var sum_target: float = _layer_summary_glow_target[i]
+		var is_summary_hero: bool = _summary_active and (i == _summary_active_idx)
+		var is_locked_muted: bool = _selection_locked and (i != _locked_layer_index)
 
 		var entries: Array = _layer_surface_mats[i]
 		for entry_var in entries:
 			var entry: Dictionary = entry_var as Dictionary
 			var mi: MeshInstance3D = entry["mesh"] as MeshInstance3D
 			var s_idx: int = int(entry["surface_idx"])
-			var is_nerve: bool = bool(entry["is_nerve"])
-
 			var target_mat: ShaderMaterial = (entry["ghost_mat"] as ShaderMaterial) if is_ghosted else (entry["opaque_mat"] as ShaderMaterial)
 			mi.set_surface_override_material(s_idx, target_mat)
 
-			if is_ghosted:
-				# Outer layers slightly more transparent so inner hero layer pops vividly.
-				var alpha_val: float = 0.10 if i < _focus_layer else 0.15
-				target_mat.set_shader_parameter("ghost_amount", 1.0)
-				target_mat.set_shader_parameter("ghost_alpha", alpha_val)
-				target_mat.set_shader_parameter("focus_strength", 0.0)
-				target_mat.set_shader_parameter("rim_intensity", 0.0)
-				target_mat.set_shader_parameter("pulse_strength", 0.0)
-				target_mat.set_shader_parameter("summary_glow", 0.0)
-			else:
-				var is_summary_hero: bool = _summary_active and (i == _summary_active_idx)
-				var focus_rim_col: Color = COLOR_VEDINI_PULSE if (is_vedini_focus or is_summary_hero) else (COLOR_TAMRA_COPPER if is_tamra_focus else (COLOR_SUMMARY_CYAN if sum_glow > 0.0 else COLOR_ACTIVE_EMERALD))
-				var focus_rim_int: float = 1.25 if is_tamra_focus else (1.15 if is_summary_hero else (0.95 if is_focused else (0.34 if sum_glow > 0.0 else 0.06)))
-				var face_glow_col: Color = COLOR_TAMRA_COPPER if is_tamra_focus else (COLOR_VEDINI_PULSE if is_summary_hero else COLOR_SUMMARY_CYAN)
-				var face_glow_amt: float = 0.18 if is_tamra_focus else (0.45 if is_summary_hero else sum_glow)
-				target_mat.set_shader_parameter("ghost_amount", 0.0)
-				target_mat.set_shader_parameter("focus_strength", 1.0 if is_focused else 0.0)
-				target_mat.set_shader_parameter("rim_color", focus_rim_col)
-				target_mat.set_shader_parameter("rim_power", 2.8 if is_tamra_focus else 3.2)
-				target_mat.set_shader_parameter("rim_intensity", focus_rim_int)
-				target_mat.set_shader_parameter("pulse_color", COLOR_VEDINI_PULSE)
-				target_mat.set_shader_parameter("pulse_strength", (1.45 if is_nerve else 0.65) if is_vedini_focus else 0.0)
-				target_mat.set_shader_parameter("summary_color", face_glow_col)
-				target_mat.set_shader_parameter("summary_glow", face_glow_amt)
+		if is_ghosted:
+			var base_alpha: float = 0.10 if i < _focus_layer else 0.15
+			var alpha_val: float = base_alpha * (0.62 if is_locked_muted else 1.0)
+			if instant or _layer_ghost_alpha_cur[i] < 0.02:
+				_layer_ghost_alpha_cur[i] = alpha_val
+			_layer_ghost_alpha_target[i] = alpha_val
+			_layer_focus_target[i] = 0.0
+			_layer_rim_int_target[i] = 0.0
+			_layer_pulse_target[i] = 0.0
+			_layer_summary_glow_target[i] = 0.0
+		else:
+			var focus_rim_col: Color = COLOR_VEDINI_PULSE if (is_vedini_focus or is_summary_hero) else (COLOR_TAMRA_COPPER if is_tamra_focus else (COLOR_SUMMARY_CYAN if sum_target > 0.0 else COLOR_ACTIVE_EMERALD))
+			var focus_rim_int: float = 1.25 if is_tamra_focus else (1.15 if is_summary_hero else (0.95 if is_focused else (0.34 if sum_target > 0.0 else 0.06)))
+			var face_glow_col: Color = COLOR_TAMRA_COPPER if is_tamra_focus else (COLOR_VEDINI_PULSE if is_summary_hero else COLOR_SUMMARY_CYAN)
+			var face_glow_amt: float = 0.18 if is_tamra_focus else (0.45 if is_summary_hero else sum_target)
+
+			_layer_ghost_alpha_target[i] = 0.56
+			_layer_focus_target[i] = 1.0 if is_focused else 0.0
+			_layer_rim_col_target[i] = focus_rim_col
+			_layer_rim_int_target[i] = focus_rim_int
+			_layer_pulse_target[i] = 1.0 if is_vedini_focus else 0.0
+			_layer_sum_col_target[i] = face_glow_col
+			_layer_summary_glow_target[i] = face_glow_amt
+
+		if instant:
+			_layer_ghost_alpha_cur[i] = _layer_ghost_alpha_target[i]
+			_layer_focus_cur[i] = _layer_focus_target[i]
+			_layer_rim_int_cur[i] = _layer_rim_int_target[i]
+			_layer_pulse_cur[i] = _layer_pulse_target[i]
+			_layer_summary_glow[i] = _layer_summary_glow_target[i]
+			_layer_rim_col_cur[i] = _layer_rim_col_target[i]
+			_layer_sum_col_cur[i] = _layer_sum_col_target[i]
+
+	_push_shader_uniforms()
+	_layer_shader_dirty = not instant
 
 
-func _update_tag_styles(summary_idx: int = -1) -> void:
+func _push_shader_uniforms() -> void:
+	var isolating: bool = (_focus_layer >= 0)
 	for i in LAYER_NAMES.size():
-		var is_active: bool = (i == _focus_layer) or (i == summary_idx) or (_summary_highlight_all)
-		var is_hover: bool = (i == _hovered_layer) and not is_active
+		var is_focused: bool = (i == _focus_layer)
+		var is_ghosted: bool = isolating and not is_focused
+		var is_tamra_focus: bool = is_focused and (i == 3)
+		var entries: Array = _layer_surface_mats[i]
+		for entry_var in entries:
+			var entry: Dictionary = entry_var as Dictionary
+			var mi: MeshInstance3D = entry["mesh"] as MeshInstance3D
+			var s_idx: int = int(entry["surface_idx"])
+			var is_nerve: bool = bool(entry["is_nerve"])
+			var mat: ShaderMaterial = mi.get_surface_override_material(s_idx) as ShaderMaterial
+			if mat == null:
+				continue
+			if is_ghosted:
+				mat.set_shader_parameter("ghost_amount", 1.0)
+				mat.set_shader_parameter("ghost_alpha", _layer_ghost_alpha_cur[i])
+				mat.set_shader_parameter("focus_strength", 0.0)
+				mat.set_shader_parameter("rim_intensity", 0.0)
+				mat.set_shader_parameter("pulse_strength", 0.0)
+				mat.set_shader_parameter("summary_glow", 0.0)
+			else:
+				var nerve_mult: float = 1.45 if is_nerve else 0.65
+				mat.set_shader_parameter("ghost_amount", 0.0)
+				mat.set_shader_parameter("focus_strength", _layer_focus_cur[i])
+				mat.set_shader_parameter("rim_color", _layer_rim_col_cur[i])
+				mat.set_shader_parameter("rim_power", 2.8 if is_tamra_focus else 3.2)
+				mat.set_shader_parameter("rim_intensity", _layer_rim_int_cur[i])
+				mat.set_shader_parameter("pulse_color", COLOR_VEDINI_PULSE)
+				mat.set_shader_parameter("pulse_strength", _layer_pulse_cur[i] * nerve_mult)
+				mat.set_shader_parameter("summary_color", _layer_sum_col_cur[i])
+				mat.set_shader_parameter("summary_glow", _layer_summary_glow[i])
+
+
+func _update_tag_targets(summary_idx: int, instant: bool) -> void:
+	for i in LAYER_NAMES.size():
+		var is_locked_muted: bool = _selection_locked and (i != _locked_layer_index)
+		var is_active: bool = (not is_locked_muted) and ((i == _focus_layer) or (i == summary_idx) or _summary_highlight_all)
+		var is_hover: bool = (not is_locked_muted) and (i == _hovered_layer)
 		if is_active:
 			var is_tamra: bool = (i == _focus_layer and i == 3)
 			var is_sum_gold: bool = _summary_active and (i == summary_idx)
-			_tag_bg_mats[i].albedo_color = COLOR_TAG_TAMRA_BG if is_tamra else (Color(0.32, 0.24, 0.05, 1.0) if is_sum_gold else COLOR_TAG_ACTIVE_BG)
-			_tag_border_mats[i].albedo_color = COLOR_TAG_TAMRA_BORDER if is_tamra else (COLOR_VEDINI_PULSE if is_sum_gold else COLOR_TAG_ACTIVE_BORDER)
-			_tag_dot_mats[i].albedo_color = COLOR_TAMRA_COPPER if is_tamra else (COLOR_VEDINI_PULSE if is_sum_gold else COLOR_ACTIVE_EMERALD)
-			_tag_labels[i].modulate = Color(1.0, 1.0, 1.0, 1.0)
-			_tag_roots[i].scale = Vector3.ONE * 1.08
+			_tag_target_bg[i] = COLOR_TAG_TAMRA_BG if is_tamra else (Color(0.32, 0.24, 0.05, 1.0) if is_sum_gold else COLOR_TAG_ACTIVE_BG)
+			_tag_target_border[i] = (COLOR_TAG_TAMRA_BORDER if is_tamra else (COLOR_VEDINI_PULSE if is_sum_gold else COLOR_TAG_ACTIVE_BORDER))
+			if is_hover:
+				_tag_target_border[i] = _tag_target_border[i].lerp(Color.WHITE, 0.35)
+			_tag_target_dot[i] = COLOR_TAMRA_COPPER if is_tamra else (COLOR_VEDINI_PULSE if is_sum_gold else COLOR_ACTIVE_EMERALD)
+			_tag_target_label_col[i] = Color(1.0, 1.0, 1.0, 1.0)
+			_tag_target_scale[i] = 1.12 if is_hover else 1.08
+			_layer_leader_col_target[i] = COLOR_VEDINI_PULSE if i == 4 else (COLOR_TAMRA_COPPER if i == 3 else COLOR_ACTIVE_EMERALD)
+			_layer_leader_w_target[i] = 0.0055
+		elif is_locked_muted:
+			_tag_target_bg[i] = COLOR_TAG_LOCKED_BG
+			_tag_target_border[i] = COLOR_TAG_LOCKED_BORDER
+			_tag_target_dot[i] = COLOR_TAG_LOCKED_DOT
+			_tag_target_label_col[i] = COLOR_TAG_LOCKED_TEXT
+			_tag_target_scale[i] = 0.96
+			_layer_leader_col_target[i] = COLOR_LEADER_LOCKED
+			_layer_leader_w_target[i] = 0.0024
 		elif is_hover:
-			_tag_bg_mats[i].albedo_color = COLOR_TAG_HOVER_BG
-			_tag_border_mats[i].albedo_color = COLOR_TAG_HOVER_BORDER
-			_tag_dot_mats[i].albedo_color = COLOR_TAG_HOVER_BORDER
-			_tag_labels[i].modulate = Color(0.98, 0.99, 1.0, 1.0)
-			_tag_roots[i].scale = Vector3.ONE * 1.04
+			_tag_target_bg[i] = COLOR_TAG_HOVER_BG
+			_tag_target_border[i] = COLOR_TAG_HOVER_BORDER
+			_tag_target_dot[i] = COLOR_TAG_HOVER_BORDER
+			_tag_target_label_col[i] = Color(0.98, 0.99, 1.0, 1.0)
+			_tag_target_scale[i] = 1.05
+			_layer_leader_col_target[i] = COLOR_TAG_HOVER_BORDER
+			_layer_leader_w_target[i] = 0.0046
 		else:
-			_tag_bg_mats[i].albedo_color = COLOR_TAG_IDLE_BG
-			_tag_border_mats[i].albedo_color = COLOR_TAG_IDLE_BORDER
-			_tag_dot_mats[i].albedo_color = COLOR_TAG_IDLE_BORDER
-			_tag_labels[i].modulate = Color(0.86, 0.92, 0.98, 1.0)
-			_tag_roots[i].scale = Vector3.ONE
+			_tag_target_bg[i] = COLOR_TAG_IDLE_BG
+			_tag_target_border[i] = COLOR_TAG_IDLE_BORDER
+			_tag_target_dot[i] = COLOR_TAG_IDLE_BORDER
+			_tag_target_label_col[i] = Color(0.86, 0.92, 0.98, 1.0)
+			_tag_target_scale[i] = 1.0
+			_layer_leader_col_target[i] = COLOR_LEADER_IDLE
+			_layer_leader_w_target[i] = 0.0034
+
+		if instant:
+			_tag_bg_mats[i].albedo_color = _tag_target_bg[i]
+			_tag_border_mats[i].albedo_color = _tag_target_border[i]
+			_tag_dot_mats[i].albedo_color = _tag_target_dot[i]
+			_tag_labels[i].modulate = _tag_target_label_col[i]
+			_tag_roots[i].scale = Vector3.ONE * _tag_target_scale[i]
+			_layer_leader_col_cur[i] = _layer_leader_col_target[i]
+			_layer_leader_w_cur[i] = _layer_leader_w_target[i]
 
 
 func _update_forceps_transform(extra_lift: float) -> void:
@@ -958,10 +1513,8 @@ func _rebuild_dynamic_lines() -> void:
 	st_leaders.begin(Mesh.PRIMITIVE_TRIANGLES)
 
 	for i in LAYER_NAMES.size():
-		var is_active: bool = (i == _focus_layer) or (_layer_summary_glow[i] > 0.6)
-		var active_col: Color = COLOR_VEDINI_PULSE if i == 4 else (COLOR_TAMRA_COPPER if i == 3 else COLOR_ACTIVE_EMERALD)
-		var col: Color = active_col if is_active else Color(0.56, 0.78, 0.96, 1.0)
-		var thickness: float = 0.0055 if is_active else 0.0034
+		var col: Color = _layer_leader_col_cur[i]
+		var thickness: float = _layer_leader_w_cur[i]
 
 		var tag_anchor := Vector3(TAG_X + TAG_SIZE.x * 0.5 + 0.016, _tag_current_y[i], TAG_Z)
 		var slab_mid_y: float = _layer_rest_y_center[i] + _layer_groups[i].position.y
