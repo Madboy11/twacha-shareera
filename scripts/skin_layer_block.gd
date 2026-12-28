@@ -655,6 +655,17 @@ func _build_layer_shader_mat(shader: Shader, src: StandardMaterial3D, is_nerve: 
 	else:
 		sm.set_shader_parameter("use_roughness_tex", false)
 
+	if src.ao_enabled and src.ao_texture != null:
+		sm.set_shader_parameter("ao_tex", src.ao_texture)
+		sm.set_shader_parameter("use_ao_tex", true)
+	else:
+		sm.set_shader_parameter("use_ao_tex", false)
+
+	var mat_name: String = src.resource_name.to_lower()
+	var is_tissue_slab: bool = ("layer_" in mat_name) or ("adipose" in mat_name) or ("muscle" in mat_name) or ("sheath" in mat_name)
+	sm.set_shader_parameter("sss_strength", 0.26 if is_tissue_slab else 0.14)
+	sm.set_shader_parameter("coat_sheen", 0.24 if ("rohini" in mat_name or "lohita" in mat_name or "avabhasini" in mat_name or "artery" in mat_name or "vein" in mat_name or "sweat" in mat_name) else 0.16)
+
 	return sm
 
 

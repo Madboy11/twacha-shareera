@@ -329,7 +329,7 @@ func _apply_station_layout(chapter: ChapterData) -> void:
 		"body_hub":
 			floating_body.visible = true
 			floating_body.position = _body_home_pos
-			_set_chamber_light_palette(Color(0.24, 0.84, 1.0, 1.0), Color(0.35, 0.78, 1.0, 1.0), 1.35)
+			_set_chamber_light_palette(Color(0.24, 0.84, 1.0, 1.0), Color(0.35, 0.78, 1.0, 1.0), 1.35, false)
 			_light_target = floating_body.get_visual_center()
 			if chapter_controls != null:
 				chapter_controls.set_explode_amount(0.0, false)
@@ -338,7 +338,7 @@ func _apply_station_layout(chapter: ChapterData) -> void:
 			floating_body.visible = true
 			floating_body.position = Vector3(-0.68, 0.0, -0.05)
 			floating_body.set_facing_yaw_immediate(deg_to_rad(18.0))
-			_set_chamber_light_palette(Color(0.98, 0.74, 0.30, 1.0), Color(1.0, 0.84, 0.44, 1.0), 1.65)
+			_set_chamber_light_palette(Color(0.98, 0.74, 0.30, 1.0), Color(1.0, 0.84, 0.44, 1.0), 1.45, true)
 			_light_target = Vector3(0.05, 1.25, 0.0)
 
 			kshira_santana.visible = true
@@ -365,7 +365,7 @@ func _apply_station_layout(chapter: ChapterData) -> void:
 
 		"scroll_layers":
 			floating_body.visible = false
-			_set_chamber_light_palette(Color(0.30, 0.86, 1.0, 1.0), Color(0.92, 0.76, 0.42, 1.0), 1.45)
+			_set_chamber_light_palette(Color(0.30, 0.78, 0.94, 1.0), Color(0.98, 0.84, 0.62, 1.0), 0.78, true)
 			_light_target = Vector3(-0.78, 1.28, 0.14)
 
 			skin_layer_block.visible = true
@@ -400,7 +400,7 @@ func _apply_station_layout(chapter: ChapterData) -> void:
 
 		"vrihi_intro":
 			floating_body.visible = false
-			_set_chamber_light_palette(Color(0.98, 0.78, 0.30, 1.0), Color(0.32, 0.84, 1.0, 1.0), 1.55)
+			_set_chamber_light_palette(Color(0.98, 0.78, 0.30, 1.0), Color(1.0, 0.88, 0.62, 1.0), 0.95, true)
 			_light_target = Vector3(-0.46, 1.48, 0.14)
 
 			vrihi_display.visible = true
@@ -444,7 +444,7 @@ func _apply_station_layout(chapter: ChapterData) -> void:
 				6: [Color(0.88, 0.56, 0.30, 1.0), Color(0.32, 0.86, 1.00, 1.0)], # Mamsadhara: muscle amber-cyan
 			}
 			var pal: Array = palettes.get(focus_idx, [Color(0.28, 0.88, 1.0, 1.0), Color(0.35, 0.78, 1.0, 1.0)])
-			_set_chamber_light_palette(pal[0] as Color, pal[1] as Color, 1.50)
+			_set_chamber_light_palette(pal[0] as Color, pal[1] as Color, 0.72, true)
 			_light_target = Vector3(-0.78, 1.40, 0.24)
 
 			var target_explode: float = chapter.default_explode if chapter.default_explode > 0.05 else 0.55
@@ -507,7 +507,7 @@ func _apply_station_layout(chapter: ChapterData) -> void:
 
 		"summary":
 			floating_body.visible = false
-			_set_chamber_light_palette(Color(0.28, 0.90, 1.0, 1.0), Color(0.95, 0.78, 0.34, 1.0), 1.55)
+			_set_chamber_light_palette(Color(0.34, 0.80, 0.96, 1.0), Color(1.0, 0.86, 0.60, 1.0), 0.78, true)
 			_light_target = Vector3(-0.88, 1.24, 0.24)
 			skin_layer_block.visible = true
 			skin_layer_block.position = Vector3(-0.98, 0.92, 0.34)
@@ -529,12 +529,19 @@ func _apply_station_layout(chapter: ChapterData) -> void:
 				chapter_controls.set_explode_amount(0.0, false)
 
 
-func _set_chamber_light_palette(bottom_col: Color, rim_col: Color, bottom_energy: float) -> void:
+func _set_chamber_light_palette(bottom_col: Color, rim_col: Color, bottom_energy: float, warm_clinical: bool = false) -> void:
 	if chamber_bottom_light != null:
 		chamber_bottom_light.light_color = bottom_col
 		chamber_bottom_light.light_energy = bottom_energy
 	if body_rim_light != null:
 		body_rim_light.light_color = rim_col
+	if body_key_light != null:
+		body_key_light.light_color = Color(1.0, 0.94, 0.85, 1.0) if warm_clinical else Color(1.0, 0.96, 0.91, 1.0)
+		body_key_light.light_energy = 6.2 if warm_clinical else 6.8
+	if body_fill_light != null:
+		# Warm clinical inspection fill eliminates cold cyan wash over pink/copper/gold skin layers (keeps <= 7 total lights).
+		body_fill_light.light_color = Color(1.0, 0.90, 0.80, 1.0) if warm_clinical else Color(0.62, 0.84, 1.0, 1.0)
+		body_fill_light.light_energy = 2.05 if warm_clinical else 1.6
 
 
 func _refresh_visited_dots() -> void:

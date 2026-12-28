@@ -8,20 +8,32 @@
     ".agent/screenshots/TASK-2-skin-exploded.png",
     ".agent/screenshots/TASK-2-forceps.png",
     ".agent/screenshots/TASK-2-vrihi.png",
-    ".agent/screenshots/TASK-2-kshira.png"
+    ".agent/screenshots/TASK-2-kshira.png",
+    ".agent/screenshots/TASK-13-blender_34.png",
+    ".agent/screenshots/TASK-13-blender_front.png",
+    ".agent/screenshots/TASK-13-blender_closeup.png",
+    ".agent/screenshots/TASK-13-blender_exploded.png",
+    ".agent/screenshots/TASK-13-godot_ch03.png",
+    ".agent/screenshots/TASK-13-godot_skin_closeup.png",
+    ".agent/screenshots/TASK-13-godot_ch05.png",
+    ".agent/screenshots/TASK-13-godot_ch08.png"
   ],
   "assets": [
     {
       "asset": "skin_layers_block",
       "glb": "assests/models/generated/skin_layers_block.glb",
-      "glb_bytes": 4156056,
-      "tri_budget": 25000,
-      "total_tris": 23814,
+      "glb_bytes": 14937824,
+      "tri_budget": 42000,
+      "total_tris": 37664,
       "mesh_count": 14,
-      "material_count": 15,
+      "material_count": 20,
       "materials": [
         "MAT_Adipose",
+        "MAT_ArrectorPili",
         "MAT_Artery",
+        "MAT_Corpuscle",
+        "MAT_Fascia",
+        "MAT_FollicleSheath",
         "MAT_Hair",
         "MAT_Layer_01_Avabhasini",
         "MAT_Layer_02_Lohita",
@@ -33,116 +45,123 @@
         "MAT_MuscleBase",
         "MAT_Nerves",
         "MAT_Sebaceous",
+        "MAT_Septa",
         "MAT_SweatGland",
         "MAT_Vein"
       ],
       "world_bounds_blender_z_up": {
         "min": [
-          -0.3757,
-          -0.3799,
+          -0.3756,
+          -0.3773,
           0.0
         ],
         "max": [
-          0.3818,
-          0.3756,
-          0.6459
+          0.3768,
+          0.375,
+          0.6557
         ],
         "size": [
-          0.7575,
-          0.7555,
-          0.6459
+          0.7524,
+          0.7523,
+          0.6557
         ]
       },
       "vrihi_uv_check": {},
       "per_mesh": {
-        "Layer_01_Avabhasini": {
-          "tris": 672,
+        "Detail_Adipose": {
+          "tris": 5008,
           "materials": [
-            "MAT_Layer_01_Avabhasini"
-          ]
-        },
-        "Layer_02_Lohita": {
-          "tris": 672,
-          "materials": [
-            "MAT_Layer_02_Lohita"
-          ]
-        },
-        "Layer_03_Shweta": {
-          "tris": 672,
-          "materials": [
-            "MAT_Layer_03_Shweta"
-          ]
-        },
-        "Layer_04_Tamra": {
-          "tris": 672,
-          "materials": [
-            "MAT_Layer_04_Tamra"
-          ]
-        },
-        "Layer_05_Vedini": {
-          "tris": 672,
-          "materials": [
-            "MAT_Layer_05_Vedini"
-          ]
-        },
-        "Layer_06_Rohini": {
-          "tris": 672,
-          "materials": [
-            "MAT_Layer_06_Rohini"
-          ]
-        },
-        "Layer_07_Mamsadhara": {
-          "tris": 672,
-          "materials": [
-            "MAT_Layer_07_Mamsadhara"
+            "MAT_Adipose",
+            "MAT_Septa"
           ]
         },
         "Detail_HairFollicle": {
-          "tris": 1260,
+          "tris": 3084,
           "materials": [
-            "MAT_Hair"
+            "MAT_Hair",
+            "MAT_FollicleSheath",
+            "MAT_ArrectorPili"
           ]
         },
-        "Detail_SweatGland": {
-          "tris": 1578,
+        "Detail_MuscleBase": {
+          "tris": 1470,
           "materials": [
-            "MAT_SweatGland"
+            "MAT_MuscleBase",
+            "MAT_Fascia"
+          ]
+        },
+        "Detail_Nerves": {
+          "tris": 5128,
+          "materials": [
+            "MAT_Nerves",
+            "MAT_Corpuscle"
           ]
         },
         "Detail_SebaceousGland": {
-          "tris": 1470,
+          "tris": 3120,
           "materials": [
             "MAT_Sebaceous"
           ]
         },
+        "Detail_SweatGland": {
+          "tris": 3120,
+          "materials": [
+            "MAT_SweatGland"
+          ]
+        },
         "Detail_Vessels": {
-          "tris": 2140,
+          "tris": 4670,
           "materials": [
             "MAT_Artery",
             "MAT_Vein"
           ]
         },
-        "Detail_Nerves": {
-          "tris": 3420,
+        "Layer_01_Avabhasini": {
+          "tris": 2464,
           "materials": [
-            "MAT_Nerves"
+            "MAT_Layer_01_Avabhasini"
           ]
         },
-        "Detail_Adipose": {
-          "tris": 8568,
+        "Layer_02_Lohita": {
+          "tris": 2464,
           "materials": [
-            "MAT_Adipose"
+            "MAT_Layer_02_Lohita"
           ]
         },
-        "Detail_MuscleBase": {
-          "tris": 674,
+        "Layer_03_Shweta": {
+          "tris": 2080,
           "materials": [
-            "MAT_MuscleBase"
+            "MAT_Layer_03_Shweta"
+          ]
+        },
+        "Layer_04_Tamra": {
+          "tris": 1408,
+          "materials": [
+            "MAT_Layer_04_Tamra"
+          ]
+        },
+        "Layer_05_Vedini": {
+          "tris": 1408,
+          "materials": [
+            "MAT_Layer_05_Vedini"
+          ]
+        },
+        "Layer_06_Rohini": {
+          "tris": 1120,
+          "materials": [
+            "MAT_Layer_06_Rohini"
+          ]
+        },
+        "Layer_07_Mamsadhara": {
+          "tris": 1120,
+          "materials": [
+            "MAT_Layer_07_Mamsadhara"
           ]
         }
       },
       "issues": [],
-      "passed": true
+      "passed": true,
+      "version": "v2"
     },
     {
       "asset": "surgical_forceps",
