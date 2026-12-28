@@ -132,7 +132,10 @@ const COLOR_TAG_ACTIVE_BG: Color = Color(0.06, 0.34, 0.24, 1.0)
 const COLOR_TAG_ACTIVE_BORDER: Color = Color(0.24, 1.0, 0.68, 1.0)
 const COLOR_TAG_HOVER_BG: Color = Color(0.08, 0.18, 0.32, 1.0)
 const COLOR_TAG_HOVER_BORDER: Color = Color(0.42, 0.90, 1.0, 1.0)
+const COLOR_TAG_TAMRA_BG: Color = Color(0.30, 0.14, 0.06, 1.0)
+const COLOR_TAG_TAMRA_BORDER: Color = Color(1.0, 0.62, 0.28, 1.0)
 const COLOR_ACTIVE_EMERALD: Color = Color(0.18, 0.98, 0.66, 1.0)
+const COLOR_TAMRA_COPPER: Color = Color(0.98, 0.54, 0.22, 1.0)
 const COLOR_VEDINI_PULSE: Color = Color(1.0, 0.84, 0.26, 1.0)
 const COLOR_SUMMARY_CYAN: Color = Color(0.24, 0.92, 1.0, 1.0)
 
@@ -812,6 +815,7 @@ func _apply_material_states() -> void:
 	for i in LAYER_NAMES.size():
 		var is_focused: bool = (i == _focus_layer)
 		var is_ghosted: bool = isolating and not is_focused
+		var is_tamra_focus: bool = is_focused and (i == 3)
 		var is_vedini_focus: bool = is_focused and (i == 4)
 		var sum_glow: float = _layer_summary_glow[i]
 
@@ -835,15 +839,19 @@ func _apply_material_states() -> void:
 				target_mat.set_shader_parameter("pulse_strength", 0.0)
 				target_mat.set_shader_parameter("summary_glow", 0.0)
 			else:
+				var focus_rim_col: Color = COLOR_VEDINI_PULSE if is_vedini_focus else (COLOR_TAMRA_COPPER if is_tamra_focus else COLOR_ACTIVE_EMERALD)
+				var focus_rim_int: float = 1.25 if is_tamra_focus else (0.95 if is_focused else (0.28 if sum_glow > 0.0 else 0.06))
+				var face_glow_col: Color = COLOR_TAMRA_COPPER if is_tamra_focus else COLOR_SUMMARY_CYAN
+				var face_glow_amt: float = 0.18 if is_tamra_focus else sum_glow
 				target_mat.set_shader_parameter("ghost_amount", 0.0)
 				target_mat.set_shader_parameter("focus_strength", 1.0 if is_focused else 0.0)
-				target_mat.set_shader_parameter("rim_color", COLOR_VEDINI_PULSE if is_vedini_focus else COLOR_ACTIVE_EMERALD)
-				target_mat.set_shader_parameter("rim_power", 3.2)
-				target_mat.set_shader_parameter("rim_intensity", 0.95 if is_focused else (0.28 if sum_glow > 0.0 else 0.06))
+				target_mat.set_shader_parameter("rim_color", focus_rim_col)
+				target_mat.set_shader_parameter("rim_power", 2.8 if is_tamra_focus else 3.2)
+				target_mat.set_shader_parameter("rim_intensity", focus_rim_int)
 				target_mat.set_shader_parameter("pulse_color", COLOR_VEDINI_PULSE)
 				target_mat.set_shader_parameter("pulse_strength", (1.45 if is_nerve else 0.65) if is_vedini_focus else 0.0)
-				target_mat.set_shader_parameter("summary_color", COLOR_SUMMARY_CYAN)
-				target_mat.set_shader_parameter("summary_glow", sum_glow)
+				target_mat.set_shader_parameter("summary_color", face_glow_col)
+				target_mat.set_shader_parameter("summary_glow", face_glow_amt)
 
 
 func _update_tag_styles(summary_idx: int = -1) -> void:
@@ -851,9 +859,10 @@ func _update_tag_styles(summary_idx: int = -1) -> void:
 		var is_active: bool = (i == _focus_layer) or (i == summary_idx) or (_summary_highlight_all)
 		var is_hover: bool = (i == _hovered_layer) and not is_active
 		if is_active:
-			_tag_bg_mats[i].albedo_color = COLOR_TAG_ACTIVE_BG
-			_tag_border_mats[i].albedo_color = COLOR_TAG_ACTIVE_BORDER
-			_tag_dot_mats[i].albedo_color = COLOR_ACTIVE_EMERALD
+			var is_tamra: bool = (i == _focus_layer and i == 3)
+			_tag_bg_mats[i].albedo_color = COLOR_TAG_TAMRA_BG if is_tamra else COLOR_TAG_ACTIVE_BG
+			_tag_border_mats[i].albedo_color = COLOR_TAG_TAMRA_BORDER if is_tamra else COLOR_TAG_ACTIVE_BORDER
+			_tag_dot_mats[i].albedo_color = COLOR_TAMRA_COPPER if is_tamra else COLOR_ACTIVE_EMERALD
 			_tag_labels[i].modulate = Color(1.0, 1.0, 1.0, 1.0)
 			_tag_roots[i].scale = Vector3.ONE * 1.08
 		elif is_hover:
@@ -898,7 +907,8 @@ func _rebuild_dynamic_lines() -> void:
 
 	for i in LAYER_NAMES.size():
 		var is_active: bool = (i == _focus_layer) or (_layer_summary_glow[i] > 0.6)
-		var col: Color = COLOR_ACTIVE_EMERALD if is_active else Color(0.56, 0.78, 0.96, 1.0)
+		var active_col: Color = COLOR_VEDINI_PULSE if i == 4 else (COLOR_TAMRA_COPPER if i == 3 else COLOR_ACTIVE_EMERALD)
+		var col: Color = active_col if is_active else Color(0.56, 0.78, 0.96, 1.0)
 		var thickness: float = 0.0055 if is_active else 0.0034
 
 		var tag_anchor := Vector3(TAG_X + TAG_SIZE.x * 0.5 + 0.016, _tag_current_y[i], TAG_Z)
@@ -933,7 +943,7 @@ func _rebuild_dynamic_lines() -> void:
 		var hz: float = _layer_slab_half_z + 0.022
 		var seg_x: float = 0.085
 		var seg_y: float = maxf((y_max - y_min) * 0.42, 0.026)
-		var b_col: Color = COLOR_VEDINI_PULSE if _focus_layer == 4 else COLOR_ACTIVE_EMERALD
+		var b_col: Color = COLOR_VEDINI_PULSE if _focus_layer == 4 else (COLOR_TAMRA_COPPER if _focus_layer == 3 else COLOR_ACTIVE_EMERALD)
 		var bw: float = 0.0055
 
 		for sx in [-1.0, 1.0]:

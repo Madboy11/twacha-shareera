@@ -14,9 +14,9 @@
     "Vulkan Mobile screenshots captured and visually verified via read_file: .agent/screenshots/TASK-9-ch05.png, ch06.png, ch07.png, ch08.png"
   ],
   "steps": [
-    { "step": 1, "description": "Bind layer focus presets 05-08", "details": "Verify data/chapters/05..08.tres focus_layer_index (0..3), Vrihi denominators (18, 16, 12, 8), forceps peel enabled on 05 & 07, verbatim shlokas/captions, and exact disease texture lists.", "pass": false },
-    { "step": 2, "description": "Tune camera framing & label spacing", "details": "Ensure SkinLayerBlock (left-center), VrihiDisplay (flank/upper-right), ShlokaScrollPanel (top/left-readable), DiseaseGalleryPanel (right/lower-arc), and ChapterControls never overlap at desktop spawn or 1.8-2.5 m VR distance.", "pass": false },
-    { "step": 3, "description": "Capture & verify Ch 05-08", "details": "Render Vulkan Mobile screenshots for Ch 05, 06, 07, 08 into .agent/screenshots/TASK-9-*.png (plus one zoomed disease card shot), inspect every PNG via read_file, fix any visual overlap or sorting issues, and run headless boot check.", "pass": false }
+    { "step": 1, "description": "Bind layer focus presets 05-08", "details": "Verify data/chapters/05..08.tres focus_layer_index (0..3), Vrihi denominators (18, 16, 12, 8), forceps peel enabled on 05 & 07, verbatim shlokas/captions, and exact disease texture lists.", "pass": true },
+    { "step": 2, "description": "Tune camera framing & label spacing", "details": "Ensure SkinLayerBlock (left-center), VrihiDisplay (flank/upper-right), ShlokaScrollPanel (top/left-readable), DiseaseGalleryPanel (right/lower-arc), and ChapterControls never overlap at desktop spawn or 1.8-2.5 m VR distance.", "pass": true },
+    { "step": 3, "description": "Capture & verify Ch 05-08", "details": "Render Vulkan Mobile screenshots for Ch 05, 06, 07, 08 into .agent/screenshots/TASK-9-*.png (plus one zoomed disease card shot), inspect every PNG via read_file, fix any visual overlap or sorting issues, and run headless boot check.", "pass": true }
   ],
   "dependencies": ["TASK-8"],
   "prerequisites": ["P-1", "P-2"],

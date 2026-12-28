@@ -86,6 +86,14 @@ func _ready() -> void:
 			shloka_panel.set_open(true, true)
 		elif _current_chapter != null and _current_chapter.station_type == "vrihi_intro":
 			vrihi_display.snap_reveal_complete()
+		elif _current_chapter != null and _current_chapter.station_type == "layer_focus":
+			var target_explode: float = _current_chapter.default_explode if _current_chapter.default_explode > 0.05 else 0.55
+			skin_layer_block.set_explode(target_explode, false)
+			var f_idx: int = _current_chapter.focus_layer_index
+			if f_idx in SkinLayerBlock.FORCEPS_LAYER_INDICES:
+				skin_layer_block.play_peel_animation(f_idx, true)
+			vrihi_display.snap_reveal_complete()
+			shloka_panel.set_open(true, true)
 
 	_update_dynamic_tracking()
 	_on_vr_mode_changed(vr_rig.is_vr_active)
@@ -413,28 +421,61 @@ func _apply_station_layout(chapter: ChapterData) -> void:
 			if chapter_controls != null:
 				chapter_controls.set_explode_amount(0.0, false)
 
-		"layer_study":
+		"layer_focus":
 			floating_body.visible = false
-			_set_chamber_light_palette(Color(0.28, 0.88, 1.0, 1.0), Color(0.35, 0.78, 1.0, 1.0), 1.45)
-			_light_target = Vector3(-0.72, 1.28, 0.12)
+			var focus_idx: int = clampi(chapter.focus_layer_index, 0, 6)
+			var palettes: Dictionary = {
+				0: [Color(0.24, 0.90, 0.94, 1.0), Color(0.26, 0.94, 0.72, 1.0)], # Avabhasini: luminous cyan-emerald
+				1: [Color(0.96, 0.36, 0.32, 1.0), Color(1.00, 0.52, 0.42, 1.0)], # Lohita: crimson-coral
+				2: [Color(0.84, 0.90, 0.98, 1.0), Color(0.92, 0.96, 1.00, 1.0)], # Shweta: crisp pearl-ivory
+				3: [Color(0.98, 0.54, 0.22, 1.0), Color(1.00, 0.64, 0.30, 1.0)], # Tamra: copper-amber
+				4: [Color(0.98, 0.80, 0.28, 1.0), Color(1.00, 0.86, 0.38, 1.0)], # Vedini: neural gold
+				5: [Color(0.92, 0.44, 0.54, 1.0), Color(0.42, 0.86, 1.00, 1.0)], # Rohini: vascular rose-cyan
+				6: [Color(0.88, 0.56, 0.30, 1.0), Color(0.32, 0.86, 1.00, 1.0)], # Mamsadhara: muscle amber-cyan
+			}
+			var pal: Array = palettes.get(focus_idx, [Color(0.28, 0.88, 1.0, 1.0), Color(0.35, 0.78, 1.0, 1.0)])
+			_set_chamber_light_palette(pal[0] as Color, pal[1] as Color, 1.50)
+			_light_target = Vector3(-0.78, 1.40, 0.24)
+
+			var target_explode: float = chapter.default_explode if chapter.default_explode > 0.05 else 0.55
 			skin_layer_block.visible = true
-			skin_layer_block.position = Vector3(-0.76, 0.74, 0.14)
-			skin_layer_block.scale = Vector3.ONE * 0.90
-			skin_layer_block.set_explode(chapter.default_explode, true)
-			skin_layer_block.set_focus_layer(chapter.focus_layer_index)
+			skin_layer_block.position = Vector3(-1.12, 0.94, 0.36)
+			skin_layer_block.rotation = Vector3(0.0, deg_to_rad(14.0), 0.0)
+			skin_layer_block.scale = Vector3.ONE * 0.92
+			skin_layer_block.set_tags_visible(true)
+			skin_layer_block.set_explode(target_explode, false)
+			skin_layer_block.set_focus_layer(focus_idx)
+
+			vrihi_display.visible = true
+			vrihi_display.position = Vector3(-0.02, 1.60, 0.32)
+			vrihi_display.rotation = Vector3.ZERO
+			vrihi_display.scale = Vector3.ONE * 1.26
+			vrihi_display.set_auto_rotate(true)
+			var denom: int = maxi(chapter.vrihi_denominator, 1)
+			var numer: int = maxi(chapter.vrihi_numerator, 1)
+			var g_count: int = maxi(chapter.vrihi_grain_count, 1)
+			var vrihi_badge_note: String = "Layer %d" % (focus_idx + 1)
+			vrihi_display.set_division_config(denom, numer, g_count, vrihi_badge_note)
+			vrihi_display.animate_slice_reveal(0.95)
+
 			if chapter.has_shloka():
-				shloka_panel.position = Vector3(0.72, 1.92, -0.14)
-				shloka_panel.rotation = Vector3(0.0, deg_to_rad(-12.0), 0.0)
-				shloka_panel.scale = Vector3.ONE * 0.76
+				shloka_panel.position = Vector3(1.06, 2.09, 0.24)
+				shloka_panel.rotation = Vector3(0.0, deg_to_rad(-14.0), 0.0)
+				shloka_panel.scale = Vector3.ONE * 0.88
 				shloka_panel.set_shloka(chapter.title, chapter.shloka_text, chapter.citation, chapter.vrihi_note, false, "")
 				shloka_panel.show_panel(false)
+
 			if chapter.has_diseases():
-				disease_gallery.position = Vector3(0.76, 1.12, 0.04)
+				var d_count: int = chapter.get_disease_count()
+				var gal_scale: float = 0.84 if d_count <= 2 else (0.80 if d_count <= 4 else 0.72)
+				var gal_y: float = 1.26 if d_count <= 2 else (1.32 if d_count <= 4 else 1.22)
+				disease_gallery.position = Vector3(1.06, gal_y, 0.34)
 				disease_gallery.rotation = Vector3(0.0, deg_to_rad(-14.0), 0.0)
-				disease_gallery.scale = Vector3.ONE * 0.76
+				disease_gallery.scale = Vector3.ONE * gal_scale
 				disease_gallery.set_chapter_data(chapter)
+
 			if chapter_controls != null:
-				chapter_controls.set_explode_amount(chapter.default_explode, false)
+				chapter_controls.set_explode_amount(target_explode, false)
 
 		"summary_table":
 			floating_body.visible = false
