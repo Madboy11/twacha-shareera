@@ -1,5 +1,14 @@
 # Ralph Loop Activity Log
 
+## 2026-12-28 — TASK-3 — Devanagari Shaping Spike & ShlokaScrollPanel
+- Ran Vulkan Mobile shaping spike (`.agent/screenshots/TASK-3-spike.png`) comparing `Label3D` (rasterized), `Label3D` (MSDF `range=8, size=48`), and `SubViewport` (`RichTextLabel` + HarfBuzz): `Label3D` (both rasterized and MSDF with outlines) sliced dark seams through Devanagari shirorekha and cramped conjuncts (`श्ली`, `र्बु`, `र्ध्र`, `शोऽ`), while `SubViewport` rendered every conjunct, matra, avagraha, danda, and Latin fallback glyph cleanly.
+- Bundled SIL OFL Latin companions (`NotoSans-{Regular,Bold}.ttf`, `NotoSerif-{Regular,Bold}.ttf`) into `assests/fonts/` and imported them so Quest 3 Android and desktop share deterministic `FontVariation` fallback chains (`Noto*Devanagari` -> `Noto*` -> `ThemeDB.fallback_font`).
+- Built reusable `scenes/components/shloka_scroll_panel.tscn` and `scripts/shloka_scroll_panel.gd` (`class_name ShlokaScrollPanel`) using an opaque (`TRANSPARENCY_DISABLED`, `render_priority = 2`) `SubViewport`-backed `QuadMesh` with dirty-frame throttling (`UPDATE_DISABLED` when idle/closed) to eliminate transparency bleed over the lab's chamber beams/floor and save Quest 3 GPU cost:
+  - Compact card mode (`1280x720`, `1.64x0.922 m`, dark navy + gold rails) for Ch 02 and Ch 05–11.
+  - Scroll mode (`1536x820`, `2.54x1.356 m`, aged parchment manuscript flanked by 3D walnut/brass scroll rollers + optional `PDF` reference image slot) for Scene 3.
+  - Exposes `set_shloka(...)`, `set_reference_image(...)`, `set_scroll_progress(...)`, `set_auto_scroll(...)`, `show_panel`/`hide_panel`/`set_open`/`toggle_open`, and static `build_sanskrit_font`/`build_ui_font` helpers. Fixed pre-`_ready()` `set_shloka` override bug caught during visual inspection.
+- Verified zero errors/warnings via `check_godot_project.py` (`579` files), `godot --headless --path . --quit-after 3` (only expected desktop-no-HMD OpenXR error), and visually inspected `.agent/screenshots/TASK-3-{spike,devanagari,scroll-closeup,scroll-vp,compact-vp}.png`. Removed temporary spike/preview scenes.
+
 ## 2026-12-28 — TASK-2 — Blender 3D Hero Assets (Skin Block, Forceps, Vrihi, Kshira-Santana)
 - Port `9876` closed, so authored reproducible headless Blender `5.3.1` scripts under `tools/blender/` (`common_utils.py`, `build_skin_layers_block.py`, `build_surgical_forceps.py`, `build_vrihi_grain.py`, `build_kshira_santana.py`, `qa_audit_and_export.py`), using packed `numpy`/`PIL` PBR maps wired directly to `BSDF_PRINCIPLED` (zero Blender-only procedural nodes). Added `tools/.gdignore` so Godot ignores `.blend` sources and intermediate textures.
 - Exported `.blend` sources to `tools/blender_src/` and `+Y Up` GLBs to `assests/models/generated/`:
