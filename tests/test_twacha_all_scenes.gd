@@ -103,7 +103,8 @@ func _test_fonts_and_audio_assets() -> bool:
 		_check(f is FontFile, "Font loads as FontFile: %s" % fp)
 
 	var layout_path: String = str(ProjectSettings.get_setting("audio/buses/default_bus_layout", ""))
-	_check(layout_path == "res://default_bus_layout.tres", "Audio bus layout configured in project.godot")
+	var resolved_layout_path: String = ResourceUID.uid_to_path(layout_path) if layout_path.begins_with("uid://") else layout_path
+	_check(resolved_layout_path == "res://default_bus_layout.tres", "Audio bus layout configured in project.godot (got '%s' -> '%s')" % [layout_path, resolved_layout_path])
 	for bus_name: String in ["Master", "Ambience", "SFX", "Voice"]:
 		_check(AudioServer.get_bus_index(bus_name) >= 0, "Audio bus exists: %s" % bus_name)
 

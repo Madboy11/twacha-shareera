@@ -499,7 +499,7 @@ func _build_compact_ui(parent: Control) -> void:
 	bg.content_margin_left = 46
 	bg.content_margin_top = 34
 	bg.content_margin_right = 46
-	bg.content_margin_bottom = 28
+	bg.content_margin_bottom = 38
 	_compact_panel.add_theme_stylebox_override("panel", bg)
 	parent.add_child(_compact_panel)
 
@@ -598,10 +598,14 @@ func _build_compact_ui(parent: Control) -> void:
 	_compact_explanation_lbl = Label.new()
 	_compact_explanation_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_compact_explanation_lbl.add_theme_font_override("font", _ui_reg)
-	_compact_explanation_lbl.add_theme_font_size_override("font_size", 30)
+	_compact_explanation_lbl.add_theme_font_size_override("font_size", 28)
 	_compact_explanation_lbl.add_theme_color_override("font_color", COLOR_TEXT_LIGHT)
-	_compact_explanation_lbl.add_theme_constant_override("line_spacing", 5)
+	_compact_explanation_lbl.add_theme_constant_override("line_spacing", 6)
 	main_vbox.add_child(_compact_explanation_lbl)
+
+	var compact_bar_spacer := Control.new()
+	compact_bar_spacer.custom_minimum_size = Vector2(0, 6)
+	main_vbox.add_child(compact_bar_spacer)
 
 	# Bottom progress meter
 	_compact_progress_track = ColorRect.new()
@@ -628,9 +632,9 @@ func _build_scroll_ui(parent: Control) -> void:
 	outer.border_width_bottom = 6
 	outer.border_color = COLOR_GOLD
 	outer.content_margin_left = 34
-	outer.content_margin_top = 24
+	outer.content_margin_top = 26
 	outer.content_margin_right = 34
-	outer.content_margin_bottom = 20
+	outer.content_margin_bottom = 30
 	_scroll_panel.add_theme_stylebox_override("panel", outer)
 	parent.add_child(_scroll_panel)
 
@@ -740,7 +744,7 @@ func _build_scroll_ui(parent: Control) -> void:
 	rf_style.content_margin_left = 14
 	rf_style.content_margin_top = 14
 	rf_style.content_margin_right = 14
-	rf_style.content_margin_bottom = 14
+	rf_style.content_margin_bottom = 22
 	_scroll_ref_frame.add_theme_stylebox_override("panel", rf_style)
 	body_row.add_child(_scroll_ref_frame)
 
@@ -784,9 +788,14 @@ func _build_scroll_ui(parent: Control) -> void:
 	_scroll_footer_lbl = Label.new()
 	_scroll_footer_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_scroll_footer_lbl.add_theme_font_override("font", _ui_reg)
-	_scroll_footer_lbl.add_theme_font_size_override("font_size", 24)
+	_scroll_footer_lbl.add_theme_font_size_override("font_size", 23)
 	_scroll_footer_lbl.add_theme_color_override("font_color", COLOR_TEXT_LIGHT)
+	_scroll_footer_lbl.add_theme_constant_override("line_spacing", 4)
 	main_vbox.add_child(_scroll_footer_lbl)
+
+	var scroll_bar_spacer := Control.new()
+	scroll_bar_spacer.custom_minimum_size = Vector2(0, 6)
+	main_vbox.add_child(scroll_bar_spacer)
 
 	_scroll_progress_track = ColorRect.new()
 	_scroll_progress_track.color = Color(0.14, 0.24, 0.38, 1.0)

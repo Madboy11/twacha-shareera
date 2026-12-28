@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/main_scene.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/components/lab_environment.tscn" id="2_lab"]
@@ -42,6 +42,22 @@ corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hint"]
+bg_color = Color(0.012, 0.036, 0.092, 0.78)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.32, 0.9, 1, 0.28)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_main")
@@ -146,11 +162,11 @@ visible = false
 script = ExtResource("14_board")
 
 [node name="ChapterControls" parent="." instance=ExtResource("13_controls")]
-transform = Transform3D(0.76, 0, 0, 0, 0.738666, 0.178685, 0, -0.178685, 0.738666, 0, 0.82, 0.98)
+transform = Transform3D(0.76, 0, 0, 0, 0.738666, 0.178685, 0, -0.178685, 0.738666, 0, 0.91, 1.00)
 visible = false
 
 [node name="SubtitleBar3D" type="Node3D" parent="."]
-transform = Transform3D(0.76, 0, 0, 0, 0.738666, 0.178685, 0, -0.178685, 0.738666, 0, 1.01, 0.92)
+transform = Transform3D(0.76, 0, 0, 0, 0.738666, 0.178685, 0, -0.178685, 0.738666, 0, 1.10, 0.94)
 visible = false
 script = ExtResource("15_sub3d")
 
@@ -165,13 +181,14 @@ anchor_left = 0.0
 anchor_top = 1.0
 anchor_right = 0.0
 anchor_bottom = 1.0
-offset_left = 22.0
-offset_top = -34.0
-offset_right = 760.0
-offset_bottom = -12.0
+offset_left = 18.0
+offset_top = -36.0
+offset_right = 768.0
+offset_bottom = -8.0
 grow_vertical = 0
-theme_override_colors/font_color = Color(0.65, 0.84, 1, 0.78)
+theme_override_colors/font_color = Color(0.84, 0.93, 1, 0.95)
 theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_hint")
 text = "WASD/Arrows: Walk  |  N/P/H: Chapters  |  E: Explode  |  M: Mute  |  Tab/I: Info  |  R: Recenter"
 
 [node name="SubtitleToast" type="PanelContainer" parent="HUD"]

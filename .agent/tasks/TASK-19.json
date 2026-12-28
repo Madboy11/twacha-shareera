@@ -14,10 +14,10 @@
     "build/android/twacha-shareera-quest3-v1.1.0.apk built and verified with aapt2 dump badging (versionCode=6, versionName='1.1.0'), apksigner verify (matches v1.0.0 cert SHA-256), and unzip -l confirming v2 skin block, VR hands, Devanagari fonts, disease PNGs, and audio OGGs are packed"
   ],
   "steps": [
-    { "step": 1, "description": "Layout polish pass", "details": "Tune ShlokaScrollPanel bottom padding, ChapterControls Y/Z offset above bright floor ring, DiseaseGalleryPanel spacing, and desktop InfoCard clearance using game-ui-ux / visual-hierarchy / readable-measure / spacing-system principles.", "pass": false },
-    { "step": 2, "description": "Write & run full test suites", "details": "Add tests/test_v110_features.gd and run both test_twacha_all_scenes.gd and test_v110_features.gd headlessly; fix any failures before building.", "pass": false },
-    { "step": 3, "description": "Visual QA capture pass", "details": "Render and visually inspect Vulkan Mobile PNGs for Ch 01, 03, 05, 07, 09, 11, 12 and VR hands/info panel via read_file.", "pass": false },
-    { "step": 4, "description": "Export & verify v1.1.0 APK", "details": "Bump export_presets.cfg to 1.1.0 / code 6, run --export-pack + --main-pack smoke check, export build/android/twacha-shareera-quest3-v1.1.0.apk, verify with aapt2, apksigner, unzip -l, and record SHA-256.", "pass": false }
+    { "step": 1, "description": "Layout polish pass", "details": "Tune ShlokaScrollPanel bottom padding, ChapterControls Y/Z offset above bright floor ring, DiseaseGalleryPanel spacing, and desktop InfoCard clearance using game-ui-ux / visual-hierarchy / readable-measure / spacing-system principles.", "pass": true },
+    { "step": 2, "description": "Write & run full test suites", "details": "Add tests/test_v110_features.gd and run both test_twacha_all_scenes.gd and test_v110_features.gd headlessly; fix any failures before building.", "pass": true },
+    { "step": 3, "description": "Visual QA capture pass", "details": "Render and visually inspect Vulkan Mobile PNGs for Ch 01, 03, 05, 07, 09, 11, 12 and VR hands/info panel via read_file.", "pass": true },
+    { "step": 4, "description": "Export & verify v1.1.0 APK", "details": "Bump export_presets.cfg to 1.1.0 / code 6, run --export-pack + --main-pack smoke check, export build/android/twacha-shareera-quest3-v1.1.0.apk, verify with aapt2, apksigner, unzip -l, and record SHA-256.", "pass": true }
   ],
   "dependencies": ["TASK-16", "TASK-18"],
   "prerequisites": ["P-1", "P-2", "P-6", "P-7"],

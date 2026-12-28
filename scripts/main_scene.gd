@@ -381,15 +381,15 @@ func _apply_station_layout(chapter: ChapterData) -> void:
 			_light_target = Vector3(0.05, 1.25, 0.0)
 
 			kshira_santana.visible = true
-			kshira_santana.position = Vector3(0.66, 1.18, 0.14)
+			kshira_santana.position = Vector3(0.66, 1.00, 0.22)
 			kshira_santana.rotation = Vector3(deg_to_rad(14.0), deg_to_rad(-18.0), 0.0)
-			kshira_santana.scale = Vector3.ONE * 1.02
+			kshira_santana.scale = Vector3.ONE * 0.88
 			kshira_santana.set_animate(true)
 			kshira_santana.set_cycle_phase(0.30)
 
-			shloka_panel.position = Vector3(0.70, 2.06, -0.14)
+			shloka_panel.position = Vector3(0.66, 2.06, -0.14)
 			shloka_panel.rotation = Vector3(0.0, deg_to_rad(-14.0), 0.0)
-			shloka_panel.scale = Vector3.ONE * 0.84
+			shloka_panel.scale = Vector3.ONE * 0.78
 			shloka_panel.set_shloka(
 				chapter.title,
 				chapter.shloka_text,
@@ -415,9 +415,9 @@ func _apply_station_layout(chapter: ChapterData) -> void:
 			skin_layer_block.set_explode(0.0, false)
 			skin_layer_block.set_explode(chapter.default_explode if chapter.default_explode > 0.05 else 0.88, true)
 
-			shloka_panel.position = Vector3(0.76, 1.78, -0.06)
+			shloka_panel.position = Vector3(0.76, 1.84, -0.06)
 			shloka_panel.rotation = Vector3(0.0, deg_to_rad(-12.0), 0.0)
-			shloka_panel.scale = Vector3.ONE * 0.78
+			shloka_panel.scale = Vector3.ONE * 0.76
 			shloka_panel.set_shloka(
 				chapter.title,
 				chapter.shloka_text,
@@ -430,7 +430,7 @@ func _apply_station_layout(chapter: ChapterData) -> void:
 			shloka_panel.set_scroll_progress(0.0, 0)
 			shloka_panel.set_auto_scroll(true, 0.032)
 
-			station_board.position = Vector3(0.76, 1.11, 0.02)
+			station_board.position = Vector3(0.76, 1.08, 0.02)
 			station_board.rotation = Vector3(0.0, deg_to_rad(-12.0), 0.0)
 			station_board.show_layer_strip("SEVEN LAYERS OF TWACHA", LAYER_NAMES_NUMBERED, 1.98, 0.185)
 			if chapter_controls != null:
@@ -524,16 +524,16 @@ func _apply_station_layout(chapter: ChapterData) -> void:
 					station_board.show_animation_note_card("ANIMATION NOTE", note_lines, 0.66, 0.31)
 
 			if chapter.has_shloka():
-				shloka_panel.position = Vector3(1.06, 1.98, 0.24)
+				shloka_panel.position = Vector3(1.06, 2.02, 0.24)
 				shloka_panel.rotation = Vector3(0.0, deg_to_rad(-14.0), 0.0)
-				shloka_panel.scale = Vector3.ONE * 0.80
+				shloka_panel.scale = Vector3.ONE * 0.76
 				shloka_panel.set_shloka(chapter.title, chapter.shloka_text, chapter.citation, chapter.vrihi_note, false, "")
 				shloka_panel.show_panel(false)
 
 			if chapter.has_diseases():
 				var d_count: int = chapter.get_disease_count()
-				var gal_scale: float = 0.82 if d_count <= 2 else (0.76 if d_count <= 4 else 0.70)
-				var gal_y: float = 1.24 if d_count <= 2 else (1.26 if d_count <= 4 else 1.20)
+				var gal_scale: float = 0.80 if d_count <= 2 else (0.74 if d_count <= 4 else 0.67)
+				var gal_y: float = 1.22 if d_count <= 2 else (1.24 if d_count <= 4 else 1.18)
 				disease_gallery.position = Vector3(1.06, gal_y, 0.34)
 				disease_gallery.rotation = Vector3(0.0, deg_to_rad(-14.0), 0.0)
 				disease_gallery.scale = Vector3.ONE * gal_scale

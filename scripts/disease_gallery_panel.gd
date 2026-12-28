@@ -24,13 +24,13 @@ const COLOR_SCRIM: Color = Color(0.010, 0.022, 0.048, 0.86)
 
 const HEADER_HEIGHT: float = 0.115
 const PAD_X: float = 0.055
-const PAD_TOP: float = 0.038
-const PAD_BOTTOM: float = 0.048
-const GAP_X: float = 0.040
-const GAP_Y: float = 0.040
+const PAD_TOP: float = 0.040
+const PAD_BOTTOM: float = 0.056
+const GAP_X: float = 0.044
+const GAP_Y: float = 0.044
 const CARD_PAD_X: float = 0.020
 const CARD_PAD_TOP: float = 0.018
-const CARD_CAPTION_H: float = 0.082
+const CARD_CAPTION_H: float = 0.086
 const MAX_ZOOM_IMG_SIZE: Vector2 = Vector2(1.24, 0.76)
 
 const CARD_HOVER_LERP_SPEED: float = 15.0
