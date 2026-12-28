@@ -4,32 +4,38 @@ A Godot `4.7.2.stable.mono` VR anatomy exploration module built for **Meta Quest
 
 See [CHANGELOG.md](CHANGELOG.md) for version history and release notes. Published APK downloads (when pushed/released) appear on the [GitHub Releases](https://github.com/Madboy11/twacha-shareera/releases) page.
 
-> **Local Release Note (`v1.0.0`):** The verified Quest 3 APK is built locally at `build/android/twacha-shareera-quest3-v1.0.0.apk` (gitignored, not pushed to GitHub).
+> **Latest Release (`v1.1.0`):** `build/android/twacha-shareera-quest3-v1.1.0.apk` (`versionCode=6`, `arm64-v8a`) — realistic v2 skin block, sculpted 3D VR hands + optional bare-hand tracking, `0.50 m` side-trigger 360° grab (active-layer-only on Scenes `05`–`11`), expanded narration pause/resume distance, locked *Kala* picking, and scrollable live-highlighted transcript with seek bar.
 
-## Features (v1.0.0)
+## Features (v1.1.0)
 
 - **All 12 *Twacha Sharir* Scenes Inside a Persistent Anatomy Lab** ([main.tscn](scenes/main.tscn), [main_scene.gd](scripts/main_scene.gd), [chapter_director.gd](scripts/chapter_director.gd))
   - Zero-reload chapter switching across Scenes `01`–`12` backed by custom `ChapterData` `.tres` resources (`data/chapters/01_welcome.tres` .. `12_summary.tres`) and atomic `user://progress.cfg` persistence ([progress_store.gd](scripts/progress_store.gd)) with `.bak` recovery.
   - Enclosed `10.0 × 9.6 × 3.8 m` lab with dado wainscoting, pilasters, cyan ceiling cove lighting, upper cabinets, wall plaques, rear airlock door, L-shaped chemistry bench, rolling whiteboard, sink counter, skeleton pedestal (`skeleton_opt.glb`), autopsy bay, privacy screen, and lab props.
   - Open experiment chamber with no glass cylinder: reactive light rings ([chamber_ring.gdshader](shaders/chamber_ring.gdshader)), translucent vertical curtains ([chamber_beam.gdshader](shaders/chamber_beam.gdshader)), and tiled slate floor ([lab_floor.gdshader](shaders/lab_floor.gdshader)).
-- **Blender 3D Hero Assets (Zero AssetForge)** ([tools/blender/](tools/blender/), `assests/models/generated/`)
-  - `skin_layers_block.glb` (`23,814 / 25,000` tris): 7 anatomically layered slabs (`Layer_01_Avabhasini` .. `Layer_07_Mamsadhara`) with hair follicles, sweat/sebaceous glands, arteries/veins, nerves, adipose tissue, and muscle base.
-  - `surgical_forceps.glb` (`792 / 3,000` tris): brushed stainless-steel forceps pivoted at the pinch tip for peeling Layers 1, 3, and 6.
+- **Blender 5.3.1 High-Detail 3D Hero Assets (Zero AssetForge)** ([tools/blender/](tools/blender/), `assests/models/generated/`)
+  - **`skin_layers_block.glb` v2 (`37,664 / 42,000` tris, `19` materials, `14.9 MB`):** Rounded-corner slabs with undulating dermal papillae/rete-ridge interlocking (`Avabhasini <-> Lohita <-> Shweta`), epidermal pore dimples, 18 curved surface hairs + 6 open-cutaway follicles/sheaths/arrector pili, multi-lobed sebaceous acini, knotted eccrine sweat glands + helical ducts, arterial/venous trunks + hairpin capillary loops, myelinated nerve plexus + Meissner/Pacinian corpuscles, packed multi-scale adipose lobules + fibrous septa, rounded muscle fascicles + fascia, and packed `1024×1024` PBR albedo/normal/roughness/AO maps (`512×512` adipose/muscle).
+  - **`vr_hand_left.glb` & `vr_hand_right.glb` (`3,192 / 4,000` tris each):** Sculpted articulated VR hands with cyan optical wrist cuff, palm arches/tendons, 15 finger joint pivots (`Thumb_CMC/MCP/IP`, `Index/Middle/Ring/Pinky_MCP/PIP/DIP`), nails, tactile pads, and `512×512` PBR maps — replacing boxy `BoxMesh` controllers. Optional Meta Quest 3 bare-hand tracking enabled (`meta_xr_features/hand_tracking=1`, controllers + hands via `OpenXRFbHandTrackingMesh`).
+  - `surgical_forceps.glb` (`792 / 3,000` tris): brushed stainless-steel forceps pivoted at the pinch tip for peeling Layers `1`, `3`, and `6`.
   - `vrihi_grain.glb` (`1,872 / 4,000` tris): golden-ivory rice grain (`0.55 m` tall) with linear vertical UV mapping for `1/18` → `2 Vrihi` visual divisions.
   - `kshira_santana.glb` (`6,888 / 8,000` tris): hammered iron/copper *kadhai* vessel, milk surface, and 3 animated *santanika* cream sheets illustrating Scene 2's metaphor.
-- **Interactive Layer Anatomy & Custom Mobile Vulkan Shaders**
-  - [SkinLayerBlock](scripts/skin_layer_block.gd) supports staged explode/assemble, layer focus/isolation, translucent ghosting ([skin_layer_focus.gdshader](shaders/skin_layer_focus.gdshader)), strictly opaque early-Z resting/hero rendering ([skin_layer_opaque.gdshader](shaders/skin_layer_opaque.gdshader)), copper highlight on `Tamra`, nerve pulse on `Vedini`, forceps pinch/peel on Layers `1`, `3`, and `6`, left-side tags + ribbon leader lines, and sequential summary light-up.
+- **Interactive Layer Anatomy, Locked *Kala* Picking, `0.50 m` Grab & Smooth Lerp**
+  - [SkinLayerBlock](scripts/skin_layer_block.gd) supports staged explode/assemble, layer focus/isolation, translucent ghosting ([skin_layer_focus.gdshader](shaders/skin_layer_focus.gdshader)), strictly opaque wrap-diffuse/SSS-sheen rendering with AO ([skin_layer_opaque.gdshader](shaders/skin_layer_opaque.gdshader)), warm clinical inspection lighting (`<= 7` lights), copper highlight on `Tamra`, nerve pulse on `Vedini`, forceps pinch/peel on Layers `1`, `3`, and `6`, left-side tags + ribbon leader lines, and sequential summary light-up.
+  - **Locked *Kala* Selection (Scenes `05`–`11`):** Only the active chapter's `focus_layer_index` slab and tag highlight and accept selection (`collision_layer = 16`); the other 6 slabs/tags are muted and non-interactive (`collision_layer = 0`). Full 7-layer picking and the floating `HoverInfoPill` (`"Layer N/7 • Vrihi • N diseases"`) are active on Scenes `03` and `12`.
+  - **`0.50 m` Side-Trigger Grab + 360° Inspect + Lerp Return** ([grab_halo.gdshader](shaders/grab_halo.gdshader)): Hold either side trigger (`grip`/`grip_click`, or bare-hand pinch) within **`0.50 m`** (cyan proximity halo / emerald held halo) to move/rotate freely **360°** and two-hand scale (`0.55×`–`2.40×`). On unlocked Scenes `03` and `12`, grabbing moves the whole block; on locked Scenes `05`–`11`, grabbing moves/rotates/scales **only the active *Kala* layer** (hiding its forceps cleanly and tracking its leader line) while the other 6 ghosted layers stay stationary. Release (or `Reset [0]`) smoothly lerps position, slerps quaternion rotation, and lerps scale back home — immediately cancelable on re-grab.
+  - **Frame-Rate-Independent Smoothing:** Exponential lerp (`1.0 - exp(-k * delta)`) across explode/focus, forceps, tags, hover pill, panels, zoom, hand finger curls, audio fades, chamber lights, and grab return.
   - [VrihiDisplay](scripts/vrihi_display.gd) + [vrihi_division.gdshader](shaders/vrihi_division.gdshader) (accounting for Godot glTF V-flip with `1.0 - UV.y`) render anti-aliased dividers and golden slice glow across `1/18`, `1/16`, `1/12`, `1/8`, `1/5`, `1 Vrihi`, and stacked `2 Vrihi`.
+- **Scrollable Info Panel, Live Transcript & Seekable Audio Transport**
+  - Shared [TranscriptSlateView](scripts/transcript_slate_view.gd) powers both the opaque `920×680` VR wrist slate ([controller_info_panel.gd](scripts/controller_info_panel.gd)) and the docked/expandable desktop `HUD/InfoCard` ([desktop_info_card.gd](scripts/desktop_info_card.gd)): Summary + Shloka (verbatim Devanagari) + **FULL verbatim narrator speech**, live-highlighted & auto-scrolling active transcript lines, calm distance-pause badge, seekable `HSlider`, `-5s` / `Play-Pause` / `+5s`, and `Shloka | Narration` jump chips.
 - **HarfBuzz-Shaped Devanagari & Immediate Clinical Photos**
   - [ShlokaScrollPanel](scripts/shloka_scroll_panel.gd) uses opaque `SubViewport`-backed `RichTextLabel` rendering (`NotoSerifDevanagari` + `NotoSerif` Latin fallback) so Devanagari shirorekha bars and conjuncts (`श्ली`, `र्बु`, `र्ध्र`, `शोऽ`) render cleanly without `Label3D` artifacts, in both compact card mode (Ch 02, 05–11) and wide aged-parchment scroll mode (Ch 03, with `scene03_sanskrit_scroll.png`).
   - [DiseaseGalleryPanel](scripts/disease_gallery_panel.gd) displays all **30 embedded clinical photos** immediately on scene entry (visible by default, zero blur or confirmation gate), with adaptive `1×1`–`3×2` framing, exact aspect preservation, verbatim captions, and click-to-zoom modal.
 - **Interactive Summary Table (Scene 12)** ([summary_table_panel.tscn](scenes/components/summary_table_panel.tscn), [summary_table_panel.gd](scripts/summary_table_panel.gd))
   - Displays all 7 verbatim rows (`1/18` → `2 Vrihi`), color swatches, synchronized glowing active row synced to `SkinLayerBlock.summary_layer_lit`, and click-any-row / click-any-slab jump back to Scenes `05`–`11`.
-- **Replaceable Shloka Audio & Reactive Spatial Cues** ([audio_director.gd](scripts/audio_director.gd), [default_bus_layout.tres](default_bus_layout.tres))
-  - **33 OGG Vorbis clips (`3.777 MB`, `480.69 s`)**: 9 placeholder Sanskrit shlokas (`hi-IN-MadhurNeural`), 12 verbatim English narrations (`en-IN-NeerjaExpressiveNeural`), 8 reactive spatial/interaction cues (`approach_body`, `step_back`, `layer_exploded`, `layer_assembled`, `forceps_peel`, `vrihi_sliced`, `rotate_inspect`, `photo_zoomed`), 3 synthesized UI SFX, and 1 looping 12 s chamber ambience bed.
-  - Dedicated `Master` (hard limiter `-1.0 dB`), `Ambience` (sidechain-ducked by `Voice`), `SFX`, and `Voice` buses with cooldown gating (`>= 3.5 s` per event, `0.8 s` global gap), shloka protection, and narration pause/resume on cues.
+- **Pause-on-Far / Resume-on-Near Audio & Anti-Spam Cues** ([audio_director.gd](scripts/audio_director.gd), [default_bus_layout.tres](default_bus_layout.tres))
+  - **33 OGG Vorbis clips (`3.777 MB`, `480.69 s`)**: 9 placeholder Sanskrit shlokas (`hi-IN-MadhurNeural`), 12 verbatim English narrations (`en-IN-NeerjaExpressiveNeural`), 8 reactive spatial/interaction cues, 3 synthesized UI SFX, and 1 looping 12 s chamber ambience bed.
+  - Dedicated `Master` (hard limiter `-1.0 dB`), `Ambience` (sidechain-ducked by `Voice`), `SFX`, and `Voice` buses with expanded `+1.0 m` narration play/stop radii (`2.65 / 3.05 m` on `SkinLayerBlock`, `3.55 / 4.35 m` on `FloatingBody` hub/intro while preserving body descent choreography at `2.55 / 3.35 m`). Walking far fades and pauses active shloka/narration with zero repeating `step_back` / `leave_near` voice prompts; returning near resumes from the exact stopped position (`approach_body` plays at most once per session).
 - **Cinematic Proximity Body, Full-Lab Collision & OpenXR Rig**
-  - Five-state floating human choreography (`FAR`, `TURN_TO_PLAYER`, `DESCEND`, `NEAR_STUDY`, `ASCEND`, `enter_radius = 2.55 m`, `exit_radius = 3.35 m`) with orbiting 3-point lighting, proximity-gated chapter hub labels (showing visited emerald dots), left-controller 3D info slate, and 2-pass circle-vs-AABB collision across the room perimeter, `9` furniture obstacles (`0.28 m` radius), and `0.78 m` inner body keepout.
+  - Five-state floating human choreography (`FAR`, `TURN_TO_PLAYER`, `DESCEND`, `NEAR_STUDY`, `ASCEND`, `enter_radius = 2.55 m`, `exit_radius = 3.35 m`) with orbiting 3-point lighting, proximity-gated chapter hub labels (showing visited emerald dots), sculpted 3D hands + wrist slate, and 2-pass circle-vs-AABB collision across the room perimeter, `9` furniture obstacles (`0.28 m` radius), and `0.78 m` inner body keepout.
 
 ## All 12 Scenes
 
@@ -54,8 +60,12 @@ See [CHANGELOG.md](CHANGELOG.md) for version history and release notes. Publishe
 | :--- | :--- | :--- |
 | Move (room/furniture clamped) | Left thumbstick (edge haptic) | `WASD` / Arrow keys |
 | Turn | Right thumbstick X (`30°` snap turn) | Click empty space or right-drag mouse (`Esc` releases) |
+| Grab / 360° Rotate / Move (within `0.50 m`) | Either **Side Trigger** (`grip` / `grip_click`) or bare-hand pinch — whole block on Ch `03`/`12`, **active *Kala* layer only** on Ch `05`–`11`, smooth lerp return on release | `Shift + Left-Drag` (free 360° rotate), `Shift + Ctrl + Left-Drag` (translate) over target |
+| Scale (`0.55×`–`2.40×`) | Two-hand side-trigger grab & spread/pinch | Mouse wheel over target |
+| Reset Pose (smooth lerp return) | `ChapterControls` dock (`Reset`) | `0` (`KEY_0`) |
 | Point & select UI / labels / layers / table rows / photos | Either laser ray + **Trigger** (`trigger_click`) | Mouse cursor + left-click |
-| Open / close scene info panel | Left controller **Menu** (`menu_button`) | `Tab` / `I` |
+| Open / close scrollable info panel + transcript | Left controller **Menu** (`menu_button`) | `Tab` / `I` |
+| Scroll transcript / seek audio | Right thumbstick Y, `Up`/`Dn`, `-5s` / `Play-Pause` / `+5s`, slider drag, `Shloka \| Narration` chips | Scroll wheel, `More`/`Less` expand, `-5s` / `Play-Pause` / `+5s`, slider, chips |
 | Recenter to spawn facing body | Right thumbstick click (`primary_click`) | `R` |
 | Previous / Next / Hub chapter | `ChapterControls` dock (`‹ Prev`, `Next ›`, `Hub`) | `P` / `N` / `H` (works on Scene 01 too) |
 | Toggle explode / assemble skin block | `ChapterControls` dock (`Explode` / `Assemble` + slider) | `E` |
@@ -112,16 +122,24 @@ All 4 custom hero assets are authored procedurally with reproducible Python scri
 /usr/bin/blender -b --factory-startup --disable-autoexec --python-exit-code 1 \
   -P tools/blender/qa_audit_and_export.py
 
+# v1.1.0 high-detail 7-layer skin block (37,664 tris, 1024 PBR + AO)
+/usr/bin/blender -b --factory-startup --disable-autoexec --python-exit-code 1 \
+  -P tools/blender/build_skin_layers_block_v2.py
+
+# v1.1.0 sculpted left/right 3D VR hands (3,192 tris each, 15 pivots)
+/usr/bin/blender -b --factory-startup --disable-autoexec --python-exit-code 1 \
+  -P tools/blender/build_vr_hands.py
+
 # Re-import generated GLBs into Godot
 /home/mbg/.local/bin/godot --headless --path . --import --quit
 ```
 
-Individual build modules under `tools/blender/` (imported by `qa_audit_and_export.py`): `build_skin_layers_block.py`, `build_surgical_forceps.py`, `build_vrihi_grain.py`, `build_kshira_santana.py`, and `common_utils.py`.
+Individual build modules under `tools/blender/`: `build_skin_layers_block_v2.py`, `build_vr_hands.py`, `build_skin_layers_block.py` (v1), `build_surgical_forceps.py`, `build_vrihi_grain.py`, `build_kshira_santana.py`, `qa_audit_and_export.py`, and `common_utils.py`.
 
 Outputs:
-- `.blend` sources → `tools/blender_src/`
-- `+Y Up` GLBs → `assests/models/generated/` (`skin_layers_block.glb`, `surgical_forceps.glb`, `vrihi_grain.glb`, `kshira_santana.glb`)
-- Metrics & budgets → `tools/blender/qa_report.json` (`ALL_PASSED=True`)
+- `.blend` sources → `tools/blender_src/` (`skin_layers_block.blend`, `vr_hands.blend`, etc.)
+- `+Y Up` GLBs → `assests/models/generated/` (`skin_layers_block.glb`, `vr_hand_left.glb`, `vr_hand_right.glb`, `surgical_forceps.glb`, `vrihi_grain.glb`, `kshira_santana.glb`)
+- Metrics & budgets → `tools/blender/qa_report.json` (`all_passed=true`)
 - **glTF UV note:** Godot `4.7.2` imports `vrihi_grain.glb` V-flipped (`y_min=0.0 → UV.y=1.0`, `y_max=0.55 → UV.y=0.0`), so [vrihi_division.gdshader](shaders/vrihi_division.gdshader) computes `1.0 - UV.y`.
 
 ## Verbatim PDF Notes (Untouched Source Items for Future Review)
@@ -159,11 +177,11 @@ All Sanskrit shlokas, titles, narration, disease captions, table rows, and anima
 │                                           # ShlokaScrollPanel, DiseaseGalleryPanel, ChapterControls,
 │                                           # SummaryTablePanel, LabEnvironment, VRRig, ControllerInfoPanel
 ├── scripts/                                # Typed GDScript 2.0 + data/chapter_data.gd
-├── shaders/                                # Mobile Vulkan shaders (7 .gdshader files)
-├── tests/                                  # Headless GDScript tests (incl. test_twacha_all_scenes.gd)
+├── shaders/                                # Mobile Vulkan shaders (8 .gdshader files, incl. grab_halo.gdshader)
+├── tests/                                  # Headless GDScript tests (incl. test_twacha_all_scenes.gd, test_v110_features.gd)
 ├── tools/                                  # Blender scripts, blender_src/, audio/, chapter generator (.gdignore)
 ├── default_bus_layout.tres                 # Master limiter + Ambience ducking + SFX + Voice
-├── export_presets.cfg                      # Meta Quest 3 v1.0.0 preset + slim exclude_filter
+├── export_presets.cfg                      # Meta Quest 3 v1.1.0 preset + slim exclude_filter + optional hand_tracking=1
 └── project.godot                           # Godot 4.7.2, Mobile Vulkan, Jolt, OpenXR, ETC2/ASTC
 ```
 
@@ -175,8 +193,15 @@ All Sanskrit shlokas, titles, narration, disease captions, table rows, and anima
 /home/mbg/.local/bin/godot --headless --path . --import --quit
 /home/mbg/.local/bin/godot --headless --path . --quit-after 3
 
-# Full 12-scene E2E verification suite (443 passed, 0 failed)
+# Full 12-scene E2E verification suite (444 passed, 0 failed)
 /home/mbg/.local/bin/godot --headless --path . --script res://tests/test_twacha_all_scenes.gd
+
+# v1.1.0 features, steering contracts & active-layer grab suite (348 passed, 0 failed)
+/home/mbg/.local/bin/godot --headless --path . --script res://tests/test_v110_features.gd
+
+# Focused v1.1.0 grab/return and audio pause/resume suites
+/home/mbg/.local/bin/godot --headless --path . --script res://tests/test_task18_grab_and_return.gd
+/home/mbg/.local/bin/godot --headless --path . --script res://tests/test_task15_audio_v110.gd
 
 # Launch interactive desktop fallback preview
 /home/mbg/.local/bin/godot --path .
@@ -189,16 +214,21 @@ All Sanskrit shlokas, titles, narration, disease captions, table rows, and anima
 4. Configure Android SDK, JDK 17/21 LTS, and keystore in **Editor Settings → Export → Android**.
 5. Export the **`Meta Quest 3`** preset from [export_presets.cfg](export_presets.cfg) (when exporting from an alternate CLI profile, set `HOME=/home/mbg XDG_CONFIG_HOME=/home/mbg/.config XDG_DATA_HOME=/home/mbg/.local/share XDG_CACHE_HOME=/home/mbg/.cache XDG_STATE_HOME=/home/mbg/.local/state`).
 
-Verified `v1.0.0` local build metadata:
-- File: `build/android/twacha-shareera-quest3-v1.0.0.apk` (`138M` / `144,009,579 bytes`, gitignored)
-- Package: `com.twachashareera.vr`, `versionCode=5`, `versionName="1.0.0"`, `arm64-v8a`, `minSdkVersion=29`, `targetSdkVersion=36`
-- APK Signature Scheme v2: `Verifies` (cert SHA-256 `fc129bf496600e76f40090c4afcc7388cdc40e6851a17d97396381d2821f4cb7`, matching `v0.4.0`)
-- File SHA-256: `a9484a32f02045b9730168e12d30f59387532fa2e28a2124cca946a10f56626d`
-- Packaged `assets/` count: `858` entries (`4` generated GLBs, `8` TTFs, `30` disease PNGs, `scene03_sanskrit_scroll.png`, `9` shlokas, `12` narrations, `11` cues/SFX, `1` ambience, `12` chapters; zero `.agent/`, `docs/`, `tools/`, `tests/`, `*.blend`, or unused raw models).
+Verified `v1.1.0` build metadata:
+- File: `build/android/twacha-shareera-quest3-v1.1.0.apk` (`150M` / `156,902,110 bytes`, gitignored)
+- Package: `com.twachashareera.vr`, `versionCode=6`, `versionName="1.1.0"`, `arm64-v8a`, `minSdkVersion=29`, `targetSdkVersion=36`
+- Optional Quest 3 hand tracking enabled (`meta_xr_features/hand_tracking=1`, `HAND_TRACKING` permission)
+- APK Signature Scheme v2: `Verifies` (cert SHA-256 `fc129bf496600e76f40090c4afcc7388cdc40e6851a17d97396381d2821f4cb7`, matching `v1.0.0` & `v0.4.0`)
+- File SHA-256: `3227f24b4d25af1f58dd111fb084290c56230df5f524542174c9fb8ec6aa7f79`
+- Packaged `assets/` count: `951` entries (`110` v2 skin entries, `16` left + `16` right VR hand entries, `30` disease textures, `scene03_sanskrit_scroll.png`, `9` shlokas, `12` narrations, `11` cues/SFX, `1` ambience, `12` chapters, `8` shaders; zero `.agent/`, `docs/`, `tools/`, `tests/`, `*.blend`, or unused raw models).
 
 ### Quest 3 On-Device Verification Checklist
-Install with `adb install -r build/android/twacha-shareera-quest3-v1.0.0.apk`, then verify on headset:
+Install with `adb install -r build/android/twacha-shareera-quest3-v1.1.0.apk`, then verify on headset:
 - [ ] **Launch & Comfort:** OpenXR initializes in `Stage` space without crashes or black frames; steady framerate (`72`/`90 Hz` target) across the full room and all 12 stations.
+- [ ] **3D Hands & Optional Hand Tracking:** Sculpted left/right hands animate analog trigger/grip finger curls smoothly (no boxy controllers); setting controllers down switches cleanly to Quest 3 bare-hand mesh tracking (pinch grab works).
+- [ ] **`0.50 m` Grab & Return:** Within `0.50 m` cyan halo appears; side trigger moves/rotates **360°** (two-hand scales `0.55×`–`2.40×`); Ch `05`–`11` grabs **only the active *Kala* layer** (other 6 ghosted layers stationary, forceps hide cleanly); Ch `03`/`12` grabs whole block; release and `Reset` smoothly lerp/slerp back home.
+- [ ] **Locked *Kala* Picking:** Ch `05`–`11` only highlight/pick the active layer; Ch `03`/`12` allow full 7-layer picking with the floating `HoverInfoPill`.
+- [ ] **Scrollable Info Panel & Audio Pause/Resume:** Wrist slate & desktop card show full verbatim narration, live highlight + auto-scroll, and working `-5s` / `Play-Pause` / `+5s` / seek / `Shloka | Narration` chips. Walking past `3.05 m` (layers) / `4.35 m` (hub/intro) fades & pauses audio with zero repeating `step_back` prompts; walking inside `2.65 m` / `3.55 m` resumes from the exact stopped position.
 - [ ] **Room Boundaries & Collision:** Walking and left-thumbstick locomotion clamp cleanly at walls, `9` furniture boxes, and the `0.78 m` body keepout with edge haptics; right-thumbstick `30°` snap turn pivots cleanly around head position.
 - [ ] **Scene 01 Proximity Flow:** Body floats high beyond `3.35 m`; walking inside `2.55 m` turns the body toward you first, descends smoothly, blooms all 12 chapter labels, and plays the `approach_body` spatial cue.
 - [ ] **Scene 02–04 Narrative Props:** *Kshira-Santana* cream peel animates smoothly; Scene 3 scroll Devanagari conjuncts and shirorekha lines are razor-sharp at reading distance (no broken matras or floor bleed); Scene 4 `1/18` grain divider glow is crisp.

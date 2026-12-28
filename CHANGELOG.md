@@ -2,6 +2,34 @@
 
 All notable changes to **Twacha-Shareera** are documented in this file.
 
+## [1.1.0] - 2026-12-28
+
+Major realism, comfort, audio-transport, and VR hand-interaction upgrade across Milestones M4–M5 (preserving all 12 verbatim scenes from `docs/VR Script 17- NOV-2026.pdf`, immediate clinical images, and zero AssetForge).
+
+### Added
+- **High-Detail v2 7-Layer Skin Block & SSS-Sheen Shaders (`TASK-13`):**
+  - Rebuilt `assests/models/generated/skin_layers_block.glb` (**`37,664 / 42,000` tris**, `19` materials, `14.9 MB`) and `tools/blender_src/skin_layers_block.blend` via `tools/blender/build_skin_layers_block_v2.py` with rounded-corner undulating dermal papillae slabs, micro-beveled rims, epidermal pore dimples, 18 curved hairs + 6 cutaway follicles/sheaths/arrector pili, multi-lobed sebaceous acini, knotted eccrine sweat glands + helical ducts, hairpin capillary loops, myelinated nerve plexus + Meissner/Pacinian corpuscles, packed multi-scale adipose lobules + fibrous septa, and rounded muscle fascicles + fascia.
+  - Added packed `1024×1024` PBR albedo/normal/roughness + AO maps (`512×512` adipose/muscle) with Godot ORM sidecars.
+  - Upgraded `shaders/skin_layer_opaque.gdshader` (AO, wrap-diffuse, warm subsurface terminator scatter, coat sheen), `shaders/skin_layer_focus.gdshader`, and warm clinical inspection lighting in `scripts/main_scene.gd` (`<= 7` active `Light3D`s).
+- **Sculpted 3D VR Hands & Optional Quest 3 Bare-Hand Tracking (`TASK-14`):**
+  - Authored `tools/blender/build_vr_hands.py`, `tools/blender_src/vr_hands.blend`, `assests/models/generated/vr_hand_left.glb`, and `vr_hand_right.glb` (**`3,192 / 4,000` tris** each, `15` finger joint pivots, cyan optical wrist cuff, `512×512` PBR maps), replacing boxy `BoxMesh` controllers via `scripts/vr_hand_visual.gd`.
+  - Enabled optional Quest 3 bare-hand tracking (`meta_xr_features/hand_tracking=1` in `export_presets.cfg`, `OpenXR` extensions in `project.godot`, runtime-guarded `XRNode3D -> OpenXRFbHandTrackingMesh -> XRHandModifier3D` in `scripts/vr_rig.gd`).
+- **Pause-on-Far / Resume-on-Near Audio & Seekable Transport (`TASK-15` + Steering):**
+  - Upgraded `scripts/audio_director.gd` with smooth linear per-player fade-out/fade-in (`0.18 s` / `0.16 s`), exact stopped-position resume, zero repeating `step_back` / `leave_near` voice prompts, once-per-session `approach_body`, manual-vs-distance pause isolation, and seekable transport API (`pause_voice`, `resume_voice`, `toggle_play_pause`, `seek_voice`, `skip_voice`, `jump_to_channel`, `get_active_transcript_segments`, `get_active_segment_index`).
+  - Expanded narration play/stop distances by **`+1.0 m`**: `SkinLayerBlock` `near_enter_distance = 2.65 m` / `near_exit_distance = 3.05 m`, and `FloatingBody` separate `narration_enter_radius = 3.55 m` / `narration_exit_radius = 4.35 m` (`narration_entered` / `narration_exited` signals) so body descent choreography (`2.55 / 3.35 m`) stays intact.
+- **Scrollable Info Panels with Live Transcript & Seek Bar (`TASK-16`):**
+  - Added shared `scripts/transcript_slate_view.gd` (`TranscriptSlateView`) powering both the opaque `920×680` VR wrist slate (`scenes/components/controller_info_panel.tscn`, `scripts/controller_info_panel.gd`) and the docked/expandable desktop `HUD/InfoCard` (`scripts/desktop_info_card.gd`): Summary + verbatim Devanagari Shloka + **FULL verbatim narrator speech**, live active-line highlight + exponential lerp auto-scroll, calm distance-pause badge, seekable `HSlider`, `-5s` / `Play-Pause` / `+5s`, `Shloka | Narration` jump chips, VR `Up`/`Dn` + right-stick-Y scroll, and desktop `More`/`Less`.
+- **Locked Active-*Kala* Picking, Hover Info Pill & Smooth Lerp Everywhere (`TASK-17`):**
+  - Scenes `05`–`11` lock selection/hover strictly to the active chapter's `focus_layer_index` (other 6 slabs/tags move to `collision_layer = 0` and mute visually); Scenes `03` and `12` retain full 7-layer picking with a floating opaque `HoverInfoPill` (`"Layer N/7 • Vrihi • N diseases"`).
+  - Replaced snaps/harsh tweens with frame-rate-independent exponential smoothing (`1.0 - exp(-k * delta)`) across skin layers, forceps, tags, hover pill, galleries, controls, summary table, scroll panel, hand curls, audio fades, chamber lights, and grab return.
+- **`0.50 m` Near Side-Trigger 360° Grab, Active-Layer-Only Mode & Lerp Return (`TASK-18` + Steering):**
+  - Added `shaders/grab_halo.gdshader` + single-draw-call `GrabHalo` corner frame (cyan proximity within `0.50 m`, emerald when held), OpenXR `grip`/`grip_click` hysteresis (`0.72` / `0.45`) + bare-hand pinch fallback (`0.028 / 0.045 m`), two-hand scale clamp (`0.55×`–`2.40×`), `Reset [0]` (`KEY_0`) dock button, and desktop fallback (`Shift + Left-Drag` / `Shift + Ctrl + Left-Drag` / wheel scale).
+  - On unlocked Scenes `03` and `12`, grab moves/rotates/scales the whole skin block. On locked Scenes `05`–`11`, grab moves/rotates/scales **only the active *Kala* layer** (hiding its forceps cleanly and tracking its leader line) while the other 6 ghosted layers remain stationary. Releasing smoothly lerps/slerps back to rest/exploded pose (immediately cancelable on re-grab).
+- **Layout Polish, Test Suites & Quest 3 `v1.1.0` APK (`TASK-19` + Steering):**
+  - Polished spacing/contrast across `ShlokaScrollPanel`, `DiseaseGalleryPanel`, Scene 02/03/layer_focus clearances, `ChapterControls` (`y=0.91, z=1.00`), `SubtitleBar3D` (`y=1.10, z=0.94`), and `HUD/HintLabel`.
+  - Verified headless suites: `test_twacha_all_scenes.gd` (`444 passed, 0 failed`), `test_v110_features.gd` (`348 passed, 0 failed`), `test_task18_grab_and_return.gd` (`84 passed, 0 failed`), `test_task15_audio_v110.gd` (`111 passed, 0 failed`), `test_task17_locked_kala_and_lerp.gd` (`392 passed, 0 failed`), `test_task8_scenes_01_04.gd` (`40 passed, 0 failed`), `test_task5_components.gd` (`49 passed, 0 failed`), plus Vulkan Mobile PNG inspection (including `STEER-ch09_active_layer_grab.png`).
+  - Rebuilt & verified `build/android/twacha-shareera-quest3-v1.1.0.apk`: `150M` (`156,902,110` bytes), `com.twachashareera.vr`, `versionCode=6`, `versionName="1.1.0"`, `arm64-v8a`, `minSdkVersion=29`, `targetSdkVersion=36`, APK Signature Scheme v2 `Verifies` (cert SHA-256 `fc129bf496600e76f40090c4afcc7388cdc40e6851a17d97396381d2821f4cb7`), file SHA-256 `3227f24b4d25af1f58dd111fb084290c56230df5f524542174c9fb8ec6aa7f79`, `951` `assets/` entries, zero forbidden leaks.
+
 ## [1.0.0] - 2026-12-28
 
 Complete 12-scene *Twacha Sharir* VR learning module built across Milestones M1–M3 from `docs/VR Script 17- NOV-2026.pdf` (verbatim content preserved with zero silent edits; no AssetForge used).
