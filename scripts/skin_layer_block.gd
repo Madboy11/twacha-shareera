@@ -4,13 +4,25 @@ extends Node3D
 signal layer_picked(index: int)
 signal interaction_event(event_id: String, payload: Dictionary)
 signal summary_layer_lit(index: int)
+signal grab_started(hand_count: int)
+signal grab_ended()
+signal pose_reset_completed()
 
 const UI_LAYER_BIT: int = 16 # Physics layer 5 ("ui")
 const SKIN_GLB_PATH: String = "res://assests/models/generated/skin_layers_block.glb"
 const FORCEPS_GLB_PATH: String = "res://assests/models/generated/surgical_forceps.glb"
 const FOCUS_GHOST_SHADER_PATH: String = "res://shaders/skin_layer_focus.gdshader"
 const OPAQUE_SHADER_PATH: String = "res://shaders/skin_layer_opaque.gdshader"
+const GRAB_HALO_SHADER_PATH: String = "res://shaders/grab_halo.gdshader"
 const UI_FONT_BOLD_PATH: String = "res://assests/fonts/NotoSans-Bold.ttf"
+
+const GRAB_RADIUS_M: float = 0.50
+const MIN_GRAB_SCALE: float = 0.55
+const MAX_GRAB_SCALE: float = 2.40
+const HALO_LERP_SPEED: float = 11.0
+const RETURN_LERP_SPEED: float = 6.8
+const HALO_COLOR_NEAR: Color = Color(0.22, 0.90, 1.0, 1.0)
+const HALO_COLOR_HELD: Color = Color(0.22, 1.0, 0.68, 1.0)
 
 const LAYER_MESH_NAMES: Array[String] = [
 	"Layer_01_Avabhasini",
@@ -184,6 +196,28 @@ var _bracket_mesh_inst: MeshInstance3D = null
 var _bracket_array_mesh: ArrayMesh = null
 var _bracket_mat: StandardMaterial3D = null
 
+var _grab_halo_root: Node3D = null
+var _grab_halo_shell: MeshInstance3D = null
+var _grab_halo_shell_mat: ShaderMaterial = null
+var _grab_halo_frame: MeshInstance3D = null
+var _grab_halo_frame_mesh: ArrayMesh = null
+var _grab_halo_frame_mat: StandardMaterial3D = null
+var _halo_shader: Shader = null
+var _halo_alpha_cur: float = 0.0
+var _halo_alpha_target: float = 0.0
+var _halo_color_cur: Color = HALO_COLOR_NEAR
+var _halo_color_target: Color = HALO_COLOR_NEAR
+var _halo_bounds_dirty: bool = true
+
+var _home_position: Vector3 = Vector3.ZERO
+var _home_quat: Quaternion = Quaternion.IDENTITY
+var _home_scale: float = 1.0
+var _home_initialized: bool = false
+var _is_grabbed: bool = false
+var _grab_hand_count: int = 0
+var _grab_in_proximity: bool = false
+var _returning_home: bool = false
+
 var _explode_t: float = 0.0
 var _explode_target_t: float = 0.0
 var _explode_was_open: bool = false
@@ -227,6 +261,7 @@ const HOVER_PILL_SIZE: Vector2 = Vector2(0.74, 0.112)
 func _ready() -> void:
 	_ghost_shader = load(FOCUS_GHOST_SHADER_PATH) as Shader
 	_opaque_shader = load(OPAQUE_SHADER_PATH) as Shader
+	_halo_shader = load(GRAB_HALO_SHADER_PATH) as Shader
 	if ResourceLoader.exists(UI_FONT_BOLD_PATH):
 		_ui_font = load(UI_FONT_BOLD_PATH) as Font
 
@@ -235,6 +270,7 @@ func _ready() -> void:
 	_build_forceps()
 	_build_layer_tags()
 	_build_hover_pill()
+	_build_grab_halo()
 
 	_is_ready = true
 	tags_root.visible = show_tags
@@ -245,6 +281,9 @@ func _ready() -> void:
 	_apply_selection_lock_to_hitboxes()
 	_apply_transforms_and_shaders(true)
 	_rebuild_dynamic_lines()
+	_rebuild_grab_halo_geometry()
+	if not _home_initialized:
+		set_home_pose_from_current()
 
 
 func _process(delta: float) -> void:
@@ -315,6 +354,7 @@ func _process(delta: float) -> void:
 		_compute_layer_and_tag_targets()
 		_apply_layer_transforms()
 		lines_need_rebuild = true
+		_halo_bounds_dirty = true
 
 	if _forceps_layer_idx >= 0 and _forceps_root != null and forceps_pivot.visible:
 		_forceps_anim_time += dt
@@ -423,6 +463,13 @@ func _process(delta: float) -> void:
 	if lines_need_rebuild:
 		_rebuild_dynamic_lines()
 		_lines_dirty = false
+
+	# 7. Smooth grab-return lerp/slerp back to chapter home pose (cancelable on re-grab).
+	if _returning_home and not _is_grabbed:
+		_step_return_to_home(dt)
+
+	# 8. Smooth proximity / active-grab halo cue.
+	_step_grab_halo(dt)
 
 
 func set_explode(t: float, animate: bool = true) -> void:
@@ -757,7 +804,312 @@ func get_forceps_layer() -> int:
 
 
 func get_block_center() -> Vector3:
-	return global_position + Vector3(0.0, 0.34 + _explode_t * 0.28, 0.0)
+	return get_world_visual_center()
+
+
+func get_live_local_aabb() -> AABB:
+	var min_y: float = 0.0
+	var max_y: float = 0.68
+	if not _layer_rest_y_min.is_empty():
+		min_y = INF
+		max_y = -INF
+		for i: int in _layer_rest_y_min.size():
+			var off_y: float = _layer_current_offset_y[i] if i < _layer_current_offset_y.size() else 0.0
+			min_y = minf(min_y, _layer_rest_y_min[i] + off_y)
+			max_y = maxf(max_y, _layer_rest_y_max[i] + off_y)
+	var min_pt := Vector3(-_layer_slab_half_x, min_y, -_layer_slab_half_z)
+	var size := Vector3(_layer_slab_half_x * 2.0, maxf(max_y - min_y, 0.06), _layer_slab_half_z * 2.0)
+	return AABB(min_pt, size)
+
+
+func get_world_visual_center() -> Vector3:
+	var local_center: Vector3 = get_live_local_aabb().get_center()
+	if model_pivot != null:
+		return model_pivot.global_transform * local_center
+	return global_transform * local_center
+
+
+func get_distance_to_point(world_pos: Vector3) -> float:
+	if not is_inside_tree():
+		return INF
+	var xform: Transform3D = model_pivot.global_transform if model_pivot != null else global_transform
+	var local_pt: Vector3 = xform.affine_inverse() * world_pos
+	var box: AABB = get_live_local_aabb()
+	var closest_local := Vector3(
+		clampf(local_pt.x, box.position.x, box.end.x),
+		clampf(local_pt.y, box.position.y, box.end.y),
+		clampf(local_pt.z, box.position.z, box.end.z)
+	)
+	var closest_world: Vector3 = xform * closest_local
+	return world_pos.distance_to(closest_world)
+
+
+func is_point_within_grab_radius(world_pos: Vector3, radius: float = GRAB_RADIUS_M) -> bool:
+	return get_distance_to_point(world_pos) <= maxf(radius, 0.0)
+
+
+func ray_intersects_block(world_origin: Vector3, world_dir: Vector3, pad: float = 0.04) -> Dictionary:
+	if not is_inside_tree():
+		return {"hit": false}
+	var xform: Transform3D = model_pivot.global_transform if model_pivot != null else global_transform
+	var inv_xform: Transform3D = xform.affine_inverse()
+	var local_origin: Vector3 = inv_xform * world_origin
+	var local_dir: Vector3 = (inv_xform.basis * world_dir).normalized()
+	var box: AABB = get_live_local_aabb().grow(maxf(pad, 0.0))
+	var hit_variant: Variant = box.intersects_ray(local_origin, local_dir)
+	if hit_variant == null:
+		return {"hit": false}
+	var local_hit: Vector3 = hit_variant as Vector3
+	var world_hit: Vector3 = xform * local_hit
+	return {
+		"hit": true,
+		"position": world_hit,
+		"distance": world_origin.distance_to(world_hit),
+	}
+
+
+func set_home_pose(pos: Vector3, rot_euler: Vector3, uniform_scale: float, snap_now: bool = true) -> void:
+	_home_position = pos
+	_home_quat = Basis.from_euler(rot_euler).orthonormalized().get_rotation_quaternion()
+	_home_scale = maxf(uniform_scale, 0.05)
+	_home_initialized = true
+	if snap_now:
+		_returning_home = false
+		_is_grabbed = false
+		_grab_hand_count = 0
+		_grab_in_proximity = false
+		position = _home_position
+		basis = Basis(_home_quat).scaled(Vector3.ONE * _home_scale)
+		if model_pivot != null:
+			model_pivot.rotation = Vector3.ZERO
+		_halo_alpha_target = 0.0
+		_halo_alpha_cur = 0.0
+		if _grab_halo_root != null:
+			_grab_halo_root.visible = false
+	_halo_bounds_dirty = true
+
+
+func set_home_pose_from_current() -> void:
+	_home_position = position
+	_home_quat = basis.orthonormalized().get_rotation_quaternion()
+	_home_scale = maxf(scale.x, 0.05)
+	_home_initialized = true
+
+
+func get_home_pose() -> Dictionary:
+	return {
+		"position": _home_position,
+		"quat": _home_quat,
+		"scale": _home_scale,
+	}
+
+
+func set_grab_proximity(in_range: bool, hand_dist: float = 0.0) -> void:
+	_grab_in_proximity = in_range
+	if _is_grabbed:
+		_halo_alpha_target = 1.0
+		_halo_color_target = HALO_COLOR_HELD
+	elif _grab_in_proximity:
+		var t: float = 1.0 - clampf(hand_dist / GRAB_RADIUS_M, 0.0, 1.0)
+		_halo_alpha_target = lerpf(0.50, 0.96, t)
+		_halo_color_target = HALO_COLOR_NEAR
+	else:
+		_halo_alpha_target = 0.0
+
+
+func begin_grab(hand_count: int = 1) -> void:
+	if not _home_initialized:
+		set_home_pose_from_current()
+	cancel_return()
+	var was_grabbed: bool = _is_grabbed
+	_is_grabbed = true
+	_grab_hand_count = maxi(hand_count, 1)
+	_halo_alpha_target = 1.0
+	_halo_color_target = HALO_COLOR_HELD
+	if _grab_halo_root != null:
+		_grab_halo_root.visible = true
+	if not was_grabbed:
+		grab_started.emit(_grab_hand_count)
+
+
+func update_grab_transform(world_pos: Vector3, world_quat: Quaternion, uniform_scale: float) -> void:
+	var min_s: float = MIN_GRAB_SCALE * _home_scale
+	var max_s: float = MAX_GRAB_SCALE * _home_scale
+	var clamped_s: float = clampf(uniform_scale, min_s, max_s)
+	var clean_q: Quaternion = world_quat.normalized()
+	var parent_3d: Node3D = get_parent() as Node3D
+	if parent_3d != null and is_inside_tree():
+		var p_inv: Transform3D = parent_3d.global_transform.affine_inverse()
+		var p_quat_inv: Quaternion = parent_3d.global_transform.basis.orthonormalized().get_rotation_quaternion().inverse()
+		position = p_inv * world_pos
+		basis = Basis((p_quat_inv * clean_q).normalized()).scaled(Vector3.ONE * clamped_s)
+	else:
+		position = world_pos
+		basis = Basis(clean_q).scaled(Vector3.ONE * clamped_s)
+
+
+func end_grab(return_to_home: bool = true) -> void:
+	var was_grabbed: bool = _is_grabbed
+	_is_grabbed = false
+	_grab_hand_count = 0
+	if _grab_in_proximity:
+		_halo_color_target = HALO_COLOR_NEAR
+		_halo_alpha_target = 0.65
+	else:
+		_halo_alpha_target = 0.0
+	if return_to_home:
+		_returning_home = true
+	if was_grabbed:
+		grab_ended.emit()
+
+
+func cancel_grab() -> void:
+	_is_grabbed = false
+	_grab_hand_count = 0
+	_grab_in_proximity = false
+	_returning_home = false
+	_halo_alpha_target = 0.0
+	_halo_alpha_cur = 0.0
+	if _grab_halo_root != null:
+		_grab_halo_root.visible = false
+
+
+func cancel_return() -> void:
+	_returning_home = false
+
+
+func reset_to_home_pose(animate: bool = true) -> void:
+	if not _home_initialized:
+		set_home_pose_from_current()
+	_is_grabbed = false
+	_grab_hand_count = 0
+	if not animate:
+		_returning_home = false
+		position = _home_position
+		basis = Basis(_home_quat).scaled(Vector3.ONE * _home_scale)
+		if model_pivot != null:
+			model_pivot.rotation = Vector3.ZERO
+		pose_reset_completed.emit()
+		return
+	_returning_home = true
+
+
+func is_grabbed() -> bool:
+	return _is_grabbed
+
+
+func get_grab_hand_count() -> int:
+	return _grab_hand_count
+
+
+func is_returning_home() -> bool:
+	return _returning_home
+
+
+func get_halo_alpha() -> float:
+	return _halo_alpha_cur
+
+
+func get_relative_scale() -> float:
+	return scale.x / maxf(_home_scale, 0.001)
+
+
+func get_world_pose_dict() -> Dictionary:
+	if is_inside_tree():
+		return {
+			"position": global_position,
+			"quat": global_transform.basis.orthonormalized().get_rotation_quaternion(),
+			"scale": global_transform.basis.get_scale().x,
+		}
+	return {
+		"position": position,
+		"quat": basis.orthonormalized().get_rotation_quaternion(),
+		"scale": scale.x,
+	}
+
+
+static func compute_one_hand_grab(
+	start_hand_pos: Vector3,
+	start_hand_quat: Quaternion,
+	cur_hand_pos: Vector3,
+	cur_hand_quat: Quaternion,
+	start_block_pos: Vector3,
+	start_block_quat: Quaternion,
+	start_block_scale: float
+) -> Dictionary:
+	var h0: Quaternion = start_hand_quat.normalized()
+	var h1: Quaternion = cur_hand_quat.normalized()
+	var b0: Quaternion = start_block_quat.normalized()
+	var local_offset_pos: Vector3 = h0.inverse() * (start_block_pos - start_hand_pos)
+	var local_offset_quat: Quaternion = (h0.inverse() * b0).normalized()
+	return {
+		"position": cur_hand_pos + h1 * local_offset_pos,
+		"quat": (h1 * local_offset_quat).normalized(),
+		"scale": start_block_scale,
+	}
+
+
+static func compute_two_hand_frame(l_pos: Vector3, l_quat: Quaternion, r_pos: Vector3, r_quat: Quaternion) -> Dictionary:
+	var diff: Vector3 = r_pos - l_pos
+	var dist: float = maxf(diff.length(), 0.04)
+	var axis_x: Vector3 = (diff / diff.length()) if diff.length() > 0.0001 else Vector3.RIGHT
+	var avg_up: Vector3 = (l_quat.normalized() * Vector3.UP + r_quat.normalized() * Vector3.UP)
+	if avg_up.length_squared() < 0.0001:
+		avg_up = Vector3.UP
+	else:
+		avg_up = avg_up.normalized()
+	var proj_up: Vector3 = avg_up - axis_x * avg_up.dot(axis_x)
+	if proj_up.length_squared() < 0.001:
+		var fallback: Vector3 = Vector3.UP if absf(axis_x.dot(Vector3.UP)) < 0.9 else Vector3.FORWARD
+		proj_up = fallback - axis_x * fallback.dot(axis_x)
+	var axis_y: Vector3 = proj_up.normalized()
+	var axis_z: Vector3 = axis_x.cross(axis_y).normalized()
+	axis_y = axis_z.cross(axis_x).normalized()
+	var frame_quat: Quaternion = Basis(axis_x, axis_y, axis_z).orthonormalized().get_rotation_quaternion()
+	return {
+		"mid": (l_pos + r_pos) * 0.5,
+		"dist": dist,
+		"quat": frame_quat,
+	}
+
+
+static func compute_two_hand_grab(
+	start_l_pos: Vector3,
+	start_l_quat: Quaternion,
+	start_r_pos: Vector3,
+	start_r_quat: Quaternion,
+	cur_l_pos: Vector3,
+	cur_l_quat: Quaternion,
+	cur_r_pos: Vector3,
+	cur_r_quat: Quaternion,
+	start_block_pos: Vector3,
+	start_block_quat: Quaternion,
+	start_block_scale: float,
+	home_scale: float = 1.0
+) -> Dictionary:
+	var f0: Dictionary = compute_two_hand_frame(start_l_pos, start_l_quat, start_r_pos, start_r_quat)
+	var f1: Dictionary = compute_two_hand_frame(cur_l_pos, cur_l_quat, cur_r_pos, cur_r_quat)
+	var q0: Quaternion = f0["quat"] as Quaternion
+	var q1: Quaternion = f1["quat"] as Quaternion
+	var d0: float = float(f0["dist"])
+	var d1: float = float(f1["dist"])
+	var mid0: Vector3 = f0["mid"] as Vector3
+	var mid1: Vector3 = f1["mid"] as Vector3
+
+	var safe_home: float = maxf(home_scale, 0.05)
+	var ratio: float = d1 / maxf(d0, 0.04)
+	var new_scale: float = clampf(start_block_scale * ratio, MIN_GRAB_SCALE * safe_home, MAX_GRAB_SCALE * safe_home)
+	var applied_ratio: float = new_scale / maxf(start_block_scale, 0.001)
+
+	var delta_q: Quaternion = (q1 * q0.inverse()).normalized()
+	var new_quat: Quaternion = (delta_q * start_block_quat.normalized()).normalized()
+	var scaled_offset: Vector3 = (start_block_pos - mid0) * applied_ratio
+	var new_pos: Vector3 = mid1 + delta_q * scaled_offset
+	return {
+		"position": new_pos,
+		"quat": new_quat,
+		"scale": new_scale,
+	}
 
 
 func pick_layer(layer_idx: int) -> void:
@@ -1149,6 +1501,136 @@ func _build_layer_tags() -> void:
 		_tag_hit_areas.append(area)
 
 
+func _step_return_to_home(dt: float) -> void:
+	var w: float = 1.0 - exp(-RETURN_LERP_SPEED * dt)
+	var cur_q: Quaternion = basis.orthonormalized().get_rotation_quaternion()
+	var cur_s: float = scale.x
+	var next_pos: Vector3 = position.lerp(_home_position, w)
+	var next_q: Quaternion = cur_q.slerp(_home_quat, w).normalized()
+	var next_s: float = lerpf(cur_s, _home_scale, w)
+
+	var pivot_done: bool = true
+	if model_pivot != null:
+		var pv_q: Quaternion = model_pivot.basis.orthonormalized().get_rotation_quaternion()
+		if pv_q.angle_to(Quaternion.IDENTITY) > 0.002:
+			model_pivot.basis = Basis(pv_q.slerp(Quaternion.IDENTITY, w).normalized())
+			pivot_done = false
+		else:
+			model_pivot.rotation = Vector3.ZERO
+
+	var pos_done: bool = next_pos.distance_to(_home_position) <= 0.0012
+	var rot_done: bool = next_q.angle_to(_home_quat) <= 0.002
+	var scale_done: bool = absf(next_s - _home_scale) <= 0.0015
+	if pos_done and rot_done and scale_done and pivot_done:
+		position = _home_position
+		basis = Basis(_home_quat).scaled(Vector3.ONE * _home_scale)
+		if model_pivot != null:
+			model_pivot.rotation = Vector3.ZERO
+		_returning_home = false
+		pose_reset_completed.emit()
+	else:
+		position = next_pos
+		basis = Basis(next_q).scaled(Vector3.ONE * next_s)
+
+
+func _step_grab_halo(dt: float) -> void:
+	if _grab_halo_root == null:
+		return
+	if _halo_bounds_dirty:
+		_rebuild_grab_halo_geometry()
+		_halo_bounds_dirty = false
+	var hw: float = 1.0 - exp(-HALO_LERP_SPEED * dt)
+	if absf(_halo_alpha_cur - _halo_alpha_target) > SETTLE_EPS:
+		_halo_alpha_cur = lerpf(_halo_alpha_cur, _halo_alpha_target, hw)
+		if absf(_halo_alpha_cur - _halo_alpha_target) <= SETTLE_EPS:
+			_halo_alpha_cur = _halo_alpha_target
+	else:
+		_halo_alpha_cur = _halo_alpha_target
+	if not _color_close(_halo_color_cur, _halo_color_target):
+		_halo_color_cur = _halo_color_cur.lerp(_halo_color_target, hw)
+	else:
+		_halo_color_cur = _halo_color_target
+
+	var show_halo: bool = _halo_alpha_cur > 0.008
+	_grab_halo_root.visible = show_halo
+	if show_halo:
+		if _grab_halo_shell_mat != null:
+			_grab_halo_shell_mat.set_shader_parameter("halo_alpha", _halo_alpha_cur)
+			_grab_halo_shell_mat.set_shader_parameter("halo_color", _halo_color_cur)
+		if _grab_halo_frame_mat != null:
+			var fc: Color = _halo_color_cur
+			fc.a = clampf(_halo_alpha_cur * 0.85, 0.0, 0.90)
+			_grab_halo_frame_mat.albedo_color = fc
+
+
+func _build_grab_halo() -> void:
+	_grab_halo_root = Node3D.new()
+	_grab_halo_root.name = "GrabHalo"
+	_grab_halo_root.visible = false
+	model_pivot.add_child(_grab_halo_root)
+
+	_grab_halo_shell = MeshInstance3D.new()
+	_grab_halo_shell.name = "HaloShell"
+	_grab_halo_shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var bmesh := BoxMesh.new()
+	bmesh.size = Vector3(0.84, 0.80, 0.84)
+	_grab_halo_shell.mesh = bmesh
+
+	_grab_halo_shell_mat = ShaderMaterial.new()
+	_grab_halo_shell_mat.shader = _halo_shader
+	_grab_halo_shell_mat.render_priority = 6
+	_grab_halo_shell_mat.set_shader_parameter("halo_alpha", 0.0)
+	_grab_halo_shell_mat.set_shader_parameter("halo_color", HALO_COLOR_NEAR)
+	_grab_halo_shell.material_override = _grab_halo_shell_mat
+	_grab_halo_root.add_child(_grab_halo_shell)
+
+	_grab_halo_frame = MeshInstance3D.new()
+	_grab_halo_frame.name = "HaloFrame"
+	_grab_halo_frame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_grab_halo_frame_mesh = ArrayMesh.new()
+	_grab_halo_frame.mesh = _grab_halo_frame_mesh
+
+	_grab_halo_frame_mat = StandardMaterial3D.new()
+	_grab_halo_frame_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_grab_halo_frame_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_grab_halo_frame_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	_grab_halo_frame_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_grab_halo_frame_mat.vertex_color_use_as_albedo = true
+	_grab_halo_frame_mat.albedo_color = Color(HALO_COLOR_NEAR.r, HALO_COLOR_NEAR.g, HALO_COLOR_NEAR.b, 0.0)
+	_grab_halo_frame_mat.render_priority = 7
+	_grab_halo_frame.material_override = _grab_halo_frame_mat
+	_grab_halo_root.add_child(_grab_halo_frame)
+
+
+func _rebuild_grab_halo_geometry() -> void:
+	if _grab_halo_root == null or _grab_halo_shell == null or _grab_halo_frame_mesh == null:
+		return
+	var box: AABB = get_live_local_aabb().grow(0.055)
+	var center: Vector3 = box.get_center()
+	var bmesh: BoxMesh = _grab_halo_shell.mesh as BoxMesh
+	if bmesh != null:
+		bmesh.size = box.size
+	_grab_halo_shell.position = center
+
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var hx: float = box.size.x * 0.5
+	var hy: float = box.size.y * 0.5
+	var hz: float = box.size.z * 0.5
+	var seg: float = 0.125
+	var bw: float = 0.0085
+	var white := Color.WHITE
+	for sx: float in [-1.0, 1.0]:
+		for sy: float in [-1.0, 1.0]:
+			for sz: float in [-1.0, 1.0]:
+				var corner: Vector3 = center + Vector3(sx * hx, sy * hy, sz * hz)
+				_add_ribbon_segment(st, corner, corner + Vector3(-sx * seg, 0.0, 0.0), bw, white)
+				_add_ribbon_segment(st, corner, corner + Vector3(0.0, -sy * seg, 0.0), bw, white)
+				_add_ribbon_segment(st, corner, corner + Vector3(0.0, 0.0, -sz * seg), bw, white)
+	_grab_halo_frame_mesh.clear_surfaces()
+	st.commit(_grab_halo_frame_mesh)
+
+
 func _build_hover_pill() -> void:
 	_hover_pill_root = Node3D.new()
 	_hover_pill_root.name = "HoverInfoPill"
@@ -1286,6 +1768,7 @@ func _apply_explode_value(t: float) -> void:
 	if _forceps_layer_idx >= 0:
 		_update_forceps_transform(0.0)
 	_lines_dirty = true
+	_halo_bounds_dirty = true
 
 
 func _apply_transforms_and_shaders(instant: bool = true) -> void:

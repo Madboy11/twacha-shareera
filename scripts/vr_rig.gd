@@ -8,11 +8,22 @@ signal ui_collider_hovered(collider: Object, hit_pos: Vector3)
 signal ui_collider_clicked(collider: Object, hit_pos: Vector3)
 signal info_panel_toggled(is_open: bool)
 signal hand_tracking_state_changed(is_left: bool, is_bare_hand: bool)
+signal block_grab_started(hand_count: int)
+signal block_grab_ended()
 
 const UI_LAYER_BIT: int = 16 # Physics layer 5 ("ui")
 const BARE_HAND_TRACKING_SOURCE_UNOBSTRUCTED: int = 1 # XRHandTracker.HAND_TRACKING_SOURCE_UNOBSTRUCTED
 const HAND_TRACKER_LEFT: StringName = &"/user/hand_tracker/left"
 const HAND_TRACKER_RIGHT: StringName = &"/user/hand_tracker/right"
+const HAND_JOINT_PALM: int = 0
+const HAND_JOINT_THUMB_TIP: int = 5
+const HAND_JOINT_INDEX_FINGER_TIP: int = 10
+const HAND_JOINT_FLAG_ORIENTATION_VALID: int = 1
+const HAND_JOINT_FLAG_POSITION_VALID: int = 4
+const GRIP_PRESS_THRESHOLD: float = 0.72
+const GRIP_RELEASE_THRESHOLD: float = 0.45
+const PINCH_PRESS_DIST_M: float = 0.028
+const PINCH_RELEASE_DIST_M: float = 0.045
 
 @export var move_speed: float = 2.6
 @export var snap_turn_deg: float = 30.0
@@ -71,6 +82,29 @@ var _right_bare_hand_mesh: Node3D = null
 var _left_bare_hand_active: bool = false
 var _right_bare_hand_active: bool = false
 
+var _left_grip_node: XRNode3D = null
+var _right_grip_node: XRNode3D = null
+var _grabbable_block: SkinLayerBlock = null
+var _left_grip_held: bool = false
+var _right_grip_held: bool = false
+var _grab_left_active: bool = false
+var _grab_right_active: bool = false
+var _grab_left_in_prox: bool = false
+var _grab_right_in_prox: bool = false
+var _grab_start_left_pose: Transform3D = Transform3D.IDENTITY
+var _grab_start_right_pose: Transform3D = Transform3D.IDENTITY
+var _grab_start_block_pos: Vector3 = Vector3.ZERO
+var _grab_start_block_quat: Quaternion = Quaternion.IDENTITY
+var _grab_start_block_scale: float = 1.0
+
+var _desktop_grab_active: bool = false
+var _desktop_grab_move: bool = false
+var _desktop_grab_pos: Vector3 = Vector3.ZERO
+var _desktop_grab_quat: Quaternion = Quaternion.IDENTITY
+var _desktop_grab_scale: float = 1.0
+var _desktop_hovering_block: bool = false
+var _desktop_hint_halo_active: bool = false
+
 
 func _ready() -> void:
 	_spawn_origin_xz = Vector2(global_position.x, global_position.z)
@@ -86,6 +120,7 @@ func _ready() -> void:
 		if not info_panel.haptic_requested.is_connected(_on_info_panel_haptic):
 			info_panel.haptic_requested.connect(_on_info_panel_haptic)
 
+	_setup_grip_pose_nodes()
 	_setup_optional_bare_hand_tracking()
 	_init_xr()
 	_enforce_head_bounds()
@@ -261,23 +296,46 @@ func _unhandled_input(event: InputEvent) -> void:
 				toggle_info_panel()
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
-		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
-			var hit_info: Dictionary = _raycast_desktop_ui()
-			var col: Object = hit_info.get("collider")
-			var hit_pos: Vector3 = hit_info.get("position", Vector3.ZERO)
-			if col is Area3D and (col as Area3D).has_meta("chapter_index"):
-				var hit_idx: int = int((col as Area3D).get_meta("chapter_index"))
-				_set_hovered_index(hit_idx, null)
-				label_selected.emit(hit_idx)
-			elif col != null:
-				ui_collider_clicked.emit(col, hit_pos)
-			elif Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and DisplayServer.get_name() != "headless":
-				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.pressed and mb.shift_pressed and _try_begin_desktop_grab(mb.ctrl_pressed):
+				if get_viewport() != null:
+					get_viewport().set_input_as_handled()
+				return
+			if not mb.pressed and _desktop_grab_active:
+				_end_desktop_grab()
+				if get_viewport() != null:
+					get_viewport().set_input_as_handled()
+				return
+			if mb.pressed:
+				var hit_info: Dictionary = _raycast_desktop_ui()
+				var col: Object = hit_info.get("collider")
+				var hit_pos: Vector3 = hit_info.get("position", Vector3.ZERO)
+				if col is Area3D and (col as Area3D).has_meta("chapter_index"):
+					var hit_idx: int = int((col as Area3D).get_meta("chapter_index"))
+					_set_hovered_index(hit_idx, null)
+					label_selected.emit(hit_idx)
+				elif col != null:
+					ui_collider_clicked.emit(col, hit_pos)
+				elif Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and DisplayServer.get_name() != "headless":
+					Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
+			if _try_desktop_wheel_scale(1.10):
+				if get_viewport() != null:
+					get_viewport().set_input_as_handled()
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
+			if _try_desktop_wheel_scale(1.0 / 1.10):
+				if get_viewport() != null:
+					get_viewport().set_input_as_handled()
 		elif mb.button_index == MOUSE_BUTTON_RIGHT:
 			_rmb_looking = mb.pressed
 	elif event is InputEventMouseMotion:
+		var mm := event as InputEventMouseMotion
+		if _desktop_grab_active:
+			_update_desktop_grab(mm.relative, mm.ctrl_pressed or _desktop_grab_move)
+			if get_viewport() != null:
+				get_viewport().set_input_as_handled()
+			return
 		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or _rmb_looking:
-			var mm := event as InputEventMouseMotion
 			_desktop_yaw_rad -= mm.relative.x * mouse_sensitivity
 			rotation.y = _desktop_yaw_rad
 			_desktop_pitch_rad = clampf(
@@ -295,9 +353,11 @@ func _process(delta: float) -> void:
 	if is_vr_active:
 		_process_vr_input(delta)
 		_update_hand_visuals()
+		_process_vr_grab()
 		_update_vr_label_rays()
 	else:
 		_process_desktop_move(delta)
+		_update_desktop_block_hover()
 		var hit_info: Dictionary = _raycast_desktop_ui()
 		var col: Object = hit_info.get("collider")
 		var hit_pos: Vector3 = hit_info.get("position", Vector3.ZERO)
@@ -474,6 +534,8 @@ func _on_left_button_pressed(action_name: String) -> void:
 			_pulse_haptic(left_controller, 0.22, 0.045)
 			toggle_info_panel()
 		"trigger_click":
+			if _grab_left_active:
+				return
 			if _left_hovered >= 0:
 				_pulse_haptic(left_controller, 0.32, 0.05)
 				label_selected.emit(_left_hovered)
@@ -488,6 +550,8 @@ func _on_right_button_pressed(action_name: String) -> void:
 			_pulse_haptic(right_controller, 0.30, 0.06)
 			recenter_to_spawn()
 		"trigger_click":
+			if _grab_right_active:
+				return
 			if _right_hovered >= 0:
 				_pulse_haptic(right_controller, 0.32, 0.05)
 				label_selected.emit(_right_hovered)
@@ -586,6 +650,333 @@ func _enforce_head_bounds() -> bool:
 		global_position.x += clamped.x - head_xz.x
 		global_position.z += clamped.y - head_xz.y
 	return hit
+
+
+func set_grabbable_block(block: SkinLayerBlock) -> void:
+	if _grabbable_block == block:
+		return
+	cancel_active_grab()
+	_grabbable_block = block
+
+
+func is_grabbing_block() -> bool:
+	return _grab_left_active or _grab_right_active or _desktop_grab_active
+
+
+func cancel_active_grab() -> void:
+	var was_grabbing: bool = is_grabbing_block()
+	_left_grip_held = false
+	_right_grip_held = false
+	_grab_left_active = false
+	_grab_right_active = false
+	_grab_left_in_prox = false
+	_grab_right_in_prox = false
+	_desktop_grab_active = false
+	_desktop_grab_move = false
+	_desktop_hovering_block = false
+	_desktop_hint_halo_active = false
+	if left_hand_visual != null:
+		left_hand_visual.set_accent_intensity(1.0)
+	if right_hand_visual != null:
+		right_hand_visual.set_accent_intensity(1.0)
+	if _grabbable_block != null:
+		_grabbable_block.cancel_grab()
+	if was_grabbing:
+		block_grab_ended.emit()
+
+
+func _setup_grip_pose_nodes() -> void:
+	if _left_grip_node == null:
+		_left_grip_node = XRNode3D.new()
+		_left_grip_node.name = "LeftGripPose"
+		_left_grip_node.tracker = &"left_hand"
+		_left_grip_node.pose = &"grip"
+		_left_grip_node.show_when_tracked = false
+		add_child(_left_grip_node)
+	if _right_grip_node == null:
+		_right_grip_node = XRNode3D.new()
+		_right_grip_node.name = "RightGripPose"
+		_right_grip_node.tracker = &"right_hand"
+		_right_grip_node.pose = &"grip"
+		_right_grip_node.show_when_tracked = false
+		add_child(_right_grip_node)
+
+
+func _sample_hand_grab_input(is_left: bool) -> Dictionary:
+	var is_bare: bool = _left_bare_hand_active if is_left else _right_bare_hand_active
+	var was_held: bool = _left_grip_held if is_left else _right_grip_held
+	if is_bare:
+		var t_name: StringName = HAND_TRACKER_LEFT if is_left else HAND_TRACKER_RIGHT
+		var tracker: Variant = XRServer.get_tracker(t_name)
+		if tracker != null and (tracker is Object) and (tracker as Object).is_class("XRHandTracker"):
+			var tobj := tracker as Object
+			var t_flags: int = int(tobj.call("get_hand_joint_flags", HAND_JOINT_THUMB_TIP))
+			var i_flags: int = int(tobj.call("get_hand_joint_flags", HAND_JOINT_INDEX_FINGER_TIP))
+			var p_flags: int = int(tobj.call("get_hand_joint_flags", HAND_JOINT_PALM))
+			if (t_flags & HAND_JOINT_FLAG_POSITION_VALID) != 0 and (i_flags & HAND_JOINT_FLAG_POSITION_VALID) != 0:
+				var t_tf: Transform3D = global_transform * (tobj.call("get_hand_joint_transform", HAND_JOINT_THUMB_TIP) as Transform3D)
+				var i_tf: Transform3D = global_transform * (tobj.call("get_hand_joint_transform", HAND_JOINT_INDEX_FINGER_TIP) as Transform3D)
+				var pinch_pos: Vector3 = (t_tf.origin + i_tf.origin) * 0.5
+				var pinch_dist: float = t_tf.origin.distance_to(i_tf.origin)
+				var pinch_basis: Basis = Basis.IDENTITY
+				if (p_flags & HAND_JOINT_FLAG_ORIENTATION_VALID) != 0:
+					var p_tf: Transform3D = global_transform * (tobj.call("get_hand_joint_transform", HAND_JOINT_PALM) as Transform3D)
+					pinch_basis = p_tf.basis.orthonormalized()
+				var held: bool = (pinch_dist <= PINCH_RELEASE_DIST_M) if was_held else (pinch_dist <= PINCH_PRESS_DIST_M)
+				return {"tracked": true, "held": held, "pose": Transform3D(pinch_basis, pinch_pos)}
+		return {"tracked": false, "held": false, "pose": Transform3D.IDENTITY}
+
+	var ctrl: XRController3D = left_controller if is_left else right_controller
+	var grip_node: XRNode3D = _left_grip_node if is_left else _right_grip_node
+	if ctrl == null:
+		return {"tracked": false, "held": false, "pose": Transform3D.IDENTITY}
+	var has_ctrl_data: bool = ctrl.get_has_tracking_data()
+	var grip_val: float = ctrl.get_float("grip")
+	var grip_clk: bool = ctrl.is_button_pressed("grip_click")
+	var held: bool = (grip_clk or grip_val > GRIP_RELEASE_THRESHOLD) if was_held else (grip_clk or grip_val >= GRIP_PRESS_THRESHOLD)
+	var pose: Transform3D = ctrl.global_transform
+	if grip_node != null and grip_node.get_has_tracking_data():
+		pose = grip_node.global_transform
+		has_ctrl_data = true
+	else:
+		var t_name_ctrl: StringName = &"left_hand" if is_left else &"right_hand"
+		var c_tracker: Variant = XRServer.get_tracker(t_name_ctrl)
+		if c_tracker != null and (c_tracker is Object) and (c_tracker as Object).has_method("get_pose"):
+			var g_pose: Variant = (c_tracker as Object).call("get_pose", &"grip")
+			if g_pose != null and (g_pose is Object) and bool((g_pose as Object).get("has_tracking_data")):
+				pose = global_transform * ((g_pose as Object).call("get_adjusted_transform") as Transform3D)
+				has_ctrl_data = true
+	return {"tracked": has_ctrl_data, "held": held, "pose": Transform3D(pose.basis.orthonormalized(), pose.origin)}
+
+
+func _process_vr_grab() -> void:
+	if _grabbable_block == null or not _grabbable_block.is_visible_in_tree():
+		if _grab_left_active or _grab_right_active or _grab_left_in_prox or _grab_right_in_prox:
+			cancel_active_grab()
+		return
+	var l_in: Dictionary = _sample_hand_grab_input(true)
+	var r_in: Dictionary = _sample_hand_grab_input(false)
+	evaluate_hand_grab_state(
+		bool(l_in["held"]),
+		l_in["pose"] as Transform3D,
+		bool(r_in["held"]),
+		r_in["pose"] as Transform3D,
+		bool(l_in["tracked"]),
+		bool(r_in["tracked"])
+	)
+
+
+func evaluate_hand_grab_state(
+	left_held: bool,
+	left_pose: Transform3D,
+	right_held: bool,
+	right_pose: Transform3D,
+	left_tracked: bool = true,
+	right_tracked: bool = true
+) -> void:
+	if _grabbable_block == null:
+		return
+
+	var prev_left_held: bool = _left_grip_held
+	var prev_right_held: bool = _right_grip_held
+	_left_grip_held = left_held and left_tracked
+	_right_grip_held = right_held and right_tracked
+
+	var l_dist: float = _grabbable_block.get_distance_to_point(left_pose.origin) if left_tracked else INF
+	var r_dist: float = _grabbable_block.get_distance_to_point(right_pose.origin) if right_tracked else INF
+	var l_near: bool = l_dist <= SkinLayerBlock.GRAB_RADIUS_M
+	var r_near: bool = r_dist <= SkinLayerBlock.GRAB_RADIUS_M
+
+	var min_dist: float = minf(l_dist, r_dist)
+	var any_near: bool = l_near or r_near
+
+	if l_near and not _grab_left_in_prox and not _grab_left_active:
+		_pulse_haptic(left_controller, 0.14, 0.025)
+	if r_near and not _grab_right_in_prox and not _grab_right_active:
+		_pulse_haptic(right_controller, 0.14, 0.025)
+	_grab_left_in_prox = l_near
+	_grab_right_in_prox = r_near
+	_grabbable_block.set_grab_proximity(any_near, min_dist)
+
+	var new_left_active: bool = _grab_left_active and _left_grip_held
+	var new_right_active: bool = _grab_right_active and _right_grip_held
+	if _left_grip_held and not prev_left_held and l_near:
+		new_left_active = true
+	if _right_grip_held and not prev_right_held and r_near:
+		new_right_active = true
+
+	var state_changed: bool = (new_left_active != _grab_left_active) or (new_right_active != _grab_right_active)
+	var prev_count: int = (1 if _grab_left_active else 0) + (1 if _grab_right_active else 0)
+	_grab_left_active = new_left_active
+	_grab_right_active = new_right_active
+	var cur_count: int = (1 if _grab_left_active else 0) + (1 if _grab_right_active else 0)
+
+	if left_hand_visual != null:
+		left_hand_visual.set_accent_intensity(2.35 if _grab_left_active else (1.65 if l_near else 1.0))
+	if right_hand_visual != null:
+		right_hand_visual.set_accent_intensity(2.35 if _grab_right_active else (1.65 if r_near else 1.0))
+
+	if cur_count == 0:
+		if prev_count > 0:
+			_grabbable_block.end_grab(true)
+			_pulse_haptic(left_controller if not _grab_left_active else null, 0.14, 0.028)
+			_pulse_haptic(right_controller if not _grab_right_active else null, 0.14, 0.028)
+			block_grab_ended.emit()
+		return
+
+	if state_changed:
+		var blk_pose: Dictionary = _grabbable_block.get_world_pose_dict()
+		_grab_start_block_pos = blk_pose["position"] as Vector3
+		_grab_start_block_quat = (blk_pose["quat"] as Quaternion).normalized()
+		_grab_start_block_scale = float(blk_pose["scale"])
+		_grab_start_left_pose = Transform3D(left_pose.basis.orthonormalized(), left_pose.origin)
+		_grab_start_right_pose = Transform3D(right_pose.basis.orthonormalized(), right_pose.origin)
+		_grabbable_block.begin_grab(cur_count)
+		if cur_count > prev_count:
+			if _grab_left_active:
+				_pulse_haptic(left_controller, 0.30, 0.045)
+			if _grab_right_active:
+				_pulse_haptic(right_controller, 0.30, 0.045)
+		if prev_count == 0:
+			block_grab_started.emit(cur_count)
+
+	var home_s: float = float(_grabbable_block.get_home_pose().get("scale", 1.0))
+	if cur_count == 2:
+		var res2: Dictionary = SkinLayerBlock.compute_two_hand_grab(
+			_grab_start_left_pose.origin,
+			_grab_start_left_pose.basis.get_rotation_quaternion(),
+			_grab_start_right_pose.origin,
+			_grab_start_right_pose.basis.get_rotation_quaternion(),
+			left_pose.origin,
+			left_pose.basis.orthonormalized().get_rotation_quaternion(),
+			right_pose.origin,
+			right_pose.basis.orthonormalized().get_rotation_quaternion(),
+			_grab_start_block_pos,
+			_grab_start_block_quat,
+			_grab_start_block_scale,
+			home_s
+		)
+		_grabbable_block.update_grab_transform(res2["position"] as Vector3, res2["quat"] as Quaternion, float(res2["scale"]))
+	elif _grab_left_active:
+		var res_l: Dictionary = SkinLayerBlock.compute_one_hand_grab(
+			_grab_start_left_pose.origin,
+			_grab_start_left_pose.basis.get_rotation_quaternion(),
+			left_pose.origin,
+			left_pose.basis.orthonormalized().get_rotation_quaternion(),
+			_grab_start_block_pos,
+			_grab_start_block_quat,
+			_grab_start_block_scale
+		)
+		_grabbable_block.update_grab_transform(res_l["position"] as Vector3, res_l["quat"] as Quaternion, float(res_l["scale"]))
+	elif _grab_right_active:
+		var res_r: Dictionary = SkinLayerBlock.compute_one_hand_grab(
+			_grab_start_right_pose.origin,
+			_grab_start_right_pose.basis.get_rotation_quaternion(),
+			right_pose.origin,
+			right_pose.basis.orthonormalized().get_rotation_quaternion(),
+			_grab_start_block_pos,
+			_grab_start_block_quat,
+			_grab_start_block_scale
+		)
+		_grabbable_block.update_grab_transform(res_r["position"] as Vector3, res_r["quat"] as Quaternion, float(res_r["scale"]))
+
+
+func _desktop_ray_hits_block() -> bool:
+	if _grabbable_block == null or not _grabbable_block.is_visible_in_tree() or xr_camera == null:
+		return false
+	var vp: Viewport = get_viewport()
+	if vp == null or vp.gui_get_hovered_control() != null:
+		return false
+	var screen_pos: Vector2 = (vp.get_visible_rect().size * 0.5) if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else vp.get_mouse_position()
+	var origin: Vector3 = xr_camera.project_ray_origin(screen_pos)
+	var dir: Vector3 = xr_camera.project_ray_normal(screen_pos)
+	var hit: Dictionary = _grabbable_block.ray_intersects_block(origin, dir, 0.05)
+	return bool(hit.get("hit", false))
+
+
+func _update_desktop_block_hover() -> void:
+	if _grabbable_block == null or not _grabbable_block.is_visible_in_tree():
+		_desktop_hovering_block = false
+		return
+	if _desktop_grab_active:
+		_grabbable_block.set_grab_proximity(true, 0.0)
+		return
+	_desktop_hovering_block = _desktop_ray_hits_block()
+	var show_hint_halo: bool = _desktop_hovering_block and Input.is_key_pressed(KEY_SHIFT)
+	if show_hint_halo:
+		_desktop_hint_halo_active = true
+		_grabbable_block.set_grab_proximity(true, 0.14)
+	elif _desktop_hint_halo_active:
+		_desktop_hint_halo_active = false
+		_grabbable_block.set_grab_proximity(false, SkinLayerBlock.GRAB_RADIUS_M)
+
+
+func _try_begin_desktop_grab(move_mode: bool) -> bool:
+	if not _desktop_ray_hits_block():
+		return false
+	_desktop_grab_active = true
+	_desktop_grab_move = move_mode
+	var bp: Dictionary = _grabbable_block.get_world_pose_dict()
+	_desktop_grab_pos = bp["position"] as Vector3
+	_desktop_grab_quat = (bp["quat"] as Quaternion).normalized()
+	_desktop_grab_scale = float(bp["scale"])
+	_grabbable_block.begin_grab(1)
+	block_grab_started.emit(1)
+	return true
+
+
+func _update_desktop_grab(relative_px: Vector2, move_mode: bool) -> void:
+	if _grabbable_block == null or xr_camera == null:
+		return
+	var cam_right: Vector3 = xr_camera.global_transform.basis.x.normalized()
+	var cam_up: Vector3 = xr_camera.global_transform.basis.y.normalized()
+	if move_mode:
+		var dist: float = maxf(xr_camera.global_position.distance_to(_grabbable_block.get_world_visual_center()), 0.8)
+		var pan_scale: float = dist * 0.0014
+		_desktop_grab_pos += cam_right * (relative_px.x * pan_scale) - cam_up * (relative_px.y * pan_scale)
+		_grabbable_block.update_grab_transform(_desktop_grab_pos, _desktop_grab_quat, _desktop_grab_scale)
+		return
+
+	# Pivot free 360-degree trackball rotation around visual center.
+	var center_before: Vector3 = _grabbable_block.get_world_visual_center()
+	var yaw_q := Quaternion(cam_up, -relative_px.x * 0.009)
+	var pitch_q := Quaternion(cam_right, -relative_px.y * 0.009)
+	var dq: Quaternion = (yaw_q * pitch_q).normalized()
+	_desktop_grab_quat = (dq * _desktop_grab_quat).normalized()
+	_desktop_grab_pos = center_before + dq * (_desktop_grab_pos - center_before)
+	_grabbable_block.update_grab_transform(_desktop_grab_pos, _desktop_grab_quat, _desktop_grab_scale)
+
+
+func _end_desktop_grab() -> void:
+	if not _desktop_grab_active:
+		return
+	_desktop_grab_active = false
+	_desktop_grab_move = false
+	if _grabbable_block != null:
+		_grabbable_block.end_grab(true)
+	block_grab_ended.emit()
+
+
+func _try_desktop_wheel_scale(factor: float) -> bool:
+	if _grabbable_block == null or not _grabbable_block.is_visible_in_tree():
+		return false
+	if not _desktop_grab_active and not _desktop_ray_hits_block():
+		return false
+	_grabbable_block.cancel_return()
+	var home_s: float = float(_grabbable_block.get_home_pose().get("scale", 1.0))
+	var bp: Dictionary = _grabbable_block.get_world_pose_dict()
+	var cur_s: float = float(bp["scale"])
+	var next_s: float = clampf(cur_s * factor, SkinLayerBlock.MIN_GRAB_SCALE * home_s, SkinLayerBlock.MAX_GRAB_SCALE * home_s)
+	var ratio: float = next_s / maxf(cur_s, 0.001)
+	var center: Vector3 = _grabbable_block.get_world_visual_center()
+	var cur_p: Vector3 = bp["position"] as Vector3
+	var cur_q: Quaternion = (bp["quat"] as Quaternion).normalized()
+	var next_p: Vector3 = center + (cur_p - center) * ratio
+	_grabbable_block.update_grab_transform(next_p, cur_q, next_s)
+	if _desktop_grab_active:
+		_desktop_grab_pos = next_p
+		_desktop_grab_scale = next_s
+	return true
 
 
 func get_hand_visual(is_left: bool) -> VRHandVisual:

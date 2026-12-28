@@ -7,13 +7,14 @@ signal hub_pressed()
 signal explode_toggled(exploded: bool)
 signal explode_amount_changed(amount: float)
 signal rotate_requested(dir: float)
+signal reset_pose_pressed()
 signal replay_audio_pressed()
 signal mute_toggled(muted: bool)
 signal haptic_requested(amplitude: float, duration_sec: float)
 
 const UI_LAYER_BIT: int = 16 # Physics layer 5 ("ui")
 
-const DOCK_WIDTH: float = 1.60
+const DOCK_WIDTH: float = 1.68
 const DOCK_HEIGHT: float = 0.295
 const BTN_Y: float = 0.010
 const BTN_HEIGHT: float = 0.106
@@ -180,6 +181,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				handled = press_button("rot_left")
 			KEY_BRACKETRIGHT:
 				handled = press_button("rot_right")
+			KEY_0:
+				handled = press_button("reset_pose")
 		if handled and get_viewport() != null:
 			get_viewport().set_input_as_handled()
 
@@ -306,6 +309,10 @@ func press_button(control_id: String) -> bool:
 			haptic_requested.emit(0.20, 0.032)
 			rotate_requested.emit(1.0)
 			return true
+		"reset_pose":
+			haptic_requested.emit(0.24, 0.038)
+			reset_pose_pressed.emit()
+			return true
 		"replay":
 			haptic_requested.emit(0.26, 0.042)
 			replay_audio_pressed.emit()
@@ -423,20 +430,21 @@ func _build_frame() -> void:
 
 func _build_buttons() -> void:
 	var specs: Array[Dictionary] = [
-		{"id": "prev", "w": 0.165, "label": "‹ Prev", "key": "[P]"},
-		{"id": "hub", "w": 0.145, "label": "Hub", "key": "[H]"},
-		{"id": "next", "w": 0.185, "label": "Next ›", "key": "[N]"},
+		{"id": "prev", "w": 0.148, "label": "‹ Prev", "key": "[P]"},
+		{"id": "hub", "w": 0.126, "label": "Hub", "key": "[H]"},
+		{"id": "next", "w": 0.184, "label": "Next ›", "key": "[N]"},
 		{"id": "div1", "divider": true},
-		{"id": "explode", "w": 0.215, "label": "Explode", "key": "[E]"},
-		{"id": "rot_left", "w": 0.130, "label": "Rot -", "key": "["},
-		{"id": "rot_right", "w": 0.130, "label": "Rot +", "key": "]"},
+		{"id": "explode", "w": 0.194, "label": "Explode", "key": "[E]"},
+		{"id": "rot_left", "w": 0.114, "label": "Rot -", "key": "["},
+		{"id": "rot_right", "w": 0.114, "label": "Rot +", "key": "]"},
+		{"id": "reset_pose", "w": 0.156, "label": "Reset", "key": "[0]"},
 		{"id": "div2", "divider": true},
-		{"id": "replay", "w": 0.195, "label": "Replay", "key": "[Space]"},
-		{"id": "mute", "w": 0.195, "label": "Audio ON", "key": "[M]"},
+		{"id": "replay", "w": 0.168, "label": "Replay", "key": "[Space]"},
+		{"id": "mute", "w": 0.168, "label": "Audio ON", "key": "[M]"},
 	]
 
-	var gap: float = 0.015
-	var div_w: float = 0.022
+	var gap: float = 0.012
+	var div_w: float = 0.018
 	var total_row_w: float = 0.0
 	for i: int in specs.size():
 		var s: Dictionary = specs[i]

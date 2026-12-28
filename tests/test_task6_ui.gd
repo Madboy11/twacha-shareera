@@ -123,7 +123,7 @@ func _test_chapter_controls() -> void:
 	await process_frame
 
 	var hit_areas: Array[Area3D] = ctrl.get_hit_areas()
-	_check(hit_areas.size() == 9, "8 buttons + 1 slider hit areas == 9 (got %d)" % hit_areas.size())
+	_check(hit_areas.size() == 10, "9 buttons + 1 slider hit areas == 10 (got %d)" % hit_areas.size())
 	for a: Area3D in hit_areas:
 		_check(a.collision_layer == 16, "Control %s on layer 5 (ui)" % str(a.get_meta("control_id", "")))
 
@@ -135,6 +135,7 @@ func _test_chapter_controls() -> void:
 	ctrl.explode_amount_changed.connect(func(amt: float) -> void: events.append("amt:%.2f" % amt))
 	ctrl.rotate_requested.connect(func(dir: float) -> void: events.append("rot:%+d" % int(dir)))
 	ctrl.replay_audio_pressed.connect(func() -> void: events.append("replay"))
+	ctrl.reset_pose_pressed.connect(func() -> void: events.append("reset_pose"))
 	ctrl.mute_toggled.connect(func(m: bool) -> void: events.append("mute:%s" % str(m)))
 
 	# Boundary at index 0: prev disabled
@@ -175,18 +176,18 @@ func _test_chapter_controls() -> void:
 	ctrl.set_next_button_label("Next Laye")
 	ctrl.set_next_button_label("")
 
-	# Desktop keyboard shortcut check (N, P, H, E, M, Space, [, ])
-	var key_tests: Array[int] = [KEY_N, KEY_P, KEY_H, KEY_E, KEY_M, KEY_SPACE, KEY_BRACKETLEFT, KEY_BRACKETRIGHT]
+	# Desktop keyboard shortcut check (N, P, H, E, M, Space, [, ], 0)
+	var key_tests: Array[int] = [KEY_N, KEY_P, KEY_H, KEY_E, KEY_M, KEY_SPACE, KEY_BRACKETLEFT, KEY_BRACKETRIGHT, KEY_0]
 	var prev_count: int = events.size()
 	for kc: int in key_tests:
 		var ev := InputEventKey.new()
 		ev.pressed = true
 		ev.keycode = kc as Key
 		ctrl._unhandled_input(ev)
-	_check(events.size() >= prev_count + 8, "All desktop hotkeys fired events (delta=%d)" % (events.size() - prev_count))
+	_check(events.size() >= prev_count + 9, "All desktop hotkeys fired events (delta=%d)" % (events.size() - prev_count))
 
 	# Verify core signal tokens observed
-	for req: String in ["next", "hub", "prev", "explode:true", "explode:false", "rot:-1", "rot:+1", "replay", "mute:true", "mute:false", "amt:0.50"]:
+	for req: String in ["next", "hub", "prev", "explode:true", "explode:false", "rot:-1", "rot:+1", "reset_pose", "replay", "mute:true", "mute:false", "amt:0.50"]:
 		_check(req in events, "Observed event token '%s'" % req)
 
 	ctrl.free()

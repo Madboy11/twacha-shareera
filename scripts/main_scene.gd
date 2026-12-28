@@ -292,6 +292,8 @@ func _configure_components() -> void:
 		ChapterDirector.connect_listener_once(skin_layer_block.layer_picked, _on_skin_layer_picked)
 		ChapterDirector.connect_listener_once(skin_layer_block.interaction_event, _on_skin_interaction_event)
 		ChapterDirector.connect_listener_once(skin_layer_block.summary_layer_lit, _on_skin_summary_layer_lit)
+		if vr_rig != null:
+			vr_rig.set_grabbable_block(skin_layer_block)
 	if summary_table != null:
 		ChapterDirector.connect_listener_once(summary_table.layer_selected, _on_summary_layer_selected)
 		ChapterDirector.connect_listener_once(summary_table.row_hover_changed, _on_summary_row_hover_changed)
@@ -308,6 +310,7 @@ func _configure_components() -> void:
 		ChapterDirector.connect_listener_once(chapter_controls.explode_toggled, _on_controls_explode_toggled)
 		ChapterDirector.connect_listener_once(chapter_controls.explode_amount_changed, _on_controls_explode_amount_changed)
 		ChapterDirector.connect_listener_once(chapter_controls.rotate_requested, _on_controls_rotate_requested)
+		ChapterDirector.connect_listener_once(chapter_controls.reset_pose_pressed, _on_controls_reset_pose_pressed)
 		ChapterDirector.connect_listener_once(chapter_controls.replay_audio_pressed, func() -> void: audio_director.replay_current())
 		ChapterDirector.connect_listener_once(chapter_controls.mute_toggled, _on_controls_mute_toggled)
 		ChapterDirector.connect_listener_once(chapter_controls.haptic_requested, _on_ui_haptic)
@@ -345,8 +348,11 @@ func _apply_station_layout(chapter: ChapterData) -> void:
 	disease_gallery.clear_gallery()
 	summary_table.hide_table()
 	station_board.clear_board()
+	if vr_rig != null:
+		vr_rig.cancel_active_grab()
 	kshira_santana.visible = false
 	skin_layer_block.visible = false
+	skin_layer_block.cancel_grab()
 	skin_layer_block.stop_summary_sequence()
 	skin_layer_block.set_selection_locked(false, -1)
 	vrihi_display.visible = false
@@ -402,9 +408,7 @@ func _apply_station_layout(chapter: ChapterData) -> void:
 			_light_target = Vector3(-0.78, 1.28, 0.14)
 
 			skin_layer_block.visible = true
-			skin_layer_block.position = Vector3(-0.84, 0.82, 0.14)
-			skin_layer_block.rotation = Vector3(0.0, deg_to_rad(16.0), 0.0)
-			skin_layer_block.scale = Vector3.ONE * 0.86
+			skin_layer_block.set_home_pose(Vector3(-0.84, 0.82, 0.14), Vector3(0.0, deg_to_rad(16.0), 0.0), 0.86, true)
 			skin_layer_block.set_tags_visible(true)
 			skin_layer_block.set_selection_locked(false, -1)
 			skin_layer_block.set_focus_layer(-1, false)
@@ -483,9 +487,7 @@ func _apply_station_layout(chapter: ChapterData) -> void:
 
 			var target_explode: float = chapter.default_explode if chapter.default_explode > 0.05 else 0.55
 			skin_layer_block.visible = true
-			skin_layer_block.position = Vector3(-1.12, 0.94, 0.36)
-			skin_layer_block.rotation = Vector3(0.0, deg_to_rad(14.0), 0.0)
-			skin_layer_block.scale = Vector3.ONE * 0.92
+			skin_layer_block.set_home_pose(Vector3(-1.12, 0.94, 0.36), Vector3(0.0, deg_to_rad(14.0), 0.0), 0.92, true)
 			skin_layer_block.set_tags_visible(true)
 			skin_layer_block.set_selection_locked(true, focus_idx)
 			skin_layer_block.set_explode(target_explode, not _initializing_cli_near)
@@ -545,9 +547,7 @@ func _apply_station_layout(chapter: ChapterData) -> void:
 			_set_chamber_light_palette(Color(0.34, 0.80, 0.96, 1.0), Color(1.0, 0.86, 0.60, 1.0), 0.78, true)
 			_light_target = Vector3(-0.88, 1.24, 0.24)
 			skin_layer_block.visible = true
-			skin_layer_block.position = Vector3(-0.98, 0.92, 0.34)
-			skin_layer_block.rotation = Vector3(0.0, deg_to_rad(16.0), 0.0)
-			skin_layer_block.scale = Vector3.ONE * 0.96
+			skin_layer_block.set_home_pose(Vector3(-0.98, 0.92, 0.34), Vector3(0.0, deg_to_rad(16.0), 0.0), 0.96, true)
 			skin_layer_block.set_tags_visible(true)
 			skin_layer_block.set_selection_locked(false, -1)
 			skin_layer_block.set_focus_layer(-1, false)
@@ -697,6 +697,19 @@ func _on_controls_rotate_requested(dir: float) -> void:
 	elif floating_body != null and floating_body.visible:
 		floating_body.set_facing_yaw_immediate(floating_body.get_facing_yaw() + delta_yaw)
 		chapter_director.request_explanation("rotate_inspect")
+
+
+func _on_controls_reset_pose_pressed() -> void:
+	if vr_rig != null:
+		vr_rig.cancel_active_grab()
+	if skin_layer_block != null and skin_layer_block.visible:
+		skin_layer_block.reset_to_home_pose(true)
+	elif vrihi_display != null and vrihi_display.visible:
+		vrihi_display.rotation = Vector3.ZERO
+	elif kshira_santana != null and kshira_santana.visible:
+		kshira_santana.rotation = Vector3(deg_to_rad(14.0), deg_to_rad(-18.0), 0.0)
+	elif floating_body != null and floating_body.visible:
+		floating_body.set_facing_yaw_immediate(deg_to_rad(18.0))
 
 
 func _on_controls_mute_toggled(muted: bool) -> void:
