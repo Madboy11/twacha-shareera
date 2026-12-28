@@ -13,10 +13,10 @@
     "APK verified via aapt2 dump badging (versionCode=5, versionName=1.0.0, com.twachashareera.vr, arm64-v8a), apksigner verify (valid signature matching v0.4.0), and unzip -l confirming generated GLBs, Noto Devanagari fonts, disease textures, and audio OGGs are packed while docs/, tools/, tests/, .agent/ are absent"
   ],
   "steps": [
-    { "step": 1, "description": "Read testing & export skills", "details": "Read ~/.gemini/config/skills/godot-gdscript-headless-testing/SKILL.md, ~/.gemini/config/skills/godot-export/SKILL.md, and ~/.gemini/config/skills/performance-optimization/SKILL.md.", "pass": false },
-    { "step": 2, "description": "Write & run E2E test suite", "details": "Create tests/test_twacha_all_scenes.gd and run /home/mbg/.local/bin/godot --headless --path . --script res://tests/test_twacha_all_scenes.gd. Fix any failures before continuing.", "pass": false },
-    { "step": 3, "description": "Audit Quest 3 budgets & export filters", "details": "Verify tools/blender/qa_report.json tri counts, ETC2/ASTC texture import settings, active light count (keep <= 7 dynamic lights), and update export_presets.cfg exclude_filter + version 1.0.0 / code 5. Check that any Scene 3 scroll image actively used in-game is NOT excluded.", "pass": false },
-    { "step": 4, "description": "Build & verify PCK + APK", "details": "Run --export-pack + --main-pack smoke check, then --export-debug 'Meta Quest 3' build/android/twacha-shareera-quest3-v1.0.0.apk. Verify with aapt2, apksigner, and unzip -l.", "pass": false }
+    { "step": 1, "description": "Read testing & export skills", "details": "Read ~/.gemini/config/skills/godot-gdscript-headless-testing/SKILL.md, ~/.gemini/config/skills/godot-export/SKILL.md, and ~/.gemini/config/skills/performance-optimization/SKILL.md.", "pass": true },
+    { "step": 2, "description": "Write & run E2E test suite", "details": "Create tests/test_twacha_all_scenes.gd and run /home/mbg/.local/bin/godot --headless --path . --script res://tests/test_twacha_all_scenes.gd. Fix any failures before continuing.", "pass": true },
+    { "step": 3, "description": "Audit Quest 3 budgets & export filters", "details": "Verify tools/blender/qa_report.json tri counts, ETC2/ASTC texture import settings, active light count (keep <= 7 dynamic lights), and update export_presets.cfg exclude_filter + version 1.0.0 / code 5. Check that any Scene 3 scroll image actively used in-game is NOT excluded.", "pass": true },
+    { "step": 4, "description": "Build & verify PCK + APK", "details": "Run --export-pack + --main-pack smoke check, then --export-debug 'Meta Quest 3' build/android/twacha-shareera-quest3-v1.0.0.apk. Verify with aapt2, apksigner, and unzip -l.", "pass": true }
   ],
   "dependencies": ["TASK-10"],
   "prerequisites": ["P-1", "P-9"],

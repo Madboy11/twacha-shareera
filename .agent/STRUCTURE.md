@@ -9,6 +9,6 @@
 - `scenes/` — Godot scenes (`main.tscn` and reusable `components/`).
 - `scripts/` — Typed GDScript 2.0 logic (`audio_director.gd`, `chapter_director.gd`, etc.) and `data/` (`ChapterData` custom Resource).
 - `shaders/` — Mobile-Vulkan-compatible `.gdshader` files.
-- `tests/` — Headless GDScript verification scripts (`test_task{4..7}_*.gd`).
+- `tests/` — Headless GDScript verification scripts (`test_task{4..10}_*.gd`, `test_twacha_all_scenes.gd`).
 - `tools/` — Headless Blender `5.3.1` scripts (`blender/`), `.blend` sources (`blender_src/`), `audio/generate_audio.py`, `qa_report.json`, and `generate_chapters_tres.py` (`.gdignore`d from Godot).
 - `.agent/` — Ralph Loop PRD, task specs, logs, steering, and screenshots.
