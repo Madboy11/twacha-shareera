@@ -566,13 +566,16 @@ func _on_chamber_pulse(amount: float) -> void:
 func _on_body_settled_near() -> void:
 	if _current_chapter != null and _current_chapter.station_type == "body_hub":
 		body_labels.set_revealed(true)
+	if audio_director != null and audio_director.resume_from_distance():
+		return
 	chapter_director.request_explanation("enter_near")
 
 
 func _on_body_leaving_near() -> void:
 	if _current_chapter != null and _current_chapter.station_type == "body_hub":
 		body_labels.set_revealed(false)
-	chapter_director.request_explanation("leave_near")
+	if audio_director != null:
+		audio_director.pause_for_distance()
 
 
 func _on_skin_layer_picked(layer_idx: int) -> void:
@@ -602,6 +605,13 @@ func _on_summary_row_hover_changed(row_idx: int) -> void:
 
 
 func _on_skin_interaction_event(event_id: String, _payload: Dictionary) -> void:
+	if event_id == "leave_near":
+		if audio_director != null:
+			audio_director.pause_for_distance()
+		return
+	if event_id == "enter_near":
+		if audio_director != null and audio_director.resume_from_distance():
+			return
 	chapter_director.request_explanation(event_id)
 
 
