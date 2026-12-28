@@ -1,0 +1,28 @@
+{
+  "id": "TASK-17",
+  "title": "Lock active-Kala-only highlight/selection on Scenes 05-11, add Scene 03/12 hover pill, and smooth lerp animations everywhere",
+  "category": "feature",
+  "milestone": "M4",
+  "flows": ["FLOW-7"],
+  "description": "Enforce strict single-Kala lock on Scenes 05-11 so ONLY the active layer highlights and responds to ray/click selection while the other 6 slabs and tags are disabled and dimmed. Keep full 7-layer picking on Scenes 03 and 12 with a compact hover info pill. Upgrade animations across the project to smooth frame-rate-independent lerp/exponential smoothing.",
+  "acceptanceCriteria": [
+    "SkinLayerBlock exposes set_selection_locked(locked: bool, locked_index: int); when locked (Scenes 05-11), ONLY locked_index has collision_layer = 16, hover feedback, and highlight glow — all other 6 slabs and 6 tags get collision_layer = 0, muted dim styling, and are ignored in set_hovered_layer() and pick_layer()",
+    "Scenes 03 (Seven Layers) and 12 (Summary) unlock all 7 layers and show a compact floating hover pill ('Layer N/7 • Vrihi • N diseases') beside the hovered slab/tag",
+    "Smooth frame-rate-independent lerp smoothing (1.0 - exp(-k * delta)) drives: layer explode/assemble, layer focus/ghost alpha & glow, tag Y positions & colors, hover scale nudges, forceps peel/lift, DiseaseGalleryPanel zoom transitions, ShlokaScrollPanel open/close, SummaryTablePanel active row transition, ChapterControls button hovers, and station light color crossfades",
+    "Zero jerky snaps when rapidly toggling Explode, switching chapters, or hovering across tags/cards",
+    "Headless test verifies picking non-active layer on Scenes 05-11 produces zero focus change and zero layer_picked signal, while Scene 03/12 allow picking all 7 layers"
+  ],
+  "steps": [
+    { "step": 1, "description": "Read animation/game-feel skills", "details": "Read ~/.gemini/config/skills/{animation-principles,game-feel}/SKILL.md.", "pass": false },
+    { "step": 2, "description": "Implement locked-Kala mode", "details": "Update scripts/skin_layer_block.gd to store _selection_locked & _locked_layer_index, toggle slab/tag Area3D collision_layer between 16 and 0 per layer, dim non-locked tags cleanly, and guard set_hovered_layer()/pick_layer(). Call set_selection_locked(true, focus_idx) on 'layer_focus' and set_selection_locked(false, -1) on 'scroll_layers' and 'summary' in scripts/main_scene.gd.", "pass": false },
+    { "step": 3, "description": "Add Scene 03/12 hover info pill", "details": "Create lightweight 3D hover pill inside SkinLayerBlock showing 'Layer N/7 • Thickness • N diseases' when hovering any layer in unlocked scenes (hidden when locked or unhovered).", "pass": false },
+    { "step": 4, "description": "Add smooth lerp across components", "details": "Replace instant snaps/harsh linear tweens with damped exponential lerp (1.0 - exp(-speed * delta)) across skin_layer_block.gd, disease_gallery_panel.gd, chapter_controls.gd, summary_table_panel.gd, shloka_scroll_panel.gd, and main_scene.gd chamber light palette transitions.", "pass": false },
+    { "step": 5, "description": "Verify headlessly & visually", "details": "Test locked-Kala rejection across all 7 layer chapters (05-11) and unlocked picking on 03 & 12; capture Vulkan Mobile screenshot of Ch 03 hover pill & Ch 05 locked Kala (.agent/screenshots/TASK-17-*.png) and inspect via read_file.", "pass": false }
+  ],
+  "dependencies": ["TASK-13"],
+  "prerequisites": ["P-1", "P-2"],
+  "estimatedComplexity": "medium",
+  "technicalNotes": [
+    "Keep instant-snap API overrides (animate=false) working for deterministic unit tests and --near CLI capture mode."
+  ]
+}

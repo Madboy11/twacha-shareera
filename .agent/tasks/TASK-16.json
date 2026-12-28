@@ -1,0 +1,30 @@
+{
+  "id": "TASK-16",
+  "title": "Rebuild scrollable ControllerInfoPanel and desktop InfoCard with full narrator speech, live transcript highlight, and seek bar",
+  "category": "feature",
+  "milestone": "M4",
+  "flows": ["FLOW-6"],
+  "description": "Eliminate all text overflow on both VR ControllerInfoPanel and desktop HUD/InfoCard using local design skills (game-ui-ux, visual-hierarchy, readable-measure, color-system, typography-scale, spacing-system, animation-principles, game-feel). Show Summary + FULL verbatim narrator speech + Shloka block with live-highlighted auto-scrolling active line, seekable progress bar, -5s / Play-Pause / +5s, and Shloka | Narration quick-jump chips.",
+  "acceptanceCriteria": [
+    "ControllerInfoPanel upgraded from unclipped Label3D to opaque high-res SubViewport-backed QuadMesh (HarfBuzz Devanagari-safe with NotoSans/NotoSerifDevanagari fallback chain), clean padding, high contrast, zero text spilling outside border even on the longest chapter (Scene 09 Vedini / Scene 10 Rohini)",
+    "Full verbatim chapter.narration_text AND chapter.summary (plus shloka_text when present) are displayed inside a clipped ScrollContainer on BOTH VR ControllerInfoPanel and desktop HUD/InfoCard",
+    "Audio Transport Bar works on both VR (layer 5 'ui' hitboxes mapped cleanly to SubViewport controls) and desktop (direct mouse click/drag): seekable progress slider showing MM:SS / MM:SS, '-5s', 'Play/Pause', '+5s', and 'Shloka' | 'Narration' jump chips",
+    "Live-highlighted active transcript line (bright gold/cyan accent border + high-contrast text) auto-scrolls smoothly with lerp so a user catching up immediately sees what the narrator is speaking",
+    "Shows subtle non-annoying 'Paused — move closer or press Play' badge when distance-paused",
+    "Smooth lerp open/close scale & fade animation on ControllerInfoPanel and InfoCard; VR thumbstick/scroll buttons scroll transcript smoothly",
+    "Vulkan Mobile captures saved to .agent/screenshots/TASK-16-{vr_panel,desktop_ch09,desktop_ch10}.png and visually inspected via read_file — ZERO text clipping or overflow"
+  ],
+  "steps": [
+    { "step": 1, "description": "Read design & UI skills", "details": "Read ~/.gemini/config/skills/{game-ui-ux,visual-hierarchy,readable-measure,color-system,typography-scale,spacing-system,animation-principles}/SKILL.md to establish clean spacing, readable line measure (~45-68 chars), contrast, and hierarchy tokens.", "pass": false },
+    { "step": 2, "description": "Rebuild ControllerInfoPanel (VR SubViewport)", "details": "Upgrade scenes/components/controller_info_panel.tscn + scripts/controller_info_panel.gd to an opaque ~920x680 SubViewport mapped onto a comfortable 0.34x0.25m angled wrist slate. Add clipped ScrollContainer, full transcript segments (Shloka + Narration), live highlight lerp auto-scroll, seek slider + -5s / Play-Pause / +5s + Shloka|Narration chips + Scroll Up/Down buttons, and pixel-accurate layer-5 raycast forwarding.", "pass": false },
+    { "step": 3, "description": "Upgrade desktop HUD/InfoCard", "details": "Rebuild HUD/InfoCard in scenes/main.tscn + scripts/main_scene.gd (or dedicated scripts/desktop_info_card.gd) matching VR panel content: ScrollContainer with full verbatim narrator speech, live highlight + smooth auto-scroll, seek bar, -5s/Play-Pause/+5s, Shloka|Narration chips, clean max height that never overlaps SHLOKA pill or bottom controls.", "pass": false },
+    { "step": 4, "description": "Verify visually & headlessly", "details": "Capture Vulkan Mobile screenshots for longest-text chapters (Ch 09 Vedini, Ch 10 Rohini) plus a direct VR panel close-up (.agent/screenshots/TASK-16-*.png), inspect via read_file for zero overflow and crisp Devanagari shaping, and run headless smoke check.", "pass": false }
+  ],
+  "dependencies": ["TASK-15"],
+  "prerequisites": ["P-1", "P-2"],
+  "estimatedComplexity": "high",
+  "technicalNotes": [
+    "Keep panel background fully opaque (no transparent bleed over blue grid floor).",
+    "Use AudioDirector.transport_updated & subtitle_changed cleanly with dirty-frame throttling on SubViewport."
+  ]
+}

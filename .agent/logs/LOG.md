@@ -104,3 +104,8 @@
 - Created `.agent/` PRD, prerequisites ledger, prompt, steering, structure map, and 12 vertical-slice task specs grounded in `docs/VR Script 17- NOV-2026.pdf`.
 - Confirmed baseline `v0.4.0` (`263d6dc`), Godot `4.7.2.stable.mono` + `godot-ai` MCP ready, Blender `5.3.1` CLI ready (`blender-mcp` port `9876` currently closed; tasks gracefully use headless `bpy` fallback if closed), `edge-tts`, `ffmpeg`, `pdfimages`, and Noto Devanagari fonts available.
 - AssetForge (`assetforge-studio`) explicitly excluded.
+
+## 2026-12-28 22:10 — Prep — Configured Ralph Loop for v1.1.0 (Awaiting User Approval)
+- Verified all tools live: `blender-mcp` (`5.3.1`, addon `2.11`, `polyhaven: on`), `godot-ai` (`4.7.2-stable`, `readiness: "ready"`), `ffmpeg`, `ffprobe`, `edge-tts`, `ralph-local`, `agy-cli-manager`, `gh`, `adb`, export templates `4.7.2.stable.mono`, `godotopenxrvendors` `5.2.1`, `174G` disk free.
+- Updated `.agent/PROMPT.md`, `.agent/prd/{PRD,PREREQUISITES,SUMMARY}.md`, appended `TASK-13`..`TASK-20` to `.agent/tasks.json` (keeping `TASK-1`..`TASK-12` passing), and wrote `.agent/tasks/TASK-13.json`..`TASK-20.json`.
+- Did NOT launch `ralph-local` yet — awaiting user check & approval.

@@ -1,0 +1,27 @@
+{
+  "id": "TASK-20",
+  "title": "Update README/CHANGELOG/Obsidian logs, push v1.1.0 tag + main, and publish GitHub Release v1.1.0",
+  "category": "docs",
+  "milestone": "M5",
+  "flows": ["FLOW-5", "FLOW-6", "FLOW-7"],
+  "description": "Document v1.1.0 upgrades (realistic skin block, 3D hands + optional bare-hand tracking, 0.5m side-trigger 360° grab + lerp return, locked Kala selection, pause-on-far/resume-on-near, scrollable transcript + seek bar), commit cleanly (excluding addons/godot_ai/ and docs/), run a secret scan, push main + annotated tag v1.1.0 to origin, and publish GitHub Release v1.1.0 with twacha-shareera-quest3-v1.1.0.apk.",
+  "acceptanceCriteria": [
+    "README.md updated with v1.1.0 features, new VR & desktop controls (side-trigger grab/scale, Reset Pose, transcript seek/pause/resume, optional hand tracking), and updated APK notes",
+    "CHANGELOG.md adds [1.1.0] - 2026-12-28 entry with verified APK size, versionCode=6, SHA-256, and test counts",
+    "Obsidian daily log (Agent-Memory/logs/2026-12-28.md) and project log (Agent-Memory/logs/projects/Twacha-Shareera.md) updated with changes, commit SHA, and Release URL",
+    "Pre-push secret scan passes clean; addons/godot_ai/ and docs/ remain unstaged",
+    "origin/main updated, annotated tag v1.1.0 pushed, GitHub Release v1.1.0 published with twacha-shareera-quest3-v1.1.0.apk state='uploaded' verified via gh release view"
+  ],
+  "steps": [
+    { "step": 1, "description": "Update README & CHANGELOG", "details": "Document all v1.1.0 improvements, controls, Blender v2 rebuild steps, and Quest 3 APK metadata.", "pass": false },
+    { "step": 2, "description": "Mark TASK-20 complete & commit docs", "details": "Update .agent/tasks.json, TASK-20.json, .agent/logs/LOG.md, commit explicit paths on main (do NOT stage addons/godot_ai/ or docs/).", "pass": false },
+    { "step": 3, "description": "Secret scan, push, tag & GitHub Release", "details": "Run secret regex check on git diff v1.0.0..HEAD, push origin main, create/push annotated tag v1.1.0, publish GitHub Release 'Twacha-Shareera v1.1.0 (Meta Quest 3 APK)' attaching build/android/twacha-shareera-quest3-v1.1.0.apk, verify via gh release view v1.1.0.", "pass": false },
+    { "step": 4, "description": "Update Obsidian logs", "details": "Append final timestamped release entry to /home/mbg/Applications/Obsidian Vault/Agent-Memory/logs/2026-12-28.md and /home/mbg/Applications/Obsidian Vault/Agent-Memory/logs/projects/Twacha-Shareera.md.", "pass": false }
+  ],
+  "dependencies": ["TASK-19"],
+  "prerequisites": ["P-6"],
+  "estimatedComplexity": "low",
+  "technicalNotes": [
+    "Explicit user approval given for v1.1.0 push + GitHub Release (item #7: 'yes v1.1.0 with push to github')."
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "TASK-15",
+  "title": "Upgrade AudioDirector: pause-on-far/resume-on-near, remove repeating step_back spam, smooth fades, and seekable transport API",
+  "category": "feature",
+  "milestone": "M4",
+  "flows": ["FLOW-6"],
+  "description": "Fix the repeating 'go near / come closer' dialog bug while ensuring active narration/shloka cleanly pauses when walking too far and resumes from the exact stopped timestamp on return. Add smooth volume lerp fade-out/fade-in and a full seekable audio transport API + live segment index helper for TASK-16's seek bar and live transcript highlight.",
+  "acceptanceCriteria": [
+    "Walking far (leaving_near / leave_near) immediately pauses active shloka or narration (with smooth ~0.18s linear fade-out) and saves exact {_paused_chapter_id, _paused_channel, _paused_stream, _paused_pos, _paused_text}",
+    "step_back.ogg / leave_near voice cue NEVER repeats on walk-away (silent pause + subtle non-repeating visual state 'paused_far' emitted instead)",
+    "Walking back inside near range smoothly resumes from _paused_pos (with ~0.16s fade-in) instead of restarting from 0 or playing approach_body.ogg over it; approach_body.ogg plays at most once per session and only if not resuming",
+    "Full transport API exposed on AudioDirector: pause_voice(), resume_voice(), toggle_play_pause(), seek_voice(sec), skip_voice(delta_sec), jump_to_channel(channel), is_paused(), is_paused_by_distance(), get_playback_position_sec(), get_playback_duration_sec(), get_progress_ratio(), get_active_transcript_segments() / get_active_segment_index(), plus signals transport_updated(channel, pos_sec, dur_sec, is_playing, is_paused) and distance_pause_changed(paused)",
+    "Switching chapters resets paused-by-distance state cleanly for the previous chapter",
+    "Headless unit checks confirm: far pauses & stores pos, repeated far/near bounces emit 0 step_back voice plays, near resumes exact pos, seek/skip clamp safely to [0, duration], and jump_to_channel('shloka'|'narration') works"
+  ],
+  "steps": [
+    { "step": 1, "description": "Read audio skills & current scripts", "details": "Read scripts/audio_director.gd, scripts/chapter_director.gd, scripts/main_scene.gd around leaving_near/settled_near, and ~/.gemini/config/skills/godot-audio/SKILL.md.", "pass": false },
+    { "step": 2, "description": "Implement pause/resume & anti-spam cues", "details": "Add pause_for_distance() / resume_from_distance() with smooth volume fade tween (separate player gain helper so Master/Voice bus stays intact). Track _approach_spoken_once := false so approach_body voice cue plays at most once per session; silence leave_near / step_back voice playback completely.", "pass": false },
+    { "step": 3, "description": "Add seekable transport & transcript segments", "details": "Implement seek_voice(), skip_voice(-5/+5), toggle_play_pause(), jump_to_channel('shloka'|'narration'), duration lookup, and sentence-boundary timestamp estimation for get_active_segment_index() weighted by character length across the verbatim text.", "pass": false },
+    { "step": 4, "description": "Wire main_scene.gd distance events", "details": "Route FloatingBody.leaving_near & SkinLayerBlock leave_near to audio_director.pause_for_distance() and settled_near / enter_near to audio_director.resume_from_distance() (keeping subtle visual hint without voice spam). Verify with headless GDScript unit test.", "pass": false }
+  ],
+  "dependencies": ["TASK-12"],
+  "prerequisites": ["P-1", "P-2"],
+  "estimatedComplexity": "medium",
+  "technicalNotes": [
+    "Handle AudioStreamOggVorbis seeking cleanly via play(clamped_pos) when playing or updating _paused_pos when paused.",
+    "Never let a cue overwrite a saved distance-pause position."
+  ]
+}

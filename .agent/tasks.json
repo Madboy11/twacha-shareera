@@ -118,5 +118,85 @@
     "dependencies": ["TASK-11"],
     "specFilePath": ".agent/tasks/TASK-12.json",
     "passes": true
+  },
+  {
+    "id": "TASK-13",
+    "title": "Rebuild realistic high-detail 7-layer skin block in Blender MCP with baked 1024 PBR maps and SSS-sheen shaders",
+    "category": "feature",
+    "milestone": "M4",
+    "flows": ["FLOW-5"],
+    "dependencies": ["TASK-12"],
+    "specFilePath": ".agent/tasks/TASK-13.json",
+    "passes": false
+  },
+  {
+    "id": "TASK-14",
+    "title": "Sculpt animated 3D VR left/right hands in Blender MCP and wire optional Quest 3 bare-hand tracking",
+    "category": "feature",
+    "milestone": "M4",
+    "flows": ["FLOW-5"],
+    "dependencies": ["TASK-12"],
+    "specFilePath": ".agent/tasks/TASK-14.json",
+    "passes": false
+  },
+  {
+    "id": "TASK-15",
+    "title": "Upgrade AudioDirector: pause-on-far/resume-on-near, remove repeating step_back spam, smooth fades, and seekable transport API",
+    "category": "feature",
+    "milestone": "M4",
+    "flows": ["FLOW-6"],
+    "dependencies": ["TASK-12"],
+    "specFilePath": ".agent/tasks/TASK-15.json",
+    "passes": false
+  },
+  {
+    "id": "TASK-16",
+    "title": "Rebuild scrollable ControllerInfoPanel and desktop InfoCard with full narrator speech, live transcript highlight, and seek bar",
+    "category": "feature",
+    "milestone": "M4",
+    "flows": ["FLOW-6"],
+    "dependencies": ["TASK-15"],
+    "specFilePath": ".agent/tasks/TASK-16.json",
+    "passes": false
+  },
+  {
+    "id": "TASK-17",
+    "title": "Lock active-Kala-only highlight/selection on Scenes 05-11, add Scene 03/12 hover pill, and smooth lerp animations everywhere",
+    "category": "feature",
+    "milestone": "M4",
+    "flows": ["FLOW-7"],
+    "dependencies": ["TASK-13"],
+    "specFilePath": ".agent/tasks/TASK-17.json",
+    "passes": false
+  },
+  {
+    "id": "TASK-18",
+    "title": "Implement 0.5m near side-trigger 360-degree grab, move, rotate, two-hand scale, halo cue, and smooth lerp return",
+    "category": "feature",
+    "milestone": "M4",
+    "flows": ["FLOW-7"],
+    "dependencies": ["TASK-14", "TASK-17"],
+    "specFilePath": ".agent/tasks/TASK-18.json",
+    "passes": false
+  },
+  {
+    "id": "TASK-19",
+    "title": "Apply design-skills layout polish, pass E2E + v1.1.0 tests and Vulkan captures, and build verified Quest 3 v1.1.0 APK",
+    "category": "e2e",
+    "milestone": "M5",
+    "flows": ["FLOW-5", "FLOW-6", "FLOW-7"],
+    "dependencies": ["TASK-16", "TASK-18"],
+    "specFilePath": ".agent/tasks/TASK-19.json",
+    "passes": false
+  },
+  {
+    "id": "TASK-20",
+    "title": "Update README/CHANGELOG/Obsidian logs, push v1.1.0 tag + main, and publish GitHub Release v1.1.0",
+    "category": "docs",
+    "milestone": "M5",
+    "flows": ["FLOW-5", "FLOW-6", "FLOW-7"],
+    "dependencies": ["TASK-19"],
+    "specFilePath": ".agent/tasks/TASK-20.json",
+    "passes": false
   }
 ]

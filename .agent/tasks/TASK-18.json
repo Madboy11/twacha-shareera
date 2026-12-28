@@ -1,0 +1,31 @@
+{
+  "id": "TASK-18",
+  "title": "Implement 0.5m near side-trigger 360-degree grab, move, rotate, two-hand scale, halo cue, and smooth lerp return",
+  "category": "feature",
+  "milestone": "M4",
+  "flows": ["FLOW-7"],
+  "description": "Wire OpenXR side triggers (grip / grip_click / grip_pose) on BOTH controllers (plus bare-hand pinch-grab fallback when hand tracking is active) to grab SkinLayerBlock strictly within 0.5 m. Support 1-hand offset-preserved move + full 360-degree rotation, 2-hand pinch/spread scale (0.55x-2.4x) + midpoint move + 360-degree rotation, glowing 0.5 m proximity grab halo, and smooth lerp/slerp return to home pose upon release (immediately cancelable on re-grab).",
+  "acceptanceCriteria": [
+    "Grab activates strictly when either hand/controller palm/tip is within 0.5 m of SkinLayerBlock's visual bounds/pivot (cannot grab from across the room)",
+    "A soft glowing grab-proximity halo cue appears smoothly (lerp alpha) around SkinLayerBlock when either hand enters 0.5 m, with a light haptic tick",
+    "One-hand grip hold (Left OR Right side trigger) moves and rotates SkinLayerBlock freely across all 360 degrees (full quaternion, zero yaw/pitch clamp) with preserved grip offset (zero snapping)",
+    "Two-hand grip hold (both Left + Right side triggers) scales smoothly by hand-distance ratio clamped to [0.55, 2.40], translates by midpoint delta, and rotates freely 360 degrees",
+    "On releasing all grips, SkinLayerBlock smoothly lerps position, slerps quaternion rotation, and lerps scale back to its chapter home pose (damped smooth return, NO instant pop)",
+    "Re-grabbing while mid-return immediately cancels the return lerp and hands control seamlessly back to the user with zero jump",
+    "Switching chapters cleanly cancels any active grab and lerps/resets home pose; Reset Pose button in ChapterControls also returns home pose; desktop fallback supports Shift + Left-Drag rotate/move + mouse wheel scale when hovering SkinLayerBlock",
+    "Headless math/state test verifies: grab blocked at 0.8m, allowed at 0.45m, 1-hand 360 quaternion delta preserves offset, 2-hand scale clamps [0.55, 2.40], release lerps monotonically back to home pose, re-grab cancels return cleanly"
+  ],
+  "steps": [
+    { "step": 1, "description": "Add grab proximity halo & home-pose lerp to SkinLayerBlock", "details": "Add subtle translucent glowing ring/box aura mesh driven by lerp alpha (visible when hand within grab_radius=0.50m or held). Store _home_position, _home_quat, _home_scale and implement set_home_pose(), begin_grab(), update_grab_transform(), end_grab() (starts smooth lerp/slerp return), and cancel_return(). Keep left-side tags/leaders attached cleanly during 360 rotation.", "pass": false },
+    { "step": 2, "description": "Wire grip actions & 2-hand math in VRRig", "details": "Read grip/grip_click (thresholded hysteresis) and grip_pose transform on LeftController & RightController (plus OpenXR bare-hand pinch fallback when hand tracking is active). Emit/drive grab_started, grab_updated, grab_ended with haptic pulses on enter/grab/release. Implement clean offset-preserved 1-hand Transform3D delta and 2-hand midpoint/quaternion/distance-ratio scaling clamped [0.55, 2.40].", "pass": false },
+    { "step": 3, "description": "Add Reset Pose button & desktop fallback", "details": "Add compact Reset Pose button to ChapterControls (layer 5 'ui') and wire desktop Shift+Drag + wheel-over-block inspect fallback in vr_rig.gd / main_scene.gd.", "pass": false },
+    { "step": 4, "description": "Verify math headlessly & visually", "details": "Run a headless grab math verification (0.8m reject, 0.45m accept, 1-hand offset, 360° flip, 2-hand scale clamp, release lerp return, re-grab cancel). Capture Vulkan Mobile screenshot of grabbed rotated block + halo (.agent/screenshots/TASK-18-grab.png) and inspect with read_file.", "pass": false }
+  ],
+  "dependencies": ["TASK-14", "TASK-17"],
+  "prerequisites": ["P-1", "P-2"],
+  "estimatedComplexity": "high",
+  "technicalNotes": [
+    "Use Quaternion.slerp() for smooth 360° rotation return (never Euler lerping, which gimbal-locks!).",
+    "Compute 0.5m check against the block's world AABB surface/nearest point so a user standing right beside the wide exploded stack can always grab it effortlessly."
+  ]
+}
