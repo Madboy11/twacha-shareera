@@ -13,9 +13,9 @@
     "Vulkan Mobile screenshots captured and inspected via read_file: .agent/screenshots/TASK-10-ch09.png, ch10.png, ch11.png, ch12.png"
   ],
   "steps": [
-    { "step": 1, "description": "Build SummaryTablePanel", "details": "Create scenes/components/summary_table_panel.tscn + scripts/summary_table_panel.gd rendering a high-contrast 7-row comparison table (Layer | Thickness | Diseases) synced to SkinLayerBlock.summary_layer_lit(index) so the active row glows in lockstep with the 3D layer.", "pass": false },
-    { "step": 2, "description": "Wire Ch 09-12 in ChapterDirector", "details": "Verify focus_layer_index (4, 5, 6), Vedini nerve pulse, Rohini 5-photo layout spacing (zero overlap), Mamsadhara 2-grain stack, and Scene 12 sequential assembly + click-to-jump-to-layer support.", "pass": false },
-    { "step": 3, "description": "Capture & verify Ch 09-12", "details": "Render Vulkan Mobile screenshots for Ch 09, 10, 11, 12 into .agent/screenshots/TASK-10-*.png, visually inspect every PNG via read_file, fix any overlap/contrast/clipping issues, and verify clean headless run.", "pass": false }
+    { "step": 1, "description": "Build SummaryTablePanel", "details": "Create scenes/components/summary_table_panel.tscn + scripts/summary_table_panel.gd rendering a high-contrast 7-row comparison table (Layer | Thickness | Diseases) synced to SkinLayerBlock.summary_layer_lit(index) so the active row glows in lockstep with the 3D layer.", "pass": true },
+    { "step": 2, "description": "Wire Ch 09-12 in ChapterDirector", "details": "Verify focus_layer_index (4, 5, 6), Vedini nerve pulse, Rohini 5-photo layout spacing (zero overlap), Mamsadhara 2-grain stack, and Scene 12 sequential assembly + click-to-jump-to-layer support.", "pass": true },
+    { "step": 3, "description": "Capture & verify Ch 09-12", "details": "Render Vulkan Mobile screenshots for Ch 09, 10, 11, 12 into .agent/screenshots/TASK-10-*.png, visually inspect every PNG via read_file, fix any overlap/contrast/clipping issues, and verify clean headless run.", "pass": true }
   ],
   "dependencies": ["TASK-9"],
   "prerequisites": ["P-1", "P-2"],

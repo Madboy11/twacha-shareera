@@ -177,6 +177,48 @@ func show_vrihi_flow_card(
 		_add_arrow_right(Vector3(0.185, note_y - 0.026, 0.010), 0.036, COLOR_GOLD)
 
 
+func show_animation_note_card(
+	header_text: String,
+	lines: PackedStringArray,
+	width: float = 0.72,
+	height: float = 0.36
+) -> void:
+	_ensure_ready()
+	clear_board()
+	visible = true
+
+	_build_frame(width, height)
+
+	var hdr := _make_label("NoteHeader", header_text, _ui_font_bold, 38, 0.00054, COLOR_CYAN, 4)
+	hdr.position = Vector3(0.0, height * 0.5 - 0.044, 0.010)
+	_content_root.add_child(hdr)
+
+	var div := MeshInstance3D.new()
+	var dq := QuadMesh.new()
+	dq.size = Vector2(width - 0.08, 0.003)
+	div.mesh = dq
+	div.material_override = _mat_gold_dim
+	div.position = Vector3(0.0, height * 0.5 - 0.072, 0.008)
+	div.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_content_root.add_child(div)
+
+	var count: int = lines.size()
+	if count <= 0:
+		return
+
+	var usable_top: float = height * 0.5 - 0.106
+	var usable_bot: float = -height * 0.5 + 0.042
+	var step_y: float = (usable_top - usable_bot) / float(maxi(count - 1, 1)) if count > 1 else 0.0
+	for i: int in count:
+		var ly: float = usable_top - float(i) * step_y if count > 1 else (usable_top + usable_bot) * 0.5
+		var lbl := _make_label("NoteLine_%d" % i, lines[i], _ui_font_bold, 44, 0.00056, COLOR_TEXT_LIGHT if i < count - 1 else COLOR_GOLD, 4)
+		lbl.position = Vector3(0.0, ly, 0.010)
+		lbl.width = (width - 0.06) / lbl.pixel_size
+		_content_root.add_child(lbl)
+		if i < count - 1:
+			_add_arrow_down(Vector3(0.0, ly - step_y * 0.5, 0.010), 0.028, COLOR_GOLD)
+
+
 func _build_frame(width: float, height: float) -> void:
 	var back := MeshInstance3D.new()
 	var bb := BoxMesh.new()

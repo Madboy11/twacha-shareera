@@ -232,19 +232,19 @@ func _apply_layout_and_uniforms() -> void:
 	var is_whole_comparison: bool = (_divisions == 1)
 	if _primary_mat != null:
 		_primary_mat.set_shader_parameter("divisions", float(_divisions))
-		_primary_mat.set_shader_parameter("glow_index", _glow_index)
-		_primary_mat.set_shader_parameter("glow_count", _glow_count)
+		_primary_mat.set_shader_parameter("glow_index", -1 if is_whole_comparison else _glow_index)
+		_primary_mat.set_shader_parameter("glow_count", 0 if is_whole_comparison else _glow_count)
 		_primary_mat.set_shader_parameter("reveal_progress", _reveal_progress)
-		_primary_mat.set_shader_parameter("dim_unlit", 0.18 if is_whole_comparison else 0.36)
-		_primary_mat.set_shader_parameter("whole_glow_strength", 0.24 if is_whole_comparison else 0.0)
+		_primary_mat.set_shader_parameter("dim_unlit", 0.14 if is_whole_comparison else 0.36)
+		_primary_mat.set_shader_parameter("whole_glow_strength", 0.36 if is_whole_comparison else 0.0)
 
 	if _secondary_mat != null:
 		_secondary_mat.set_shader_parameter("divisions", 1.0)
 		_secondary_mat.set_shader_parameter("glow_index", -1)
 		_secondary_mat.set_shader_parameter("glow_count", 0)
 		_secondary_mat.set_shader_parameter("reveal_progress", 1.0)
-		_secondary_mat.set_shader_parameter("dim_unlit", 0.18)
-		_secondary_mat.set_shader_parameter("whole_glow_strength", 0.24)
+		_secondary_mat.set_shader_parameter("dim_unlit", 0.14)
+		_secondary_mat.set_shader_parameter("whole_glow_strength", 0.36)
 
 	if _grain_count == 2:
 		badge_label.text = "2 Vrihi"

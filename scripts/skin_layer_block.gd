@@ -3,6 +3,7 @@ extends Node3D
 
 signal layer_picked(index: int)
 signal interaction_event(event_id: String, payload: Dictionary)
+signal summary_layer_lit(index: int)
 
 const UI_LAYER_BIT: int = 16 # Physics layer 5 ("ui")
 const SKIN_GLB_PATH: String = "res://assests/models/generated/skin_layers_block.glb"
@@ -115,6 +116,9 @@ var _focus_layer: int = -1
 var _hovered_layer: int = -1
 var _summary_active: bool = false
 var _summary_highlight_all: bool = false
+var _summary_loop: bool = false
+var _summary_step_duration: float = 0.55
+var _summary_active_idx: int = -1
 
 var _explode_tween: Tween = null
 var _peel_tween: Tween = null
@@ -324,12 +328,15 @@ func set_forceps_for_layer(layer_idx: int, instant: bool = false) -> void:
 	, 0.0, 1.0, 0.72)
 
 
-func start_summary_sequence(step_duration: float = 0.55) -> void:
+func start_summary_sequence(step_duration: float = 0.55, loop: bool = false) -> void:
 	if not _is_ready:
 		return
 	stop_summary_sequence()
 	_summary_active = true
 	_summary_highlight_all = false
+	_summary_loop = loop
+	_summary_step_duration = maxf(step_duration, 0.12)
+	_summary_active_idx = -1
 	_focus_layer = -1
 	set_forceps_for_layer(-1, true)
 	set_explode(0.0, true)
@@ -340,12 +347,37 @@ func start_summary_sequence(step_duration: float = 0.55) -> void:
 	_update_tag_styles()
 	_lines_dirty = true
 
-	var step_t: float = maxf(step_duration, 0.12)
+	_queue_summary_cycle()
+
+
+func _queue_summary_cycle() -> void:
+	if _summary_tween != null and _summary_tween.is_valid():
+		_summary_tween.kill()
+		_summary_tween = null
 	_summary_tween = create_tween()
 	for i in LAYER_NAMES.size():
 		_summary_tween.tween_callback(_set_summary_step.bind(i))
-		_summary_tween.tween_interval(step_t)
+		_summary_tween.tween_interval(_summary_step_duration)
 	_summary_tween.tween_callback(_finish_summary_sequence)
+	if _summary_loop:
+		_summary_tween.tween_interval(_summary_step_duration * 1.15)
+		_summary_tween.tween_callback(func() -> void:
+			if _summary_active and _summary_loop:
+				_summary_highlight_all = false
+				_queue_summary_cycle()
+		)
+
+
+func jump_summary_step(idx: int) -> void:
+	if not _is_ready:
+		return
+	_summary_active = true
+	_summary_highlight_all = false
+	_set_summary_step(clampi(idx, 0, LAYER_NAMES.size() - 1))
+
+
+func get_summary_active_layer() -> int:
+	return _summary_active_idx
 
 
 func stop_summary_sequence() -> void:
@@ -354,6 +386,8 @@ func stop_summary_sequence() -> void:
 		_summary_tween = null
 	_summary_active = false
 	_summary_highlight_all = false
+	_summary_loop = false
+	_summary_active_idx = -1
 	for i in LAYER_NAMES.size():
 		_layer_summary_glow[i] = 0.0
 	if _is_ready:
@@ -443,11 +477,14 @@ func pick_layer(layer_idx: int) -> void:
 
 
 func _set_summary_step(idx: int) -> void:
+	_summary_active_idx = idx
+	_summary_highlight_all = false
 	for j in LAYER_NAMES.size():
 		_layer_summary_glow[j] = 1.45 if j == idx else (0.28 if j < idx else 0.0)
 	_apply_material_states()
 	_update_tag_styles(idx)
 	_lines_dirty = true
+	summary_layer_lit.emit(idx)
 	interaction_event.emit("summary_step", {
 		"layer_index": idx,
 		"layer_name": LAYER_NAMES[idx],
@@ -455,12 +492,14 @@ func _set_summary_step(idx: int) -> void:
 
 
 func _finish_summary_sequence() -> void:
+	_summary_active_idx = -1
 	_summary_highlight_all = true
 	for j in LAYER_NAMES.size():
 		_layer_summary_glow[j] = 0.42
 	_apply_material_states()
 	_update_tag_styles(-1)
 	_lines_dirty = true
+	summary_layer_lit.emit(-1)
 	interaction_event.emit("summary_complete", {})
 
 
@@ -839,10 +878,11 @@ func _apply_material_states() -> void:
 				target_mat.set_shader_parameter("pulse_strength", 0.0)
 				target_mat.set_shader_parameter("summary_glow", 0.0)
 			else:
-				var focus_rim_col: Color = COLOR_VEDINI_PULSE if is_vedini_focus else (COLOR_TAMRA_COPPER if is_tamra_focus else COLOR_ACTIVE_EMERALD)
-				var focus_rim_int: float = 1.25 if is_tamra_focus else (0.95 if is_focused else (0.28 if sum_glow > 0.0 else 0.06))
-				var face_glow_col: Color = COLOR_TAMRA_COPPER if is_tamra_focus else COLOR_SUMMARY_CYAN
-				var face_glow_amt: float = 0.18 if is_tamra_focus else sum_glow
+				var is_summary_hero: bool = _summary_active and (i == _summary_active_idx)
+				var focus_rim_col: Color = COLOR_VEDINI_PULSE if (is_vedini_focus or is_summary_hero) else (COLOR_TAMRA_COPPER if is_tamra_focus else (COLOR_SUMMARY_CYAN if sum_glow > 0.0 else COLOR_ACTIVE_EMERALD))
+				var focus_rim_int: float = 1.25 if is_tamra_focus else (1.15 if is_summary_hero else (0.95 if is_focused else (0.34 if sum_glow > 0.0 else 0.06)))
+				var face_glow_col: Color = COLOR_TAMRA_COPPER if is_tamra_focus else (COLOR_VEDINI_PULSE if is_summary_hero else COLOR_SUMMARY_CYAN)
+				var face_glow_amt: float = 0.18 if is_tamra_focus else (0.45 if is_summary_hero else sum_glow)
 				target_mat.set_shader_parameter("ghost_amount", 0.0)
 				target_mat.set_shader_parameter("focus_strength", 1.0 if is_focused else 0.0)
 				target_mat.set_shader_parameter("rim_color", focus_rim_col)
@@ -860,9 +900,10 @@ func _update_tag_styles(summary_idx: int = -1) -> void:
 		var is_hover: bool = (i == _hovered_layer) and not is_active
 		if is_active:
 			var is_tamra: bool = (i == _focus_layer and i == 3)
-			_tag_bg_mats[i].albedo_color = COLOR_TAG_TAMRA_BG if is_tamra else COLOR_TAG_ACTIVE_BG
-			_tag_border_mats[i].albedo_color = COLOR_TAG_TAMRA_BORDER if is_tamra else COLOR_TAG_ACTIVE_BORDER
-			_tag_dot_mats[i].albedo_color = COLOR_TAMRA_COPPER if is_tamra else COLOR_ACTIVE_EMERALD
+			var is_sum_gold: bool = _summary_active and (i == summary_idx)
+			_tag_bg_mats[i].albedo_color = COLOR_TAG_TAMRA_BG if is_tamra else (Color(0.32, 0.24, 0.05, 1.0) if is_sum_gold else COLOR_TAG_ACTIVE_BG)
+			_tag_border_mats[i].albedo_color = COLOR_TAG_TAMRA_BORDER if is_tamra else (COLOR_VEDINI_PULSE if is_sum_gold else COLOR_TAG_ACTIVE_BORDER)
+			_tag_dot_mats[i].albedo_color = COLOR_TAMRA_COPPER if is_tamra else (COLOR_VEDINI_PULSE if is_sum_gold else COLOR_ACTIVE_EMERALD)
 			_tag_labels[i].modulate = Color(1.0, 1.0, 1.0, 1.0)
 			_tag_roots[i].scale = Vector3.ONE * 1.08
 		elif is_hover:

@@ -24,6 +24,7 @@ const LAYER_NAMES_NUMBERED: PackedStringArray = [
 @onready var kshira_santana: KshiraSantanaProp = $ChamberStationRoot/KshiraSantanaProp
 @onready var shloka_panel: ShlokaScrollPanel = $ShlokaScrollPanel
 @onready var disease_gallery: DiseaseGalleryPanel = $DiseaseGalleryPanel
+@onready var summary_table: SummaryTablePanel = $SummaryTablePanel
 @onready var station_board: StationTextBoard = $StationTextBoard
 @onready var chapter_controls: ChapterControls = $ChapterControls
 @onready var subtitle_bar_3d: SubtitleBar3D = $SubtitleBar3D
@@ -94,6 +95,9 @@ func _ready() -> void:
 				skin_layer_block.play_peel_animation(f_idx, true)
 			vrihi_display.snap_reveal_complete()
 			shloka_panel.set_open(true, true)
+		elif _current_chapter != null and _current_chapter.station_type == "summary":
+			skin_layer_block.set_explode(0.0, false)
+			skin_layer_block.jump_summary_step(0)
 
 	_update_dynamic_tracking()
 	_on_vr_mode_changed(vr_rig.is_vr_active)
@@ -255,6 +259,11 @@ func _configure_components() -> void:
 	if skin_layer_block != null:
 		ChapterDirector.connect_listener_once(skin_layer_block.layer_picked, _on_skin_layer_picked)
 		ChapterDirector.connect_listener_once(skin_layer_block.interaction_event, _on_skin_interaction_event)
+		ChapterDirector.connect_listener_once(skin_layer_block.summary_layer_lit, _on_skin_summary_layer_lit)
+	if summary_table != null:
+		ChapterDirector.connect_listener_once(summary_table.layer_selected, _on_summary_layer_selected)
+		ChapterDirector.connect_listener_once(summary_table.row_hover_changed, _on_summary_row_hover_changed)
+		ChapterDirector.connect_listener_once(summary_table.haptic_requested, _on_ui_haptic)
 	if vrihi_display != null:
 		ChapterDirector.connect_listener_once(vrihi_display.vrihi_sliced, _on_vrihi_sliced)
 	if disease_gallery != null:
@@ -302,6 +311,7 @@ func _apply_station_layout(chapter: ChapterData) -> void:
 	shloka_panel.hide_panel(true)
 	shloka_panel.set_auto_scroll(false)
 	disease_gallery.clear_gallery()
+	summary_table.hide_table()
 	station_board.clear_board()
 	kshira_santana.visible = false
 	skin_layer_block.visible = false
@@ -447,28 +457,46 @@ func _apply_station_layout(chapter: ChapterData) -> void:
 			skin_layer_block.set_focus_layer(focus_idx)
 
 			vrihi_display.visible = true
-			vrihi_display.position = Vector3(-0.02, 1.60, 0.32)
-			vrihi_display.rotation = Vector3.ZERO
-			vrihi_display.scale = Vector3.ONE * 1.26
-			vrihi_display.set_auto_rotate(true)
 			var denom: int = maxi(chapter.vrihi_denominator, 1)
 			var numer: int = maxi(chapter.vrihi_numerator, 1)
 			var g_count: int = maxi(chapter.vrihi_grain_count, 1)
+			if chapter.number == 10:
+				vrihi_display.position = Vector3(-0.04, 1.72, 0.32)
+				vrihi_display.scale = Vector3.ONE * 1.00
+			elif g_count >= 2:
+				vrihi_display.position = Vector3(-0.14, 1.60, 0.32)
+				vrihi_display.scale = Vector3.ONE * 1.04
+			else:
+				vrihi_display.position = Vector3(-0.04, 1.58, 0.32)
+				vrihi_display.scale = Vector3.ONE * 1.24
+			vrihi_display.rotation = Vector3.ZERO
+			vrihi_display.set_auto_rotate(true)
 			var vrihi_badge_note: String = "Layer %d" % (focus_idx + 1)
 			vrihi_display.set_division_config(denom, numer, g_count, vrihi_badge_note)
 			vrihi_display.animate_slice_reveal(0.95)
 
+			if chapter.number == 10 and not chapter.animation_note.strip_edges().is_empty():
+				var note_lines := PackedStringArray()
+				for raw_line: String in chapter.animation_note.split("\n", false):
+					var trimmed: String = raw_line.strip_edges()
+					if trimmed != "↓" and not trimmed.is_empty():
+						note_lines.append(trimmed)
+				if not note_lines.is_empty():
+					station_board.position = Vector3(-0.02, 1.13, 0.34)
+					station_board.rotation = Vector3.ZERO
+					station_board.show_animation_note_card("ANIMATION NOTE", note_lines, 0.66, 0.31)
+
 			if chapter.has_shloka():
-				shloka_panel.position = Vector3(1.06, 2.09, 0.24)
+				shloka_panel.position = Vector3(1.06, 1.98, 0.24)
 				shloka_panel.rotation = Vector3(0.0, deg_to_rad(-14.0), 0.0)
-				shloka_panel.scale = Vector3.ONE * 0.88
+				shloka_panel.scale = Vector3.ONE * 0.80
 				shloka_panel.set_shloka(chapter.title, chapter.shloka_text, chapter.citation, chapter.vrihi_note, false, "")
 				shloka_panel.show_panel(false)
 
 			if chapter.has_diseases():
 				var d_count: int = chapter.get_disease_count()
-				var gal_scale: float = 0.84 if d_count <= 2 else (0.80 if d_count <= 4 else 0.72)
-				var gal_y: float = 1.26 if d_count <= 2 else (1.32 if d_count <= 4 else 1.22)
+				var gal_scale: float = 0.82 if d_count <= 2 else (0.76 if d_count <= 4 else 0.70)
+				var gal_y: float = 1.24 if d_count <= 2 else (1.26 if d_count <= 4 else 1.20)
 				disease_gallery.position = Vector3(1.06, gal_y, 0.34)
 				disease_gallery.rotation = Vector3(0.0, deg_to_rad(-14.0), 0.0)
 				disease_gallery.scale = Vector3.ONE * gal_scale
@@ -477,14 +505,26 @@ func _apply_station_layout(chapter: ChapterData) -> void:
 			if chapter_controls != null:
 				chapter_controls.set_explode_amount(target_explode, false)
 
-		"summary_table":
+		"summary":
 			floating_body.visible = false
 			_set_chamber_light_palette(Color(0.28, 0.90, 1.0, 1.0), Color(0.95, 0.78, 0.34, 1.0), 1.55)
-			_light_target = Vector3(-0.78, 1.20, 0.12)
+			_light_target = Vector3(-0.88, 1.24, 0.24)
 			skin_layer_block.visible = true
-			skin_layer_block.position = Vector3(-0.82, 0.76, 0.12)
-			skin_layer_block.scale = Vector3.ONE * 0.88
-			skin_layer_block.start_summary_sequence(0.55)
+			skin_layer_block.position = Vector3(-0.98, 0.92, 0.34)
+			skin_layer_block.rotation = Vector3(0.0, deg_to_rad(16.0), 0.0)
+			skin_layer_block.scale = Vector3.ONE * 0.96
+			skin_layer_block.set_tags_visible(true)
+			skin_layer_block.set_focus_layer(-1)
+			skin_layer_block.set_explode(0.0, false)
+			skin_layer_block.start_summary_sequence(0.95, true)
+
+			summary_table.position = Vector3(0.66, 1.56, 0.24)
+			summary_table.rotation = Vector3(0.0, deg_to_rad(-10.0), 0.0)
+			summary_table.scale = Vector3.ONE * 0.96
+			summary_table.set_rows_from_chapter(chapter)
+			summary_table.show_table()
+			summary_table.set_active_layer(0)
+
 			if chapter_controls != null:
 				chapter_controls.set_explode_amount(0.0, false)
 
@@ -531,8 +571,27 @@ func _on_body_leaving_near() -> void:
 func _on_skin_layer_picked(layer_idx: int) -> void:
 	if skin_layer_block == null:
 		return
+	if _current_chapter != null and _current_chapter.station_type == "summary":
+		var target_ch: int = 4 + clampi(layer_idx, 0, 6)
+		chapter_director.select_chapter(target_ch)
+		return
 	var next_idx: int = -1 if skin_layer_block.get_focus_layer() == layer_idx else layer_idx
 	skin_layer_block.set_focus_layer(next_idx)
+
+
+func _on_skin_summary_layer_lit(layer_idx: int) -> void:
+	if summary_table != null and summary_table.visible:
+		summary_table.set_active_layer(layer_idx)
+
+
+func _on_summary_layer_selected(layer_idx: int) -> void:
+	audio_director.play_sfx("select", 0.03)
+	chapter_director.select_chapter(4 + clampi(layer_idx, 0, 6))
+
+
+func _on_summary_row_hover_changed(row_idx: int) -> void:
+	if skin_layer_block != null and skin_layer_block.visible and _current_chapter != null and _current_chapter.station_type == "summary":
+		skin_layer_block.set_hovered_layer(row_idx)
 
 
 func _on_skin_interaction_event(event_id: String, _payload: Dictionary) -> void:
@@ -610,6 +669,10 @@ func _on_rig_ui_hovered(col: Object, hit_pos: Vector3) -> void:
 		if disease_gallery.handle_ray_collider(col, false):
 			return
 		disease_gallery.set_hovered_card(-1)
+	if summary_table != null and summary_table.visible:
+		if summary_table.handle_ray_collider(col, false):
+			return
+		summary_table.set_hovered_row(-1)
 	if skin_layer_block != null and skin_layer_block.visible and col is Area3D:
 		var area := col as Area3D
 		if area.has_meta("layer_index") and skin_layer_block.is_ancestor_of(area):
@@ -627,6 +690,9 @@ func _on_rig_ui_clicked(col: Object, hit_pos: Vector3) -> void:
 	if disease_gallery != null and disease_gallery.visible:
 		if disease_gallery.handle_ray_collider(col, true):
 			return
+	if summary_table != null and summary_table.visible:
+		if summary_table.handle_ray_collider(col, true):
+			return
 	if skin_layer_block != null and skin_layer_block.visible and col is Area3D:
 		var area := col as Area3D
 		if area.has_meta("layer_index") and skin_layer_block.is_ancestor_of(area):
@@ -642,6 +708,8 @@ func _apply_scene_info(_index: int, chapter: ChapterData) -> void:
 	var entry: Dictionary = chapter.to_catalog_entry()
 	# NotoSans lacks U+2193 (down arrow); replace only for display Labels while ChapterData stays verbatim.
 	var display_summary: String = chapter.summary.replace("\n↓\n", " -> ")
+	if chapter.station_type == "summary":
+		display_summary = "Seven layers recap (1/18 to 2 Vrihi).\nSelect any row or 3D layer to jump directly."
 	entry["summary"] = display_summary
 
 	if vr_rig != null:

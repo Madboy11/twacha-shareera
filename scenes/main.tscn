@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/main_scene.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/components/lab_environment.tscn" id="2_lab"]
@@ -15,6 +15,7 @@
 [ext_resource type="PackedScene" path="res://scenes/components/chapter_controls.tscn" id="13_controls"]
 [ext_resource type="Script" path="res://scripts/station_text_board.gd" id="14_board"]
 [ext_resource type="Script" path="res://scripts/subtitle_bar_3d.gd" id="15_sub3d"]
+[ext_resource type="PackedScene" path="res://scenes/components/summary_table_panel.tscn" id="16_summary"]
 
 [sub_resource type="Environment" id="Environment_lab"]
 background_mode = 1
@@ -148,6 +149,9 @@ visible = false
 [node name="DiseaseGalleryPanel" parent="." instance=ExtResource("12_gallery")]
 visible = false
 
+[node name="SummaryTablePanel" parent="." instance=ExtResource("16_summary")]
+visible = false
+
 [node name="StationTextBoard" type="Node3D" parent="."]
 visible = false
 script = ExtResource("14_board")
@@ -218,10 +222,10 @@ autowrap_mode = 3
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -346.0
+offset_left = -418.0
 offset_top = 14.0
 offset_right = -18.0
-offset_bottom = 164.0
+offset_bottom = 146.0
 grow_horizontal = 0
 theme_override_styles/panel = SubResource("StyleBoxFlat_info")
 
