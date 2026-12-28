@@ -1,19 +1,10 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/vr_rig.gd" id="1_rig"]
 [ext_resource type="PackedScene" path="res://scenes/components/controller_info_panel.tscn" id="2_info_panel"]
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_grip"]
-albedo_color = Color(0.08, 0.14, 0.24, 1)
-metallic = 0.55
-roughness = 0.35
-emission_enabled = true
-emission = Color(0.04, 0.22, 0.52, 1)
-emission_energy_multiplier = 0.8
-
-[sub_resource type="BoxMesh" id="BoxMesh_controller"]
-material = SubResource("StandardMaterial3D_grip")
-size = Vector3(0.036, 0.028, 0.11)
+[ext_resource type="Script" path="res://scripts/vr_hand_visual.gd" id="3_hand_script"]
+[ext_resource type="PackedScene" path="res://assests/models/generated/vr_hand_left.glb" id="4_hand_left"]
+[ext_resource type="PackedScene" path="res://assests/models/generated/vr_hand_right.glb" id="5_hand_right"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tip"]
 shading_mode = 0
@@ -21,9 +12,9 @@ albedo_color = Color(0.32, 0.88, 1, 1)
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_tip"]
 material = SubResource("StandardMaterial3D_tip")
-top_radius = 0.011
-bottom_radius = 0.011
-height = 0.008
+top_radius = 0.0055
+bottom_radius = 0.0055
+height = 0.005
 radial_segments = 12
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ray"]
@@ -55,12 +46,15 @@ tracker = &"left_hand"
 pose = &"aim"
 show_when_tracked = true
 
-[node name="HandVisual" type="MeshInstance3D" parent="LeftController"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.008, 0.035)
-mesh = SubResource("BoxMesh_controller")
+[node name="HandVisual" type="Node3D" parent="LeftController"]
+transform = Transform3D(0.898794, -0.438371, 0, 0.438371, 0.898794, 0, 0, 0, 1, -0.022, -0.016, 0.072)
+script = ExtResource("3_hand_script")
+is_left = true
+
+[node name="HandModel" parent="LeftController/HandVisual" instance=ExtResource("4_hand_left")]
 
 [node name="TipRing" type="MeshInstance3D" parent="LeftController"]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, -0.008, -0.022)
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, -0.008, -0.028)
 mesh = SubResource("CylinderMesh_tip")
 
 [node name="AimRay" type="MeshInstance3D" parent="LeftController"]
@@ -76,7 +70,7 @@ collide_with_areas = true
 collide_with_bodies = false
 
 [node name="InfoPanelMount" type="Node3D" parent="LeftController"]
-transform = Transform3D(0.961262, -0.177138, 0.211079, 0, 0.766044, 0.642788, -0.275637, -0.617888, 0.736369, 0.1, 0.115, 0.02)
+transform = Transform3D(0.961262, -0.177138, 0.211079, 0, 0.766044, 0.642788, -0.275637, -0.617888, 0.736369, 0.085, 0.168, 0.072)
 
 [node name="ControllerInfoPanel" parent="LeftController/InfoPanelMount" instance=ExtResource("2_info_panel")]
 
@@ -85,12 +79,15 @@ tracker = &"right_hand"
 pose = &"aim"
 show_when_tracked = true
 
-[node name="HandVisual" type="MeshInstance3D" parent="RightController"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.008, 0.035)
-mesh = SubResource("BoxMesh_controller")
+[node name="HandVisual" type="Node3D" parent="RightController"]
+transform = Transform3D(0.898794, 0.438371, 0, -0.438371, 0.898794, 0, 0, 0, 1, 0.022, -0.016, 0.072)
+script = ExtResource("3_hand_script")
+is_left = false
+
+[node name="HandModel" parent="RightController/HandVisual" instance=ExtResource("5_hand_right")]
 
 [node name="TipRing" type="MeshInstance3D" parent="RightController"]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, -0.008, -0.022)
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, -0.008, -0.028)
 mesh = SubResource("CylinderMesh_tip")
 
 [node name="AimRay" type="MeshInstance3D" parent="RightController"]

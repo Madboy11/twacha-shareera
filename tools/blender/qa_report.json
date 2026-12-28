@@ -16,7 +16,8 @@
     ".agent/screenshots/TASK-13-godot_ch03.png",
     ".agent/screenshots/TASK-13-godot_skin_closeup.png",
     ".agent/screenshots/TASK-13-godot_ch05.png",
-    ".agent/screenshots/TASK-13-godot_ch08.png"
+    ".agent/screenshots/TASK-13-godot_ch08.png",
+    ".agent/screenshots/TASK-14-blender_hands.png"
   ],
   "assets": [
     {
@@ -324,6 +325,336 @@
       },
       "issues": [],
       "passed": true
+    },
+    {
+      "asset": "vr_hand_left",
+      "glb": "assests/models/generated/vr_hand_left.glb",
+      "glb_bytes": 1063632,
+      "tri_budget": 4000,
+      "total_tris": 3192,
+      "mesh_count": 17,
+      "material_count": 5,
+      "materials": [
+        "MAT_Hand_Body",
+        "MAT_Hand_Cuff",
+        "MAT_Hand_CyanGlow",
+        "MAT_Hand_JointPad",
+        "MAT_Hand_Nail"
+      ],
+      "world_bounds_blender_z_up": {
+        "min": [
+          -0.0472,
+          -0.098,
+          -0.0354
+        ],
+        "max": [
+          0.0752,
+          0.1335,
+          0.0258
+        ],
+        "size": [
+          0.1223,
+          0.2315,
+          0.0612
+        ]
+      },
+      "vrihi_uv_check": {},
+      "per_mesh": {
+        "WristCuff": {
+          "tris": 336,
+          "materials": [
+            "MAT_Hand_Cuff",
+            "MAT_Hand_CyanGlow",
+            "MAT_Hand_JointPad"
+          ]
+        },
+        "Palm": {
+          "tris": 516,
+          "materials": [
+            "MAT_Hand_Body",
+            "MAT_Hand_CyanGlow",
+            "MAT_Hand_JointPad"
+          ]
+        },
+        "Index_Prox": {
+          "tris": 128,
+          "materials": [
+            "MAT_Hand_Body",
+            "MAT_Hand_JointPad"
+          ]
+        },
+        "Index_Mid": {
+          "tris": 128,
+          "materials": [
+            "MAT_Hand_Body",
+            "MAT_Hand_JointPad"
+          ]
+        },
+        "Index_Dist": {
+          "tris": 212,
+          "materials": [
+            "MAT_Hand_Body",
+            "MAT_Hand_JointPad",
+            "MAT_Hand_Nail"
+          ]
+        },
+        "Middle_Prox": {
+          "tris": 128,
+          "materials": [
+            "MAT_Hand_Body",
+            "MAT_Hand_JointPad"
+          ]
+        },
+        "Middle_Mid": {
+          "tris": 128,
+          "materials": [
+            "MAT_Hand_Body",
+            "MAT_Hand_JointPad"
+          ]
+        },
+        "Middle_Dist": {
+          "tris": 212,
+          "materials": [
+            "MAT_Hand_Body",
+            "MAT_Hand_JointPad",
+            "MAT_Hand_Nail"
+          ]
+        },
+        "Ring_Prox": {
+          "tris": 128,
+          "materials": [
+            "MAT_Hand_Body",
+            "MAT_Hand_JointPad"
+          ]
+        },
+        "Ring_Mid": {
+          "tris": 128,
+          "materials": [
+            "MAT_Hand_Body",
+            "MAT_Hand_JointPad"
+          ]
+        },
+        "Ring_Dist": {
+          "tris": 212,
+          "materials": [
+            "MAT_Hand_Body",
+            "MAT_Hand_JointPad",
+            "MAT_Hand_Nail"
+          ]
+        },
+        "Pinky_Prox": {
+          "tris": 128,
+          "materials": [
+            "MAT_Hand_Body",
+            "MAT_Hand_JointPad"
+          ]
+        },
+        "Pinky_Mid": {
+          "tris": 128,
+          "materials": [
+            "MAT_Hand_Body",
+            "MAT_Hand_JointPad"
+          ]
+        },
+        "Pinky_Dist": {
+          "tris": 212,
+          "materials": [
+            "MAT_Hand_Body",
+            "MAT_Hand_JointPad",
+            "MAT_Hand_Nail"
+          ]
+        },
+        "Thumb_Meta": {
+          "tris": 128,
+          "materials": [
+            "MAT_Hand_Body",
+            "MAT_Hand_JointPad"
+          ]
+        },
+        "Thumb_Prox": {
+          "tris": 128,
+          "materials": [
+            "MAT_Hand_Body",
+            "MAT_Hand_JointPad"
+          ]
+        },
+        "Thumb_Dist": {
+          "tris": 212,
+          "materials": [
+            "MAT_Hand_Body",
+            "MAT_Hand_JointPad",
+            "MAT_Hand_Nail"
+          ]
+        }
+      },
+      "issues": [],
+      "passed": true,
+      "version": "v1.1.0"
+    },
+    {
+      "asset": "vr_hand_right",
+      "glb": "assests/models/generated/vr_hand_right.glb",
+      "glb_bytes": 1063636,
+      "tri_budget": 4000,
+      "total_tris": 3192,
+      "mesh_count": 17,
+      "material_count": 5,
+      "materials": [
+        "MAT_Hand_Body",
+        "MAT_Hand_Cuff",
+        "MAT_Hand_CyanGlow",
+        "MAT_Hand_JointPad",
+        "MAT_Hand_Nail"
+      ],
+      "world_bounds_blender_z_up": {
+        "min": [
+          -0.0752,
+          -0.098,
+          -0.0354
+        ],
+        "max": [
+          0.0472,
+          0.1335,
+          0.0258
+        ],
+        "size": [
+          0.1223,
+          0.2315,
+          0.0612
+        ]
+      },
+      "vrihi_uv_check": {},
+      "per_mesh": {
+        "WristCuff": {
+          "tris": 336,
+          "materials": [
+            "MAT_Hand_Cuff",
+            "MAT_Hand_CyanGlow",
+            "MAT_Hand_JointPad"
+          ]
+        },
+        "Palm": {
+          "tris": 516,
+          "materials": [
+            "MAT_Hand_Body",
+            "MAT_Hand_CyanGlow",
+            "MAT_Hand_JointPad"
+          ]
+        },
+        "Index_Prox": {
+          "tris": 128,
+          "materials": [
+            "MAT_Hand_Body",
+            "MAT_Hand_JointPad"
+          ]
+        },
+        "Index_Mid": {
+          "tris": 128,
+          "materials": [
+            "MAT_Hand_Body",
+            "MAT_Hand_JointPad"
+          ]
+        },
+        "Index_Dist": {
+          "tris": 212,
+          "materials": [
+            "MAT_Hand_Body",
+            "MAT_Hand_JointPad",
+            "MAT_Hand_Nail"
+          ]
+        },
+        "Middle_Prox": {
+          "tris": 128,
+          "materials": [
+            "MAT_Hand_Body",
+            "MAT_Hand_JointPad"
+          ]
+        },
+        "Middle_Mid": {
+          "tris": 128,
+          "materials": [
+            "MAT_Hand_Body",
+            "MAT_Hand_JointPad"
+          ]
+        },
+        "Middle_Dist": {
+          "tris": 212,
+          "materials": [
+            "MAT_Hand_Body",
+            "MAT_Hand_JointPad",
+            "MAT_Hand_Nail"
+          ]
+        },
+        "Ring_Prox": {
+          "tris": 128,
+          "materials": [
+            "MAT_Hand_Body",
+            "MAT_Hand_JointPad"
+          ]
+        },
+        "Ring_Mid": {
+          "tris": 128,
+          "materials": [
+            "MAT_Hand_Body",
+            "MAT_Hand_JointPad"
+          ]
+        },
+        "Ring_Dist": {
+          "tris": 212,
+          "materials": [
+            "MAT_Hand_Body",
+            "MAT_Hand_JointPad",
+            "MAT_Hand_Nail"
+          ]
+        },
+        "Pinky_Prox": {
+          "tris": 128,
+          "materials": [
+            "MAT_Hand_Body",
+            "MAT_Hand_JointPad"
+          ]
+        },
+        "Pinky_Mid": {
+          "tris": 128,
+          "materials": [
+            "MAT_Hand_Body",
+            "MAT_Hand_JointPad"
+          ]
+        },
+        "Pinky_Dist": {
+          "tris": 212,
+          "materials": [
+            "MAT_Hand_Body",
+            "MAT_Hand_JointPad",
+            "MAT_Hand_Nail"
+          ]
+        },
+        "Thumb_Meta": {
+          "tris": 128,
+          "materials": [
+            "MAT_Hand_Body",
+            "MAT_Hand_JointPad"
+          ]
+        },
+        "Thumb_Prox": {
+          "tris": 128,
+          "materials": [
+            "MAT_Hand_Body",
+            "MAT_Hand_JointPad"
+          ]
+        },
+        "Thumb_Dist": {
+          "tris": 212,
+          "materials": [
+            "MAT_Hand_Body",
+            "MAT_Hand_JointPad",
+            "MAT_Hand_Nail"
+          ]
+        }
+      },
+      "issues": [],
+      "passed": true,
+      "version": "v1.1.0"
     }
   ]
 }

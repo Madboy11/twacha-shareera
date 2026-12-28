@@ -7,8 +7,12 @@ signal label_selected(index: int)
 signal ui_collider_hovered(collider: Object, hit_pos: Vector3)
 signal ui_collider_clicked(collider: Object, hit_pos: Vector3)
 signal info_panel_toggled(is_open: bool)
+signal hand_tracking_state_changed(is_left: bool, is_bare_hand: bool)
 
 const UI_LAYER_BIT: int = 16 # Physics layer 5 ("ui")
+const BARE_HAND_TRACKING_SOURCE_UNOBSTRUCTED: int = 1 # XRHandTracker.HAND_TRACKING_SOURCE_UNOBSTRUCTED
+const HAND_TRACKER_LEFT: StringName = &"/user/hand_tracker/left"
+const HAND_TRACKER_RIGHT: StringName = &"/user/hand_tracker/right"
 
 @export var move_speed: float = 2.6
 @export var snap_turn_deg: float = 30.0
@@ -34,6 +38,8 @@ const UI_LAYER_BIT: int = 16 # Physics layer 5 ("ui")
 @onready var right_aim_ray: MeshInstance3D = $RightController/AimRay
 @onready var left_raycast: RayCast3D = $LeftController/AimRayCast
 @onready var right_raycast: RayCast3D = $RightController/AimRayCast
+@onready var left_hand_visual: VRHandVisual = $LeftController/HandVisual
+@onready var right_hand_visual: VRHandVisual = $RightController/HandVisual
 @onready var info_panel: ControllerInfoPanel = $LeftController/InfoPanelMount/ControllerInfoPanel
 
 var zone_center: Vector2 = Vector2.ZERO
@@ -58,6 +64,12 @@ var _right_hit_col: Object = null
 var _right_hit_pos: Vector3 = Vector3.ZERO
 var _active_ui_col: Object = null
 var _info_panel_open: bool = true
+var _bare_hand_tracking_supported: bool = false
+var _bare_hand_tracking_enabled: bool = true
+var _left_bare_hand_mesh: Node3D = null
+var _right_bare_hand_mesh: Node3D = null
+var _left_bare_hand_active: bool = false
+var _right_bare_hand_active: bool = false
 
 
 func _ready() -> void:
@@ -72,6 +84,7 @@ func _ready() -> void:
 	if info_panel != null:
 		_info_panel_open = info_panel.open_by_default
 
+	_setup_optional_bare_hand_tracking()
 	_init_xr()
 	_enforce_head_bounds()
 
@@ -168,6 +181,10 @@ func _activate_vr() -> void:
 	right_aim_ray.visible = show_aim_ray
 	left_raycast.enabled = true
 	right_raycast.enabled = true
+	if left_hand_visual != null:
+		left_hand_visual.visible = not _left_bare_hand_active
+	if right_hand_visual != null:
+		right_hand_visual.visible = not _right_bare_hand_active
 
 	vr_mode_changed.emit(true)
 
@@ -187,6 +204,12 @@ func _activate_desktop() -> void:
 	right_aim_ray.visible = false
 	left_raycast.enabled = false
 	right_raycast.enabled = false
+	if left_hand_visual != null:
+		left_hand_visual.visible = false
+	if right_hand_visual != null:
+		right_hand_visual.visible = false
+	_set_bare_hand_visible(true, false)
+	_set_bare_hand_visible(false, false)
 
 	vr_mode_changed.emit(false)
 
@@ -251,6 +274,7 @@ func _process(delta: float) -> void:
 
 	if is_vr_active:
 		_process_vr_input(delta)
+		_update_hand_visuals()
 		_update_vr_label_rays()
 	else:
 		_process_desktop_move(delta)
@@ -531,6 +555,137 @@ func _enforce_head_bounds() -> bool:
 		global_position.x += clamped.x - head_xz.x
 		global_position.z += clamped.y - head_xz.y
 	return hit
+
+
+func get_hand_visual(is_left: bool) -> VRHandVisual:
+	return left_hand_visual if is_left else right_hand_visual
+
+
+func is_bare_hand_tracking_supported() -> bool:
+	return _bare_hand_tracking_supported
+
+
+func is_bare_hand_active(is_left: bool) -> bool:
+	return _left_bare_hand_active if is_left else _right_bare_hand_active
+
+
+func set_hand_tracking_enabled(enabled: bool) -> void:
+	_bare_hand_tracking_enabled = enabled
+	if not enabled:
+		_set_bare_hand_visible(true, false)
+		_set_bare_hand_visible(false, false)
+		if is_vr_active:
+			if left_hand_visual != null:
+				left_hand_visual.visible = true
+			if right_hand_visual != null:
+				right_hand_visual.visible = true
+
+
+func _setup_optional_bare_hand_tracking() -> void:
+	_bare_hand_tracking_supported = (
+		ClassDB.class_exists("OpenXRFbHandTrackingMesh")
+		and ClassDB.class_exists("XRHandTracker")
+	)
+	if not _bare_hand_tracking_supported:
+		return
+	var mesh_ext_on: bool = bool(ProjectSettings.get_setting("xr/openxr/extensions/meta/hand_tracking_mesh", false))
+	if not mesh_ext_on:
+		return
+	if _left_bare_hand_mesh != null or _right_bare_hand_mesh != null:
+		return
+
+	var bare_mat := StandardMaterial3D.new()
+	bare_mat.albedo_color = Color(0.18, 0.36, 0.54, 0.88)
+	bare_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bare_mat.roughness = 0.28
+	bare_mat.metallic = 0.14
+	bare_mat.emission_enabled = true
+	bare_mat.emission = Color(0.12, 0.56, 0.82, 1.0)
+	bare_mat.emission_energy_multiplier = 0.35
+
+	_left_bare_hand_mesh = _create_bare_hand_node(true, bare_mat)
+	_right_bare_hand_mesh = _create_bare_hand_node(false, bare_mat)
+
+
+func _create_bare_hand_node(is_left: bool, mat: StandardMaterial3D) -> Node3D:
+	var tracker_name: StringName = HAND_TRACKER_LEFT if is_left else HAND_TRACKER_RIGHT
+	var tracker_node := XRNode3D.new()
+	tracker_node.name = "LeftBareHandTracker" if is_left else "RightBareHandTracker"
+	tracker_node.tracker = tracker_name
+	tracker_node.pose = &"default"
+	tracker_node.show_when_tracked = false
+	tracker_node.visible = false
+	add_child(tracker_node)
+
+	var inst: Object = ClassDB.instantiate("OpenXRFbHandTrackingMesh")
+	if not (inst is Node3D):
+		tracker_node.queue_free()
+		return null
+	var mesh_node := inst as Node3D
+	mesh_node.name = "LeftBareHandMesh" if is_left else "RightBareHandMesh"
+	mesh_node.set("hand", 0 if is_left else 1)
+	mesh_node.set("material", mat)
+	tracker_node.add_child(mesh_node)
+
+	if ClassDB.class_exists("XRHandModifier3D"):
+		var mod_obj: Object = ClassDB.instantiate("XRHandModifier3D")
+		if mod_obj is Node:
+			var mod_node := mod_obj as Node
+			mod_node.name = "HandModifier"
+			mod_node.set("hand_tracker", tracker_name)
+			mesh_node.add_child(mod_node)
+
+	return tracker_node
+
+
+func _set_bare_hand_visible(is_left: bool, show_bare: bool) -> void:
+	var mesh_node: Node3D = _left_bare_hand_mesh if is_left else _right_bare_hand_mesh
+	if mesh_node != null:
+		mesh_node.visible = show_bare
+	var prev: bool = _left_bare_hand_active if is_left else _right_bare_hand_active
+	if is_left:
+		_left_bare_hand_active = show_bare
+	else:
+		_right_bare_hand_active = show_bare
+	if prev != show_bare:
+		hand_tracking_state_changed.emit(is_left, show_bare)
+
+
+func _query_tracker_bare_hand(tracker_name: StringName) -> bool:
+	if not _bare_hand_tracking_supported or not _bare_hand_tracking_enabled:
+		return false
+	var tracker: Variant = XRServer.get_tracker(tracker_name)
+	if tracker == null or not (tracker is Object):
+		return false
+	var tobj := tracker as Object
+	if not tobj.is_class("XRHandTracker"):
+		return false
+	var has_data: bool = bool(tobj.get("has_tracking_data"))
+	var src: int = int(tobj.get("hand_tracking_source"))
+	return has_data and src == BARE_HAND_TRACKING_SOURCE_UNOBSTRUCTED
+
+
+func _update_hand_visuals() -> void:
+	var left_bare: bool = _query_tracker_bare_hand(HAND_TRACKER_LEFT)
+	var right_bare: bool = _query_tracker_bare_hand(HAND_TRACKER_RIGHT)
+	_set_bare_hand_visible(true, left_bare and _left_bare_hand_mesh != null)
+	_set_bare_hand_visible(false, right_bare and _right_bare_hand_mesh != null)
+
+	if left_hand_visual != null:
+		left_hand_visual.visible = not _left_bare_hand_active
+		if left_hand_visual.visible:
+			var lt: float = left_controller.get_float("trigger")
+			var lg: float = left_controller.get_float("grip")
+			var ltouch: float = 1.0 if left_controller.is_button_pressed("primary_touch") else 0.0
+			left_hand_visual.set_input_values(lt, lg, ltouch)
+
+	if right_hand_visual != null:
+		right_hand_visual.visible = not _right_bare_hand_active
+		if right_hand_visual.visible:
+			var rt: float = right_controller.get_float("trigger")
+			var rg: float = right_controller.get_float("grip")
+			var rtouch: float = 1.0 if right_controller.is_button_pressed("primary_touch") else 0.0
+			right_hand_visual.set_input_values(rt, rg, rtouch)
 
 
 func pulse_controller_haptic(amplitude: float, duration_sec: float) -> void:
