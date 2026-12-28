@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/chapter_data.gd" id="1_chapter"]
+
+[resource]
+script = ExtResource("1_chapter")
+id = "ch02_intro_twacha"
+number = 2
+title = "SCENE 2 – INTRODUCTION TO TWACHA"
+subtitle = "Formation of Twacha • (सु. शा. ४/४)"
+station_type = "intro_milk"
+focus_layer_index = -1
+default_explode = 0.35
+shloka_text = "तस्य खल्वेवं प्रवृत्तस्य\nशुक्रशोणितस्याभिपच्यमानस्य\nक्षीरस्येव सन्तानिकाः\nसप्त त्वचो भवन्ति ॥"
+citation = "(सु. शा. ४/४)"
+narration_text = "Twacha is the outer protective covering of the body.\nAccording to Acharya Sushruta, Twacha is formed during fetal development from the properly processed Shukra and Shonita, just as multiple layers form over boiling milk.\nNow display the complete Sanskrit verse.\nAcharya Sushruta explains that seven distinct layers of Twacha are formed during embryological development."
+summary = "Twacha is the outer protective covering of the body. According to Acharya Sushruta, Twacha is formed during fetal development from the properly processed Shukra and Shonita, just as multiple layers form over boiling milk."
+animation_note = ""
+vrihi_numerator = 0
+vrihi_denominator = 1
+vrihi_grain_count = 0
+vrihi_note = ""
+disease_labels = PackedStringArray()
+disease_texture_paths = PackedStringArray()
+shloka_audio_path = "res://assests/audio/shlokas/ch02_shloka.ogg"
+narration_audio_path = "res://assests/audio/narration/ch02_narration.ogg"
+cue_texts = {
+"enter_far": "Introduction to Twacha — observe the boiling milk analogy (Kshira-Santana).",
+"enter_near": "Move closer to inspect how seven distinct skin layers form sequentially.",
+"leave_near": "Returning to chamber view of Twacha formation.",
+"explode_open": "Peeling skin layers apart, just like cream layers over boiling milk.",
+"explode_close": "Folding the Twacha layers back together.",
+"layer_isolated": "Highlighting one developing Twacha layer in focus.",
+"rotate_inspect": "Rotating the skin formation model to inspect depth.",
+"vrihi_sliced": "Each layer will next be measured as a fraction of a Vrihi rice grain."
+}

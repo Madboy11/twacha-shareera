@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/chapter_data.gd" id="1_chapter"]
+
+[resource]
+script = ExtResource("1_chapter")
+id = "ch09_vedini"
+number = 9
+title = "SCENE 9 – VEDINI TWACHA"
+subtitle = "Layer 5 • one-fifth of a Vrihi (1/5)"
+station_type = "layer_focus"
+focus_layer_index = 4
+default_explode = 0.55
+shloka_text = "पञ्चमी वेदिनी नाम\nव्रीहिपञ्चभागप्रमाणा\nकुष्ठविसर्पाधिष्ठाना॥"
+citation = "(सु. शा. ४/४)"
+narration_text = "This is the fifth layer of the skin, known as Vedini Twacha.\nThe word 'Vedini' means the layer responsible for sensation or perception. It is associated with the feeling of pain, touch, and other sensory stimuli.\nAccording to Acharya Sushruta, the thickness of this layer is one-fifth of a Vrihi (rice grain), making it thicker than the outer four layers.\nAcharya Sushruta states that Kushtha (various skin disorders) and Visarpa (rapidly spreading inflammatory skin disease) originate from this layer"
+summary = "This is the fifth layer of the skin, known as Vedini Twacha. The word 'Vedini' means the layer responsible for sensation or perception. It is associated with the feeling of pain, touch, and other sensory stimuli."
+animation_note = "Rice grain\n↓\nDivides into 5 equal parts\n↓\nOne part glows"
+vrihi_numerator = 1
+vrihi_denominator = 5
+vrihi_grain_count = 1
+vrihi_note = "one-fifth of a Vrihi (1/5)"
+disease_labels = PackedStringArray("Kushtha", "Kushtha", "Kushtha", "Kushtha", "Visarpa")
+disease_texture_paths = PackedStringArray("res://assests/textures/diseases/vedini/kushtha_01.png", "res://assests/textures/diseases/vedini/kushtha_02.png", "res://assests/textures/diseases/vedini/kushtha_03.png", "res://assests/textures/diseases/vedini/kushtha_04.png", "res://assests/textures/diseases/vedini/visarpa_01.png")
+shloka_audio_path = "res://assests/audio/shlokas/ch09_shloka.ogg"
+narration_audio_path = "res://assests/audio/narration/ch09_narration.ogg"
+cue_texts = {
+"enter_far": "Layer 5: VEDINI TWACHA — thickness one-fifth of a Vrihi (1/5).",
+"enter_near": "Inspecting VEDINI TWACHA up close. Associated diseases: Kushtha, Visarpa.",
+"leave_near": "Stepping back from VEDINI TWACHA to view surrounding layers.",
+"explode_open": "Layers separated to reveal VEDINI TWACHA clearly.",
+"explode_close": "Skin layers closed back together around VEDINI TWACHA.",
+"layer_isolated": "Isolating VEDINI TWACHA (one-fifth of a Vrihi (1/5)). Surrounding layers are translucent.",
+"rotate_inspect": "Rotating VEDINI TWACHA to inspect thickness and depth.",
+"vrihi_sliced": "Vrihi scale active for VEDINI TWACHA: one-fifth of a Vrihi (1/5)."
+}

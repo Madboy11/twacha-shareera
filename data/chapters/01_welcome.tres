@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/chapter_data.gd" id="1_chapter"]
+
+[resource]
+script = ExtResource("1_chapter")
+id = "ch01_welcome"
+number = 1
+title = "SCENE 1 – WELCOME SCREEN"
+subtitle = "Seven Layers of Skin According to Acharya Sushruta"
+station_type = "body_hub"
+focus_layer_index = -1
+default_explode = 0.0
+shloka_text = ""
+citation = ""
+narration_text = "Welcome to this Virtual Reality module on Twacha Sharir.\nIn this experience, you will learn the seven layers of skin described by Acharya Sushruta, their thickness, functions, and diseases associated with each layer."
+summary = "TWACHA SHARIR — Seven Layers of Skin According to Acharya Sushruta. Walk closer to inspect and select any of the 12 chapters."
+animation_note = ""
+vrihi_numerator = 0
+vrihi_denominator = 1
+vrihi_grain_count = 0
+vrihi_note = ""
+disease_labels = PackedStringArray()
+disease_texture_paths = PackedStringArray()
+shloka_audio_path = ""
+narration_audio_path = "res://assests/audio/narration/ch01_narration.ogg"
+cue_texts = {
+"enter_far": "TWACHA SHARIR — walk closer to bring the anatomy chamber into study scale.",
+"enter_near": "Now in near study mode. Select any chapter panel around the body to explore the seven layers.",
+"leave_near": "Stepping back to overview scale. Return closer whenever you want to inspect details.",
+"explode_open": "Layers separated outward from Avabhasini to Mamsadhara.",
+"explode_close": "Skin layers assembled together into a single block.",
+"layer_isolated": "Layer isolated while surrounding layers dim for clarity.",
+"rotate_inspect": "Rotating the anatomical model for 360-degree inspection.",
+"vrihi_sliced": "Vrihi Pramana divides a rice grain to compare skin layer thicknesses."
+}

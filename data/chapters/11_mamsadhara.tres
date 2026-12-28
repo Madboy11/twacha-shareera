@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/chapter_data.gd" id="1_chapter"]
+
+[resource]
+script = ExtResource("1_chapter")
+id = "ch11_mamsadhara"
+number = 11
+title = "SCENE 11 – MAMSADHARA TWACHA"
+subtitle = "Layer 7 • two Vrihi (rice grains) (2 Vrihi)"
+station_type = "layer_focus"
+focus_layer_index = 6
+default_explode = 0.55
+shloka_text = "सप्तमी मांसधरा नाम\nद्विव्रीहिप्रमाणा\nभगन्दरविद्रध्यर्शोऽधिष्ठाना॥"
+citation = "(सु. शा. ४/४)"
+narration_text = "This is the seventh and deepest layer of the skin, known as Mamsadhara Twacha.\nThe word 'Mamsadhara' means the layer that supports and holds the underlying muscles (Mamsa Dhatu).\nAccording to Acharya Sushruta, this layer has a thickness of two Vrihi (rice grains), making it the thickest of all the seven layers of Twacha.\nAcharya Sushruta states that diseases such as Bhagandara , Vidradhi , and Arsha originate from this layer."
+summary = "This is the seventh and deepest layer of the skin, known as Mamsadhara Twacha. The word 'Mamsadhara' means the layer that supports and holds the underlying muscles (Mamsa Dhatu)."
+animation_note = "2 Rice grain"
+vrihi_numerator = 2
+vrihi_denominator = 1
+vrihi_grain_count = 2
+vrihi_note = "two Vrihi (rice grains) (2 Vrihi)"
+disease_labels = PackedStringArray("Bhagandara", "Bhagandara", "Vidhradi", "Arsha")
+disease_texture_paths = PackedStringArray("res://assests/textures/diseases/mamsadhara/bhagandara_01.png", "res://assests/textures/diseases/mamsadhara/bhagandara_02.png", "res://assests/textures/diseases/mamsadhara/vidhradi_01.png", "res://assests/textures/diseases/mamsadhara/arsha_01.png")
+shloka_audio_path = "res://assests/audio/shlokas/ch11_shloka.ogg"
+narration_audio_path = "res://assests/audio/narration/ch11_narration.ogg"
+cue_texts = {
+"enter_far": "Layer 7: MAMSADHARA TWACHA — thickness two Vrihi (rice grains) (2 Vrihi).",
+"enter_near": "Inspecting MAMSADHARA TWACHA up close. Associated diseases: Bhagandara, Vidhradi, Arsha.",
+"leave_near": "Stepping back from MAMSADHARA TWACHA to view surrounding layers.",
+"explode_open": "Layers separated to reveal MAMSADHARA TWACHA clearly.",
+"explode_close": "Skin layers closed back together around MAMSADHARA TWACHA.",
+"layer_isolated": "Isolating MAMSADHARA TWACHA (two Vrihi (rice grains) (2 Vrihi)). Surrounding layers are translucent.",
+"rotate_inspect": "Rotating MAMSADHARA TWACHA to inspect thickness and depth.",
+"vrihi_sliced": "Vrihi scale active for MAMSADHARA TWACHA: two Vrihi (rice grains) (2 Vrihi)."
+}

@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/chapter_data.gd" id="1_chapter"]
+
+[resource]
+script = ExtResource("1_chapter")
+id = "ch10_rohini"
+number = 10
+title = "SCENE 10 – ROHINI TWACHA"
+subtitle = "Layer 6 • equal to one Vrihi (rice grain)"
+station_type = "layer_focus"
+focus_layer_index = 5
+default_explode = 0.55
+shloka_text = "षष्ठी रोहिणी नाम\nव्रीहिप्रमाणा\nग्रन्थ्यपच्यर्बुदश्लीपदगलगण्डाधिष्ठाना॥"
+citation = "(सु. शा. ४/४)"
+narration_text = "This is the sixth layer of the skin, known as Rohini Twacha.\nThe word 'Rohini' means the layer that promotes healing and growth. It plays an important role in tissue repair and regeneration.\nAccording to Acharya Sushruta, the thickness of this layer is equal to one Vrihi (rice grain), making it one of the deeper and thicker layers of the skin.\nAcharya Sushruta states that diseases such as Granthi, Apachi, Arbuda, Shlipada and Galaganda originate from this layer"
+summary = "This is the sixth layer of the skin, known as Rohini Twacha. The word 'Rohini' means the layer that promotes healing and growth. It plays an important role in tissue repair and regeneration."
+animation_note = "Rice grain\n↓\nDivides into 5 equal parts\n↓\nOne part glow"
+vrihi_numerator = 1
+vrihi_denominator = 1
+vrihi_grain_count = 1
+vrihi_note = "equal to one Vrihi (rice grain)"
+disease_labels = PackedStringArray("Granthi", "Granthi", "Apachi", "Arbuda -Neoplasm", "Shlipada – Filariasis", "Galaganda – Goitre")
+disease_texture_paths = PackedStringArray("res://assests/textures/diseases/rohini/granthi_01.png", "res://assests/textures/diseases/rohini/granthi_02.png", "res://assests/textures/diseases/rohini/apachi_01.png", "res://assests/textures/diseases/rohini/arbuda_01.png", "res://assests/textures/diseases/rohini/shlipada_01.png", "res://assests/textures/diseases/rohini/galaganda_01.png")
+shloka_audio_path = "res://assests/audio/shlokas/ch10_shloka.ogg"
+narration_audio_path = "res://assests/audio/narration/ch10_narration.ogg"
+cue_texts = {
+"enter_far": "Layer 6: ROHINI TWACHA — thickness equal to one Vrihi (rice grain).",
+"enter_near": "Inspecting ROHINI TWACHA up close. Associated diseases: Granthi, Apachi, Arbuda -Neoplasm, Shlipada – Filariasis, Galaganda – Goitre.",
+"leave_near": "Stepping back from ROHINI TWACHA to view surrounding layers.",
+"explode_open": "Layers separated to reveal ROHINI TWACHA clearly.",
+"explode_close": "Skin layers closed back together around ROHINI TWACHA.",
+"layer_isolated": "Isolating ROHINI TWACHA (equal to one Vrihi (rice grain)). Surrounding layers are translucent.",
+"rotate_inspect": "Rotating ROHINI TWACHA to inspect thickness and depth.",
+"vrihi_sliced": "Vrihi scale active for ROHINI TWACHA: equal to one Vrihi (rice grain)."
+}

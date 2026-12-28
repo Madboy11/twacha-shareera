@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/chapter_data.gd" id="1_chapter"]
+
+[resource]
+script = ExtResource("1_chapter")
+id = "ch04_vrihi_pramana"
+number = 4
+title = "SCENE 4 – VRIHI PRAMANA"
+subtitle = "Vrihi = Rice Grain • First Layer = 1/18 Vrihi"
+station_type = "vrihi_intro"
+focus_layer_index = -1
+default_explode = 0.0
+shloka_text = ""
+citation = ""
+narration_text = "Before understanding the seven layers of Twacha, let us first understand Vrihi Pramana.\nIn Ayurveda, body structures were measured using naturally available objects. One such unit was Vrihi, meaning a rice grain.\nAcharya Sushruta expressed the thickness of every skin layer as a fraction of a rice grain.\nAs we move deeper into the skin, each successive layer becomes thicker."
+summary = "Vrihi = Rice Grain\nTraditional Unit of Measurement\n1 Rice Grain\n↓\n18 Parts\n↓\nFirst Layer\n= 1/18 Vrihi"
+animation_note = "Rice grain\n↓\nDivides into 18 equal parts\n↓\nOne part glows."
+vrihi_numerator = 1
+vrihi_denominator = 18
+vrihi_grain_count = 1
+vrihi_note = "1/18 Vrihi"
+disease_labels = PackedStringArray()
+disease_texture_paths = PackedStringArray()
+shloka_audio_path = ""
+narration_audio_path = "res://assests/audio/narration/ch04_narration.ogg"
+cue_texts = {
+"enter_far": "Vrihi Pramana — traditional unit of measurement based on a rice grain.",
+"enter_near": "Inspect the rice grain scale: 1 Rice Grain divided into 18 parts equals 1/18 Vrihi.",
+"leave_near": "Stepping back from the Vrihi scale.",
+"explode_open": "Separating the seven layers beside the Vrihi reference grain.",
+"explode_close": "Closing the reference stack back to assembled form.",
+"layer_isolated": "Comparing the active layer against the Vrihi rice grain.",
+"rotate_inspect": "Rotating the Vrihi rice grain to inspect the division scale.",
+"vrihi_sliced": "1 Rice Grain divided into 18 equal parts — one part glows as 1/18 Vrihi."
+}

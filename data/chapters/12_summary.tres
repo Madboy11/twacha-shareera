@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/chapter_data.gd" id="1_chapter"]
+
+[resource]
+script = ExtResource("1_chapter")
+id = "ch12_summary"
+number = 12
+title = "SCENE 12 – SUMMARY"
+subtitle = "Seven Layers Recap & Reference Table"
+station_type = "summary"
+focus_layer_index = -1
+default_explode = 0.0
+shloka_text = ""
+citation = ""
+narration_text = "You have now explored the seven layers of Twacha as described by Acharya Sushruta. Each layer possesses a distinct thickness, anatomical significance, and disease association. This classical understanding reflects the remarkable depth of Ayurvedic anatomical knowledge and forms the foundation for understanding skin pathology in Ayurveda."
+summary = "Avabhasini | 1/18 | Sidhma, Padmakantaka\nLohita | 1/16 | Tilakalaka, Nyaccha, Vyanga\nShweta | 1/12 | Charmadala, Ajagallika, Mashaka\nTamra | 1/8 | Kilasa, Kushtha\nVedini | 1/5 | Kushtha, Visarpa\nRohini | 1 Vrihi | Granthi, Apachi, Arbuda, Shlipada, Galaganda\nMamsadhara | 2 Vrihi | Bhagandara, Vidradhi, Arsha"
+animation_note = "All seven layers assemble together. Each layer lights up sequentially."
+vrihi_numerator = 0
+vrihi_denominator = 1
+vrihi_grain_count = 0
+vrihi_note = ""
+disease_labels = PackedStringArray()
+disease_texture_paths = PackedStringArray()
+shloka_audio_path = ""
+narration_audio_path = "res://assests/audio/narration/ch12_narration.ogg"
+cue_texts = {
+"enter_far": "SCENE 12 – SUMMARY — all seven layers of Twacha assembled together.",
+"enter_near": "Watch each layer light up sequentially from Avabhasini to Mamsadhara.",
+"leave_near": "Stepping back to view the complete summary chamber.",
+"explode_open": "Expanding all seven layers to review thicknesses from 1/18 to 2 Vrihi.",
+"explode_close": "Assembling all seven layers together for the final summary.",
+"layer_isolated": "Highlighting a single layer from the summary table.",
+"rotate_inspect": "Rotating the assembled skin block for final review.",
+"vrihi_sliced": "Comparing relative thicknesses from 1/18 Vrihi up to 2 Vrihi."
+}

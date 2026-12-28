@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/chapter_data.gd" id="1_chapter"]
+
+[resource]
+script = ExtResource("1_chapter")
+id = "ch07_shweta"
+number = 7
+title = "SCENE 7 – SHWETA TWACHA"
+subtitle = "Layer 3 • one-twelveth of a Vrihi (1/12)"
+station_type = "layer_focus"
+focus_layer_index = 2
+default_explode = 0.55
+shloka_text = "तृतीया श्वेता नाम\nव्रीहिद्वादशभागप्रमाणा\nचर्मदलाजगल्लिकामषकाधिष्ठाना॥"
+citation = "(सु. शा. ४/४)"
+narration_text = "This is the third layer known as Shweta Twacha.\nShweta means white.\nIts thickness is one-twelveth of a Vrihi.\nDiseases associated with this layer include: Ajagallika , Charmadala , Mashak"
+summary = "This is the third layer known as Shweta Twacha. Shweta means white."
+animation_note = "Rice grain\n↓\nDivides into 12 equal parts\n↓\nOne part glow"
+vrihi_numerator = 1
+vrihi_denominator = 12
+vrihi_grain_count = 1
+vrihi_note = "one-twelveth of a Vrihi (1/12)"
+disease_labels = PackedStringArray("Charmadala", "Charmadala", "Ajagallika", "Ajagallika", "Mashak")
+disease_texture_paths = PackedStringArray("res://assests/textures/diseases/shweta/charmadala_01.png", "res://assests/textures/diseases/shweta/charmadala_02.png", "res://assests/textures/diseases/shweta/ajagallika_01.png", "res://assests/textures/diseases/shweta/ajagallika_02.png", "res://assests/textures/diseases/shweta/mashak_01.png")
+shloka_audio_path = "res://assests/audio/shlokas/ch07_shloka.ogg"
+narration_audio_path = "res://assests/audio/narration/ch07_narration.ogg"
+cue_texts = {
+"enter_far": "Layer 3: SHWETA TWACHA — thickness one-twelveth of a Vrihi (1/12).",
+"enter_near": "Inspecting SHWETA TWACHA up close. Associated diseases: Charmadala, Ajagallika, Mashak.",
+"leave_near": "Stepping back from SHWETA TWACHA to view surrounding layers.",
+"explode_open": "Layers separated to reveal SHWETA TWACHA clearly.",
+"explode_close": "Skin layers closed back together around SHWETA TWACHA.",
+"layer_isolated": "Isolating SHWETA TWACHA (one-twelveth of a Vrihi (1/12)). Surrounding layers are translucent.",
+"rotate_inspect": "Rotating SHWETA TWACHA to inspect thickness and depth.",
+"vrihi_sliced": "Vrihi scale active for SHWETA TWACHA: one-twelveth of a Vrihi (1/12)."
+}

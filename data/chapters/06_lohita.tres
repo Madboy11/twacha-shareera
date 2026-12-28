@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/chapter_data.gd" id="1_chapter"]
+
+[resource]
+script = ExtResource("1_chapter")
+id = "ch06_lohita"
+number = 6
+title = "SCENE 6 – LOHITA TWACHA"
+subtitle = "Layer 2 • one-sixteenth of a Vrihi (1/16)"
+station_type = "layer_focus"
+focus_layer_index = 1
+default_explode = 0.55
+shloka_text = "द्वितीया लोहिता नाम\nव्रीहिषोडशभागप्रमाणा\nतिलकालकन्यच्छव्यङ्गाधिष्ठाना॥"
+citation = "(सु. शा. ४/४)"
+narration_text = "This is the second layer known as Lohita Twacha.\nLohita means red.\nIts thickness is one-sixteenth of a Vrihi.\nDiseases associated with this layer include- Tilakalaka, Nyaccha , Vyanga."
+summary = "This is the second layer known as Lohita Twacha. Lohita means red."
+animation_note = "Rice grain\n↓\nDivides into 16 equal parts\n↓\nOne part glows"
+vrihi_numerator = 1
+vrihi_denominator = 16
+vrihi_grain_count = 1
+vrihi_note = "one-sixteenth of a Vrihi (1/16)"
+disease_labels = PackedStringArray("Tilakalaka", "Tilakalaka", "Nyaccha", "Vyanga")
+disease_texture_paths = PackedStringArray("res://assests/textures/diseases/lohita/tilakalaka_01.png", "res://assests/textures/diseases/lohita/tilakalaka_02.png", "res://assests/textures/diseases/lohita/nyaccha_01.png", "res://assests/textures/diseases/lohita/vyanga_01.png")
+shloka_audio_path = "res://assests/audio/shlokas/ch06_shloka.ogg"
+narration_audio_path = "res://assests/audio/narration/ch06_narration.ogg"
+cue_texts = {
+"enter_far": "Layer 2: LOHITA TWACHA — thickness one-sixteenth of a Vrihi (1/16).",
+"enter_near": "Inspecting LOHITA TWACHA up close. Associated diseases: Tilakalaka, Nyaccha, Vyanga.",
+"leave_near": "Stepping back from LOHITA TWACHA to view surrounding layers.",
+"explode_open": "Layers separated to reveal LOHITA TWACHA clearly.",
+"explode_close": "Skin layers closed back together around LOHITA TWACHA.",
+"layer_isolated": "Isolating LOHITA TWACHA (one-sixteenth of a Vrihi (1/16)). Surrounding layers are translucent.",
+"rotate_inspect": "Rotating LOHITA TWACHA to inspect thickness and depth.",
+"vrihi_sliced": "Vrihi scale active for LOHITA TWACHA: one-sixteenth of a Vrihi (1/16)."
+}

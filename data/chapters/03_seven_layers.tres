@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/chapter_data.gd" id="1_chapter"]
+
+[resource]
+script = ExtResource("1_chapter")
+id = "ch03_seven_layers"
+number = 3
+title = "SCENE 3 – INTRODUCTION OF SEVEN LAYERS"
+subtitle = "1.Avabhasini • 2.Lohita • 3.Shweta • 4.Tamra • 5.Vedini • 6.Rohini • 7.Mamsadhara"
+station_type = "scroll_layers"
+focus_layer_index = -1
+default_explode = 0.6
+shloka_text = "तस्य खल्वेवं प्रवृत्तस्य शुक्रशोणितस्याभिपच्यमानस्य क्षीरस्येव सन्तानिकाः सप्त त्वचो भवन्ति ।\nतासां प्रथमाऽवभासिनी नाम, या सर्ववर्णानवभासयति पञ्चविधां च छायां प्रकाशयति। सा व्रीहेरष्टादशभागप्रमाणा सिध्मपद्मकण्टकाधिष्ठाना;\nद्वितीया लोहिता नाम, व्रीहिषोडशभागप्रमाणा, तिलकालकन्यच्छव्यङ्गाधिष्ठाना;\nतृतीया श्वेता नाम, व्रीहिद्वादशभागप्रमाणा, चर्मदलाजगल्लिकामषकाधिष्ठाना;\nचतुर्थी ताम्रा नामS, व्रीहेरष्टभागप्रमाणा, विविधकिलासकुष्ठाधिष्ठाना;\nपञ्चमी वेदिनी नाम, व्रीहिपञ्चभागप्रमाणा, कुष्ठविसर्पाधिष्ठाना;\nषष्ठी रोहिणी नाम, व्रीहिप्रमाणा, ग्रन्थ्यपच्यर्बुदश्लीपदगलगण्डाधिष्ठाना;\nसप्तमी मांसधरा नाम, द्विव्रीहिप्रमाणा, भगन्दरविद्रध्यर्शोऽधिष्ठाना॥"
+citation = "(सु. शा. ४/४)"
+narration_text = "According to Acharya Sushruta, these seven layers differ in thickness and each layer is the site of specific diseases."
+summary = "According to Acharya Sushruta, these seven layers differ in thickness and each layer is the site of specific diseases."
+animation_note = ""
+vrihi_numerator = 0
+vrihi_denominator = 1
+vrihi_grain_count = 0
+vrihi_note = ""
+disease_labels = PackedStringArray()
+disease_texture_paths = PackedStringArray()
+shloka_audio_path = "res://assests/audio/shlokas/ch03_shloka.ogg"
+narration_audio_path = "res://assests/audio/narration/ch03_narration.ogg"
+cue_texts = {
+"enter_far": "Complete Sanskrit description of the seven layers of Twacha on the scroll.",
+"enter_near": "Reading range reached. Scroll through the full verse listing all seven layers.",
+"leave_near": "Stepping back from the Sanskrit scroll to view the full chamber.",
+"explode_open": "All seven layers separated in order from 1.Avabhasini to 7.Mamsadhara.",
+"explode_close": "All seven layers stacked back together.",
+"layer_isolated": "Isolating the selected layer from the seven-layer sequence.",
+"rotate_inspect": "Rotating the seven-layer skin stack for cross-section comparison.",
+"vrihi_sliced": "The verse compares each layer thickness to a fraction of a Vrihi grain."
+}

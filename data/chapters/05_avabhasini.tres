@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/chapter_data.gd" id="1_chapter"]
+
+[resource]
+script = ExtResource("1_chapter")
+id = "ch05_avabhasini"
+number = 5
+title = "SCENE 5 – AVABHASINI TWACHA"
+subtitle = "Layer 1 • one-eighteenth of a Vrihi (1/18)"
+station_type = "layer_focus"
+focus_layer_index = 0
+default_explode = 0.55
+shloka_text = "प्रथमाऽवभासिनी नाम\nया सर्ववर्णानवभासयति\nपञ्चविधां च छायां प्रकाशयति।\nसा व्रीहेरष्टादशभागप्रमाणा\nसिध्मपद्मकण्टकाधिष्ठाना॥"
+citation = "(सु. शा. ४/४)"
+narration_text = "This is the first and outermost layer of the skin, known as Avabhasini Twacha.\nThe word Avabhasini means \"that which illuminates.\"\nIt is responsible for complexion, body glow, and the manifestation of the five types of Chhaya.\nIts thickness is one-eighteenth of a Vrihi.\nAccording to Sushruta, diseases such as Sidhma and Padmakantaka originate in this layer."
+summary = "This is the first and outermost layer of the skin, known as Avabhasini Twacha. The word Avabhasini means \"that which illuminates.\""
+animation_note = "Rice grain\n↓\nDivides into 18 equal parts\n↓\nOne part glows"
+vrihi_numerator = 1
+vrihi_denominator = 18
+vrihi_grain_count = 1
+vrihi_note = "one-eighteenth of a Vrihi (1/18)"
+disease_labels = PackedStringArray("Sidhma", "Sidhma", "Sidhma", "Padmakantaka")
+disease_texture_paths = PackedStringArray("res://assests/textures/diseases/avabhasini/sidhma_01.png", "res://assests/textures/diseases/avabhasini/sidhma_02.png", "res://assests/textures/diseases/avabhasini/sidhma_03.png", "res://assests/textures/diseases/avabhasini/padmakantaka_01.png")
+shloka_audio_path = "res://assests/audio/shlokas/ch05_shloka.ogg"
+narration_audio_path = "res://assests/audio/narration/ch05_narration.ogg"
+cue_texts = {
+"enter_far": "Layer 1: AVABHASINI TWACHA — thickness one-eighteenth of a Vrihi (1/18).",
+"enter_near": "Inspecting AVABHASINI TWACHA up close. Associated diseases: Sidhma, Padmakantaka.",
+"leave_near": "Stepping back from AVABHASINI TWACHA to view surrounding layers.",
+"explode_open": "Layers separated to reveal AVABHASINI TWACHA clearly.",
+"explode_close": "Skin layers closed back together around AVABHASINI TWACHA.",
+"layer_isolated": "Isolating AVABHASINI TWACHA (one-eighteenth of a Vrihi (1/18)). Surrounding layers are translucent.",
+"rotate_inspect": "Rotating AVABHASINI TWACHA to inspect thickness and depth.",
+"vrihi_sliced": "Vrihi scale active for AVABHASINI TWACHA: one-eighteenth of a Vrihi (1/18)."
+}
