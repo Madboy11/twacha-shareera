@@ -117,6 +117,6 @@
     "flows": ["FLOW-4"],
     "dependencies": ["TASK-11"],
     "specFilePath": ".agent/tasks/TASK-12.json",
-    "passes": false
+    "passes": true
   }
 ]

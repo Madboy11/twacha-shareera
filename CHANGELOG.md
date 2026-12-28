@@ -2,6 +2,47 @@
 
 All notable changes to **Twacha-Shareera** are documented in this file.
 
+## [1.0.0] - 2026-12-28
+
+Complete 12-scene *Twacha Sharir* VR learning module built across Milestones M1–M3 from `docs/VR Script 17- NOV-2026.pdf` (verbatim content preserved with zero silent edits; no AssetForge used).
+
+### Added
+- **PDF Assets, Verbatim Chapter Data & Director (M1):**
+  - Extracted and trimmed **30 clinical disease PNGs** across all 7 skin layers (`assests/textures/diseases/<layer_id>/`) plus `assests/textures/pdf_refs/scene03_sanskrit_scroll.png` (`data/disease_media.json`, `data/chapters_source_verbatim.json`).
+  - Added `scripts/data/chapter_data.gd` (`ChapterData` Resource), `tools/generate_chapters_tres.py`, and generated all 12 `data/chapters/01_welcome.tres` .. `12_summary.tres` resources with verbatim text, disease media pairings, 8 reactive cue keys per chapter, and reserved shloka/narration audio paths.
+  - Added `scripts/progress_store.gd` (versioned atomic temp + `.bak` + rename on `user://progress.cfg` with safe recovery) and `scripts/chapter_director.gd` (persistent zero-reload navigation, visited tracking, per-event cooldowns).
+- **Blender 5.3.1 Procedural 3D Hero Assets (M1):**
+  - Reproducible headless `bpy` scripts under `tools/blender/` (`qa_audit_and_export.py` + asset builders, `.gdignore`d from Godot) exporting `.blend` sources to `tools/blender_src/` and `+Y Up` GLBs to `assests/models/generated/` (`tools/blender/qa_report.json` `ALL_PASSED=True`):
+    - `skin_layers_block.glb` (`23,814 / 25,000` tris, `15` materials, 7 anatomical slabs + follicles, glands, vessels, nerves, adipose, muscle base)
+    - `surgical_forceps.glb` (`792 / 3,000` tris, pinch-tip pivot)
+    - `vrihi_grain.glb` (`1,872 / 4,000` tris, exact linear vertical UV mapping)
+    - `kshira_santana.glb` (`6,888 / 8,000` tris, *kadhai* vessel + milk + 3 *santanika* sheets)
+- **HarfBuzz Devanagari Shaping & Reusable UI/3D Components (M1):**
+  - Bundled **8 SIL OFL Noto TTFs** (`NotoSerifDevanagari`, `NotoSansDevanagariUI`, `NotoSerif`, `NotoSans` in Regular/Bold) in `assests/fonts/` for deterministic cross-platform `FontVariation` fallback chains.
+  - `ShlokaScrollPanel` (`scenes/components/shloka_scroll_panel.tscn`, `scripts/shloka_scroll_panel.gd`): opaque `SubViewport` + HarfBuzz rendering eliminating `Label3D` shirorekha splits in compact card and wide scroll modes.
+  - `SkinLayerBlock` (`scenes/components/skin_layer_block.tscn`, `scripts/skin_layer_block.gd`) + `VrihiDisplay` (`scenes/components/vrihi_display.tscn`, `scripts/vrihi_display.gd`) + Mobile Vulkan shaders (`skin_layer_focus.gdshader`, `skin_layer_opaque.gdshader`, `vrihi_division.gdshader` with `1.0 - UV.y` glTF V-flip handling).
+  - `DiseaseGalleryPanel` (`scenes/components/disease_gallery_panel.tscn`, `scripts/disease_gallery_panel.gd`): immediate unblurred display of 1–6 clinical photos per chapter with aspect-preserving framing and click-to-zoom modal.
+  - `ChapterControls` (`scenes/components/chapter_controls.tscn`, `scripts/chapter_controls.gd`): VR layer-5 (`"ui"`) dock (`‹ Prev`, `Hub`, `Next ›`, `Explode`/`Assemble`, slider, `Rot -`/`+`, `Replay`, `Audio ON`/`MUTED`) and desktop shortcuts (`P/H/N/E/M/Space/[/]`).
+  - `SummaryTablePanel` (`scenes/components/summary_table_panel.tscn`, `scripts/summary_table_panel.gd`): opaque `1440×820` `SubViewport` table with all 7 verbatim rows, glowing active-row sync, and click-to-jump hitboxes.
+- **Replaceable Shloka Audio & Reactive AudioDirector (M1):**
+  - Authored `tools/audio/generate_audio.py` generating **33 OGG Vorbis clips (`3.777 MB`, `480.69 s`)** and `data/audio_manifest.json`: 9 replaceable Sanskrit shlokas (`hi-IN-MadhurNeural`), 12 verbatim English narrations (`en-IN-NeerjaExpressiveNeural`), 8 reactive cues, 3 UI SFX, and 1 looping 12 s ambience bed. All 29 voice clips mastered via two-pass FFmpeg EBU R128 `loudnorm` (`-14.45` to `-13.96 LUFS`, `-2.25` to `-1.13 dBTP`).
+  - Added `default_bus_layout.tres` (`Master` hard limiter `-1.0 dB`, `Ambience` sidechain-ducked by `Voice`, `SFX`, `Voice`) and `scripts/audio_director.gd` (`.ogg`/`.wav` drop-in replacement, shloka protection, narration pause/resume, cooldown gating).
+- **All 12 Scenes Wired Inside Persistent Main Scene (M2):**
+  - Scenes `01`–`04`: `FloatingBody` hub with emerald visited dots, `KshiraSantanaProp` animation, wide `ShlokaScrollPanel` + `StationTextBoard` (`1..7` strip & `Vrihi = Rice Grain` vector arrow flow card), `SubtitleBar3D`, and `--chapter=` / `--near` CLI flags.
+  - Scenes `05`–`08`: `Avabhasini` (`1/18`, forceps peel, verbatim `Next Laye`), `Lohita` (`1/16`), `Shweta` (`1/12`, verbatim `one-twelveth` / `Mashak`), `Tamra` (`1/8`, copper highlight, verbatim `नामS`), with 15 immediate clinical photos.
+  - Scenes `09`–`12`: `Vedini` (`1/5`, nerve shimmer), `Rohini` (`1 Vrihi`, forceps peel, verbatim animation note card), `Mamsadhara` (`2 Vrihi`, stacked dual grains), and `Summary` (7-layer looping sequential gold light-up + clickable `SummaryTablePanel`).
+- **Full 12-Scene E2E Suite & Slim Quest 3 Export (M3):**
+  - Added `tests/test_twacha_all_scenes.gd` (`443 passed, 0 failed`, exit code `0`, zero `ObjectDB`/resource leaks) alongside component tests `tests/test_task{4..10}_*.gd`.
+  - Updated `export_presets.cfg` (`versionName="1.0.0"`, `versionCode=5`, `exclude_filter` stripping `.agent/*`, `docs/*`, `tools/*`, `tests/*`, `*.blend*`, 22 unused `pdf_refs/`, and unused raw models while keeping `scene03_sanskrit_scroll.png`).
+  - Built and verified `build/android/twacha-shareera-quest3-v1.0.0.apk` (gitignored, not pushed): `138M` (`144,009,579 bytes`), `com.twachashareera.vr`, `arm64-v8a`, `minSdkVersion=29`, `targetSdkVersion=36`, APK Signature Scheme v2 `Verifies` (cert SHA-256 `fc129bf496600e76f40090c4afcc7388cdc40e6851a17d97396381d2821f4cb7`, matching `v0.4.0`), file SHA-256 `a9484a32f02045b9730168e12d30f59387532fa2e28a2124cca946a10f56626d`, `858` `assets/` entries, zero forbidden files.
+
+### Changed
+- Reconciled `KEY_M` (Mute audio) vs `Tab` / `I` (Info panel toggle) in `scripts/vr_rig.gd` and `scripts/main_scene.gd`; kept `v0.4.0` room/obstacle/body-keepout collision bounds intact.
+- Tuned `project.godot` defaults to `1280×720`, `msaa_3d=1`, `import_etc2_astc=true`, `foveation_level=3`, `foveation_dynamic=true`, and registered `default_bus_layout.tres`.
+- Updated `README.md` with all 12 scenes, drop-in shloka audio replacement guide, Blender rebuild commands, SIL OFL font credits, Quest 3 QA checklist, and verbatim PDF discrepancy notes.
+
+---
+
 ## [0.4.0] - 2026-12-24
 
 ### Added
