@@ -38,11 +38,7 @@ const LAYER_NAMES_NUMBERED: PackedStringArray = [
 @onready var subtitle_toast: PanelContainer = $HUD/SubtitleToast
 @onready var subtitle_speaker_lbl: Label = $HUD/SubtitleToast/Margin/VBox/SpeakerLabel
 @onready var subtitle_text_lbl: Label = $HUD/SubtitleToast/Margin/VBox/TextLabel
-@onready var desktop_info_card: PanelContainer = $HUD/InfoCard
-@onready var desktop_status_label: Label = $HUD/InfoCard/Margin/VBox/StatusLabel
-@onready var desktop_title_label: Label = $HUD/InfoCard/Margin/VBox/TitleLabel
-@onready var desktop_subtitle_label: Label = $HUD/InfoCard/Margin/VBox/SubtitleLabel
-@onready var desktop_summary_label: Label = $HUD/InfoCard/Margin/VBox/SummaryLabel
+@onready var desktop_info_card: DesktopInfoCard = $HUD/InfoCard
 
 var _zone_center := Vector2.ZERO
 var _current_scene_index: int = 0
@@ -109,16 +105,10 @@ func _exit_tree() -> void:
 
 
 func _apply_hud_fonts() -> void:
-	if _ui_font_bold != null:
-		if desktop_title_label != null:
-			desktop_title_label.add_theme_font_override("font", _ui_font_bold)
-		if subtitle_speaker_lbl != null:
-			subtitle_speaker_lbl.add_theme_font_override("font", _ui_font_bold)
-	if _ui_font_reg != null:
-		if subtitle_text_lbl != null:
-			subtitle_text_lbl.add_theme_font_override("font", _ui_font_reg)
-		if desktop_summary_label != null:
-			desktop_summary_label.add_theme_font_override("font", _ui_font_reg)
+	if _ui_font_bold != null and subtitle_speaker_lbl != null:
+		subtitle_speaker_lbl.add_theme_font_override("font", _ui_font_bold)
+	if _ui_font_reg != null and subtitle_text_lbl != null:
+		subtitle_text_lbl.add_theme_font_override("font", _ui_font_reg)
 
 
 func _resolve_initial_chapter_index() -> int:
@@ -249,6 +239,10 @@ func _configure_labels() -> void:
 
 func _configure_directors() -> void:
 	audio_director.connect_to_chapter_director(chapter_director)
+	if vr_rig != null:
+		vr_rig.bind_audio_director(audio_director)
+	if desktop_info_card != null:
+		desktop_info_card.bind_audio_director(audio_director)
 	ChapterDirector.connect_listener_once(chapter_director.chapter_changed, _on_chapter_changed)
 	ChapterDirector.connect_listener_once(chapter_director.visited_updated, _on_visited_updated)
 	ChapterDirector.connect_listener_once(chapter_director.mute_changed, _on_mute_changed)
@@ -678,6 +672,11 @@ func _on_rig_label_selected(index: int) -> void:
 
 
 func _on_rig_ui_hovered(col: Object, hit_pos: Vector3) -> void:
+	var info_panel: ControllerInfoPanel = vr_rig.get_info_panel() if vr_rig != null else null
+	if info_panel != null and info_panel.is_open:
+		if info_panel.handle_ray_collider(col, false, hit_pos):
+			return
+		info_panel.clear_ray_hover()
 	if chapter_controls != null and chapter_controls.visible:
 		if chapter_controls.handle_ray_collider(col, false, hit_pos):
 			return
@@ -700,6 +699,11 @@ func _on_rig_ui_hovered(col: Object, hit_pos: Vector3) -> void:
 
 
 func _on_rig_ui_clicked(col: Object, hit_pos: Vector3) -> void:
+	var info_panel: ControllerInfoPanel = vr_rig.get_info_panel() if vr_rig != null else null
+	if info_panel != null and info_panel.is_open:
+		if info_panel.handle_ray_collider(col, true, hit_pos):
+			audio_director.play_sfx("select", 0.03)
+			return
 	if chapter_controls != null and chapter_controls.visible:
 		if chapter_controls.handle_ray_collider(col, true, hit_pos):
 			audio_director.play_sfx("select", 0.03)
@@ -722,25 +726,11 @@ func _on_chapter_selected(index: int) -> void:
 
 
 func _apply_scene_info(_index: int, chapter: ChapterData) -> void:
-	var entry: Dictionary = chapter.to_catalog_entry()
-	# NotoSans lacks U+2193 (down arrow); replace only for display Labels while ChapterData stays verbatim.
-	var display_summary: String = chapter.summary.replace("\n↓\n", " -> ")
-	if chapter.station_type == "summary":
-		display_summary = "Seven layers recap (1/18 to 2 Vrihi).\nSelect any row or 3D layer to jump directly."
-	entry["summary"] = display_summary
-
+	var total: int = chapter_director.get_chapter_count() if chapter_director != null else 12
 	if vr_rig != null:
-		vr_rig.set_scene_info(entry, true)
-
-	if desktop_status_label != null:
-		desktop_status_label.text = "ACTIVE SCENE  •  %02d / %02d" % [chapter.number, chapter_director.get_chapter_count()]
-		desktop_status_label.modulate = Color(0.32, 0.90, 1.0, 1.0)
-	if desktop_title_label != null:
-		desktop_title_label.text = chapter.title
-	if desktop_subtitle_label != null:
-		desktop_subtitle_label.text = chapter.subtitle
-	if desktop_summary_label != null:
-		desktop_summary_label.text = display_summary
+		vr_rig.set_chapter_data(chapter, true, total)
+	if desktop_info_card != null:
+		desktop_info_card.set_chapter_data(chapter, true, total)
 
 
 func _on_subtitle_changed(speaker: String, text: String) -> void:
@@ -780,13 +770,13 @@ func _on_vr_mode_changed(is_active: bool) -> void:
 	if hint_label != null:
 		hint_label.visible = not is_active and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED
 	if desktop_info_card != null:
-		desktop_info_card.visible = (not is_active) and vr_rig.is_info_panel_open()
+		desktop_info_card.set_open((not is_active) and vr_rig.is_info_panel_open(), true)
 	_set_subtitle_display(_subtitle_speaker, _subtitle_text)
 
 
 func _on_info_panel_toggled(is_open: bool) -> void:
 	if desktop_info_card != null and not vr_rig.is_vr_active:
-		desktop_info_card.visible = is_open
+		desktop_info_card.set_open(is_open, false)
 
 
 func _aim_chamber_lights(target: Vector3) -> void:

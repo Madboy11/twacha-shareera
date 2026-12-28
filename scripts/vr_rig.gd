@@ -83,6 +83,8 @@ func _ready() -> void:
 
 	if info_panel != null:
 		_info_panel_open = info_panel.open_by_default
+		if not info_panel.haptic_requested.is_connected(_on_info_panel_haptic):
+			info_panel.haptic_requested.connect(_on_info_panel_haptic)
 
 	_setup_optional_bare_hand_tracking()
 	_init_xr()
@@ -100,6 +102,24 @@ func configure_room_bounds(bounds: Rect2, obstacles: Array[Rect2], center: Vecto
 func set_scene_info(entry: Dictionary, is_active_scene: bool) -> void:
 	if info_panel != null:
 		info_panel.set_scene_info(entry, is_active_scene)
+
+
+func set_chapter_data(chapter: ChapterData, is_active_scene: bool = true, total_chapters: int = 12) -> void:
+	if info_panel != null:
+		info_panel.set_chapter_data(chapter, is_active_scene, total_chapters)
+
+
+func bind_audio_director(director: AudioDirector) -> void:
+	if info_panel != null:
+		info_panel.bind_audio_director(director)
+
+
+func get_info_panel() -> ControllerInfoPanel:
+	return info_panel
+
+
+func _on_info_panel_haptic(amplitude: float, duration_sec: float) -> void:
+	_pulse_haptic(right_controller, amplitude, duration_sec)
 
 
 func toggle_info_panel() -> bool:
@@ -313,8 +333,9 @@ func _process_vr_input(delta: float) -> void:
 			_pulse_haptic(left_controller, 0.25, 0.05)
 			_boundary_haptic_cooldown = 0.28
 
-	# Right thumbstick X: comfort snap turn around the player's real head position
-	var turn_x: float = right_controller.get_vector2("primary").x
+	# Right thumbstick X: comfort snap turn; Right thumbstick Y: scroll open wrist slate transcript
+	var right_stick: Vector2 = right_controller.get_vector2("primary")
+	var turn_x: float = right_stick.x
 	if _snap_turn_armed:
 		if absf(turn_x) >= snap_turn_threshold:
 			var turn_rad: float = -signf(turn_x) * deg_to_rad(snap_turn_deg)
@@ -323,6 +344,16 @@ func _process_vr_input(delta: float) -> void:
 			_snap_turn_armed = false
 	elif absf(turn_x) <= snap_turn_reset:
 		_snap_turn_armed = true
+
+	if info_panel != null and info_panel.is_open and absf(right_stick.y) > stick_deadzone:
+		var sy: float = clampf((absf(right_stick.y) - stick_deadzone) / (1.0 - stick_deadzone), 0.0, 1.0)
+		info_panel.scroll_transcript(-signf(right_stick.y) * sy * 420.0 * delta, true)
+
+	# Continuous trigger drag forwarding for VR wrist slate seek bar
+	if info_panel != null and info_panel.is_open:
+		var r_drag: bool = right_controller.get_float("trigger") > 0.65
+		if r_drag and _right_hit_col != null:
+			info_panel.handle_ray_collider(_right_hit_col, false, _right_hit_pos, true)
 
 
 func _update_vr_label_rays() -> void:

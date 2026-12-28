@@ -70,7 +70,7 @@ collide_with_areas = true
 collide_with_bodies = false
 
 [node name="InfoPanelMount" type="Node3D" parent="LeftController"]
-transform = Transform3D(0.961262, -0.177138, 0.211079, 0, 0.766044, 0.642788, -0.275637, -0.617888, 0.736369, 0.085, 0.168, 0.072)
+transform = Transform3D(0.961262, -0.177138, 0.211079, 0, 0.766044, 0.642788, -0.275637, -0.617888, 0.736369, 0.105, 0.214, 0.068)
 
 [node name="ControllerInfoPanel" parent="LeftController/InfoPanelMount" instance=ExtResource("2_info_panel")]
 

@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/main_scene.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/components/lab_environment.tscn" id="2_lab"]
@@ -16,6 +16,7 @@
 [ext_resource type="Script" path="res://scripts/station_text_board.gd" id="14_board"]
 [ext_resource type="Script" path="res://scripts/subtitle_bar_3d.gd" id="15_sub3d"]
 [ext_resource type="PackedScene" path="res://scenes/components/summary_table_panel.tscn" id="16_summary"]
+[ext_resource type="Script" path="res://scripts/desktop_info_card.gd" id="17_info_card"]
 
 [sub_resource type="Environment" id="Environment_lab"]
 background_mode = 1
@@ -29,18 +30,6 @@ glow_intensity = 0.42
 glow_strength = 0.85
 glow_hdr_threshold = 1.08
 glow_blend_mode = 1
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_info"]
-bg_color = Color(0.015, 0.05, 0.12, 0.88)
-border_width_left = 1
-border_width_top = 2
-border_width_right = 1
-border_width_bottom = 2
-border_color = Color(0.28, 0.86, 1, 0.8)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_subtitle"]
 bg_color = Color(0.012, 0.036, 0.092, 0.92)
@@ -222,51 +211,9 @@ autowrap_mode = 3
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -418.0
-offset_top = 14.0
-offset_right = -18.0
-offset_bottom = 146.0
+offset_left = -504.0
+offset_top = 12.0
+offset_right = -16.0
+offset_bottom = 190.0
 grow_horizontal = 0
-theme_override_styles/panel = SubResource("StyleBoxFlat_info")
-
-[node name="Margin" type="MarginContainer" parent="HUD/InfoCard"]
-layout_mode = 2
-theme_override_constants/margin_left = 14
-theme_override_constants/margin_top = 10
-theme_override_constants/margin_right = 14
-theme_override_constants/margin_bottom = 10
-
-[node name="VBox" type="VBoxContainer" parent="HUD/InfoCard/Margin"]
-layout_mode = 2
-theme_override_constants/separation = 3
-
-[node name="StatusLabel" type="Label" parent="HUD/InfoCard/Margin/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.32, 0.9, 1, 1)
-theme_override_font_sizes/font_size = 11
-text = "ACTIVE SCENE"
-
-[node name="TitleLabel" type="Label" parent="HUD/InfoCard/Margin/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.96, 0.98, 1, 1)
-theme_override_font_sizes/font_size = 17
-text = "01 · Welcome"
-
-[node name="SubtitleLabel" type="Label" parent="HUD/InfoCard/Margin/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.58, 0.85, 1, 0.95)
-theme_override_font_sizes/font_size = 12
-text = "Twacha Sharir Hub"
-
-[node name="SummaryLabel" type="Label" parent="HUD/InfoCard/Margin/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.86, 0.93, 1, 0.92)
-theme_override_font_sizes/font_size = 12
-text = "Overview of the floating human anatomy chamber."
-autowrap_mode = 3
-
-[node name="FooterLabel" type="Label" parent="HUD/InfoCard/Margin/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.5, 0.72, 0.92, 0.85)
-theme_override_font_sizes/font_size = 10
-text = "Tab / I: Toggle  •  M: Mute  •  VR: Left Menu Button"
+script = ExtResource("17_info_card")
