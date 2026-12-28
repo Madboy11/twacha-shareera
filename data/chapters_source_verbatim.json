@@ -1,0 +1,214 @@
+{
+  "source_pdf": "docs/VR Script 17- NOV-2026.pdf",
+  "verbatim_policy": "All Sanskrit shlokas, titles, narration, disease captions, animation notes, and table rows are preserved verbatim from the source PDF without silent typo fixes.",
+  "scenes": [
+    {
+      "id": "ch01_welcome",
+      "number": 1,
+      "title": "SCENE 1 – WELCOME SCREEN",
+      "screen_title": "TWACHA SHARIR",
+      "subtitle": "Seven Layers of Skin According to Acharya Sushruta",
+      "duration": "20–30 seconds",
+      "visual_note": "Human body slowly rotates.\nCamera zooms towards the skin.\nTitle appears.",
+      "shloka": "",
+      "citation": "",
+      "narration": "Welcome to this Virtual Reality module on Twacha Sharir.\nIn this experience, you will learn the seven layers of skin described by Acharya Sushruta, their thickness, functions, and diseases associated with each layer.",
+      "animation_note": "",
+      "diseases": [],
+      "summary_table": [],
+      "vrihi_note": ""
+    },
+    {
+      "id": "ch02_intro_twacha",
+      "number": 2,
+      "title": "SCENE 2 – INTRODUCTION TO TWACHA",
+      "duration": "45–60 sec",
+      "visual_note": "Whole human body\nSkin highlighted\nSlowly peel the skin showing it as an organ.",
+      "shloka": "तस्य खल्वेवं प्रवृत्तस्य\nशुक्रशोणितस्याभिपच्यमानस्य\nक्षीरस्येव सन्तानिकाः\nसप्त त्वचो भवन्ति ॥",
+      "citation": "(सु. शा. ४/४)",
+      "narration": "Twacha is the outer protective covering of the body.\nAccording to Acharya Sushruta, Twacha is formed during fetal development from the properly processed Shukra and Shonita, just as multiple layers form over boiling milk.\nNow display the complete Sanskrit verse.\nAcharya Sushruta explains that seven distinct layers of Twacha are formed during embryological development.",
+      "animation_note": "",
+      "diseases": [],
+      "summary_table": [],
+      "vrihi_note": ""
+    },
+    {
+      "id": "ch03_seven_layers",
+      "number": 3,
+      "title": "SCENE 3 – INTRODUCTION OF SEVEN LAYERS",
+      "visual_note": "Display the complete Sanskrit description.\n(Show the entire Sanskrit paragraph in a scroll…………………….\n.…..like that)",
+      "scroll_ref_image": "res://assests/textures/pdf_refs/scene03_sanskrit_scroll.png",
+      "shloka": "तस्य खल्वेवं प्रवृत्तस्य शुक्रशोणितस्याभिपच्यमानस्य क्षीरस्येव सन्तानिकाः सप्त त्वचो भवन्ति ।\nतासां प्रथमाऽवभासिनी नाम, या सर्ववर्णानवभासयति पञ्चविधां च छायां प्रकाशयति। सा व्रीहेरष्टादशभागप्रमाणा सिध्मपद्मकण्टकाधिष्ठाना;\nद्वितीया लोहिता नाम, व्रीहिषोडशभागप्रमाणा, तिलकालकन्यच्छव्यङ्गाधिष्ठाना;\nतृतीया श्वेता नाम, व्रीहिद्वादशभागप्रमाणा, चर्मदलाजगल्लिकामषकाधिष्ठाना;\nचतुर्थी ताम्रा नामS, व्रीहेरष्टभागप्रमाणा, विविधकिलासकुष्ठाधिष्ठाना;\nपञ्चमी वेदिनी नाम, व्रीहिपञ्चभागप्रमाणा, कुष्ठविसर्पाधिष्ठाना;\nषष्ठी रोहिणी नाम, व्रीहिप्रमाणा, ग्रन्थ्यपच्यर्बुदश्लीपदगलगण्डाधिष्ठाना;\nसप्तमी मांसधरा नाम, द्विव्रीहिप्रमाणा, भगन्दरविद्रध्यर्शोऽधिष्ठाना॥",
+      "shloka_source_note": "Assembled verbatim from PDF Scene 2 and Scenes 5–11 Devanagari text because PDF Scene 3 embeds the scroll paragraph as a raster image (scene03_sanskrit_scroll.png), which also contains minor AI-image glyph artifacts.",
+      "citation": "(सु. शा. ४/४)",
+      "narration": "According to Acharya Sushruta, these seven layers differ in thickness and each layer is the site of specific diseases.",
+      "layer_list": [
+        "1.Avabhasini",
+        "2.Lohita",
+        "3.Shweta",
+        "4.Tamra",
+        "5.Vedini",
+        "6.Rohini",
+        "7.Mamsadhara"
+      ],
+      "animation_note": "",
+      "diseases": [],
+      "summary_table": [],
+      "vrihi_note": ""
+    },
+    {
+      "id": "ch04_vrihi_pramana",
+      "number": 4,
+      "title": "SCENE 4 – VRIHI PRAMANA",
+      "visual_note": "(VERY IMPORTANT)\nThis should come before explaining individual layers.\nRice grain appears.\nCamera zooms.\nRotates. Measuring scale appears.",
+      "shloka": "",
+      "citation": "",
+      "narration": "Before understanding the seven layers of Twacha, let us first understand Vrihi Pramana.\nIn Ayurveda, body structures were measured using naturally available objects. One such unit was Vrihi, meaning a rice grain.\nAcharya Sushruta expressed the thickness of every skin layer as a fraction of a rice grain.\nAs we move deeper into the skin, each successive layer becomes thicker.",
+      "on_screen_text": "Vrihi = Rice Grain\nTraditional Unit of Measurement\n1 Rice Grain\n↓\n18 Parts\n↓\nFirst Layer\n= 1/18 Vrihi",
+      "animation_note": "Rice grain\n↓\nDivides into 18 equal parts\n↓\nOne part glows.",
+      "diseases": [],
+      "summary_table": [],
+      "vrihi_note": "1/18 Vrihi"
+    },
+    {
+      "id": "ch05_avabhasini",
+      "number": 5,
+      "title": "SCENE 5 – AVABHASINI TWACHA",
+      "screen_title": "Layer 1\nAVABHASINI TWACHA",
+      "visual_note": "Show all seven layers.\nHighlight only first layer.\nEverything else becomes transparent.\nZoom in.",
+      "shloka": "प्रथमाऽवभासिनी नाम\nया सर्ववर्णानवभासयति\nपञ्चविधां च छायां प्रकाशयति।\nसा व्रीहेरष्टादशभागप्रमाणा\nसिध्मपद्मकण्टकाधिष्ठाना॥",
+      "citation": "(सु. शा. ४/४)",
+      "narration": "This is the first and outermost layer of the skin, known as Avabhasini Twacha.\nThe word Avabhasini means \"that which illuminates.\"\nIt is responsible for complexion, body glow, and the manifestation of the five types of Chhaya.\nIts thickness is one-eighteenth of a Vrihi.\nAccording to Sushruta, diseases such as Sidhma and Padmakantaka originate in this layer.",
+      "animation_note": "Rice grain\n↓\nDivides into 18 equal parts\n↓\nOne part glows",
+      "diseases": [
+        "Sidhma",
+        "Padmakantaka"
+      ],
+      "buttons_note": "Buttons- Next Laye",
+      "summary_table": [],
+      "vrihi_note": "one-eighteenth of a Vrihi (1/18)"
+    },
+    {
+      "id": "ch06_lohita",
+      "number": 6,
+      "title": "SCENE 6 – LOHITA TWACHA",
+      "visual_note": "Highlight second layer.",
+      "shloka": "द्वितीया लोहिता नाम\nव्रीहिषोडशभागप्रमाणा\nतिलकालकन्यच्छव्यङ्गाधिष्ठाना॥",
+      "citation": "(सु. शा. ४/४)",
+      "narration": "This is the second layer known as Lohita Twacha.\nLohita means red.\nIts thickness is one-sixteenth of a Vrihi.\nDiseases associated with this layer include- Tilakalaka, Nyaccha , Vyanga.",
+      "animation_note": "Rice grain\n↓\nDivides into 16 equal parts\n↓\nOne part glows",
+      "diseases": [
+        "Tilakalaka",
+        "Nyaccha",
+        "Vyanga"
+      ],
+      "summary_table": [],
+      "vrihi_note": "one-sixteenth of a Vrihi (1/16)"
+    },
+    {
+      "id": "ch07_shweta",
+      "number": 7,
+      "title": "SCENE 7 – SHWETA TWACHA",
+      "visual_note": "Highlight Third layer.",
+      "shloka": "तृतीया श्वेता नाम\nव्रीहिद्वादशभागप्रमाणा\nचर्मदलाजगल्लिकामषकाधिष्ठाना॥",
+      "citation": "(सु. शा. ४/४)",
+      "narration": "This is the third layer known as Shweta Twacha.\nShweta means white.\nIts thickness is one-twelveth of a Vrihi.\nDiseases associated with this layer include: Ajagallika , Charmadala , Mashak",
+      "animation_note": "Rice grain\n↓\nDivides into 12 equal parts\n↓\nOne part glow",
+      "diseases": [
+        "Charmadala",
+        "Ajagallika",
+        "Mashak"
+      ],
+      "summary_table": [],
+      "vrihi_note": "one-twelveth of a Vrihi (1/12)"
+    },
+    {
+      "id": "ch08_tamra",
+      "number": 8,
+      "title": "SCENE 8 – TAMRA TWACHA",
+      "visual_note": "Highlight Fourth layer.",
+      "shloka": "चतुर्थी ताम्रा नामS\nव्रीहेरष्टभागप्रमाणा\nविविधकिलासकुष्ठाधिष्ठाना॥",
+      "citation": "(सु. शा. ४/४)",
+      "narration": "This is the fourth layer of the skin, known as Tamra Twacha.\nThe word 'Tamra' means copper, indicating its reddish-brown appearance.\nAccording to Acharya Sushruta, the thickness of this layer is one-eighth of a Vrihi (rice grain), making it thicker than the three superficial layers.\nAcharya Sushruta states that various types of Kilasa and Kushtha originate from this layer.",
+      "animation_note": "Rice grain\n↓\nDivides into 8 equal parts\n↓\nOne part glow",
+      "diseases": [
+        "Kilasa Kushtha"
+      ],
+      "summary_table": [],
+      "vrihi_note": "one-eighth of a Vrihi (1/8)"
+    },
+    {
+      "id": "ch09_vedini",
+      "number": 9,
+      "title": "SCENE 9 – VEDINI TWACHA",
+      "visual_note": "",
+      "shloka": "पञ्चमी वेदिनी नाम\nव्रीहिपञ्चभागप्रमाणा\nकुष्ठविसर्पाधिष्ठाना॥",
+      "citation": "(सु. शा. ४/४)",
+      "narration": "This is the fifth layer of the skin, known as Vedini Twacha.\nThe word 'Vedini' means the layer responsible for sensation or perception. It is associated with the feeling of pain, touch, and other sensory stimuli.\nAccording to Acharya Sushruta, the thickness of this layer is one-fifth of a Vrihi (rice grain), making it thicker than the outer four layers.\nAcharya Sushruta states that Kushtha (various skin disorders) and Visarpa (rapidly spreading inflammatory skin disease) originate from this layer",
+      "animation_note": "Rice grain\n↓\nDivides into 5 equal parts\n↓\nOne part glows",
+      "diseases": [
+        "Kushtha",
+        "Visarpa"
+      ],
+      "summary_table": [],
+      "vrihi_note": "one-fifth of a Vrihi (1/5)"
+    },
+    {
+      "id": "ch10_rohini",
+      "number": 10,
+      "title": "SCENE 10 – ROHINI TWACHA",
+      "visual_note": "",
+      "shloka": "षष्ठी रोहिणी नाम\nव्रीहिप्रमाणा\nग्रन्थ्यपच्यर्बुदश्लीपदगलगण्डाधिष्ठाना॥",
+      "citation": "(सु. शा. ४/४)",
+      "narration": "This is the sixth layer of the skin, known as Rohini Twacha.\nThe word 'Rohini' means the layer that promotes healing and growth. It plays an important role in tissue repair and regeneration.\nAccording to Acharya Sushruta, the thickness of this layer is equal to one Vrihi (rice grain), making it one of the deeper and thicker layers of the skin.\nAcharya Sushruta states that diseases such as Granthi, Apachi, Arbuda, Shlipada and Galaganda originate from this layer",
+      "animation_note": "Rice grain\n↓\nDivides into 5 equal parts\n↓\nOne part glow",
+      "diseases": [
+        "Granthi",
+        "Apachi",
+        "Arbuda -Neoplasm",
+        "Shlipada – Filariasis",
+        "Galaganda – Goitre"
+      ],
+      "summary_table": [],
+      "vrihi_note": "equal to one Vrihi (rice grain)"
+    },
+    {
+      "id": "ch11_mamsadhara",
+      "number": 11,
+      "title": "SCENE 11 – MAMSADHARA TWACHA",
+      "visual_note": "",
+      "shloka": "सप्तमी मांसधरा नाम\nद्विव्रीहिप्रमाणा\nभगन्दरविद्रध्यर्शोऽधिष्ठाना॥",
+      "citation": "(सु. शा. ४/४)",
+      "narration": "This is the seventh and deepest layer of the skin, known as Mamsadhara Twacha.\nThe word 'Mamsadhara' means the layer that supports and holds the underlying muscles (Mamsa Dhatu).\nAccording to Acharya Sushruta, this layer has a thickness of two Vrihi (rice grains), making it the thickest of all the seven layers of Twacha.\nAcharya Sushruta states that diseases such as Bhagandara , Vidradhi , and Arsha originate from this layer.",
+      "animation_note": "2 Rice grain",
+      "diseases": [
+        "Bhagandara",
+        "Vidhradi",
+        "Arsha"
+      ],
+      "summary_table": [],
+      "vrihi_note": "two Vrihi (rice grains) (2 Vrihi)"
+    },
+    {
+      "id": "ch12_summary",
+      "number": 12,
+      "title": "SCENE 12 – SUMMARY",
+      "visual_note": "All seven layers assemble together.\nEach layer lights up sequentially.",
+      "shloka": "",
+      "citation": "",
+      "narration": "You have now explored the seven layers of Twacha as described by Acharya Sushruta. Each layer possesses a distinct thickness, anatomical significance, and disease association. This classical understanding reflects the remarkable depth of Ayurvedic anatomical knowledge and forms the foundation for understanding skin pathology in Ayurveda.",
+      "animation_note": "All seven layers assemble together. Each layer lights up sequentially.",
+      "diseases": [],
+      "summary_table": [
+        { "layer": "Avabhasini", "thickness": "1/18", "diseases": "Sidhma, Padmakantaka" },
+        { "layer": "Lohita", "thickness": "1/16", "diseases": "Tilakalaka, Nyaccha, Vyanga" },
+        { "layer": "Shweta", "thickness": "1/12", "diseases": "Charmadala, Ajagallika, Mashaka" },
+        { "layer": "Tamra", "thickness": "1/8", "diseases": "Kilasa, Kushtha" },
+        { "layer": "Vedini", "thickness": "1/5", "diseases": "Kushtha, Visarpa" },
+        { "layer": "Rohini", "thickness": "1 Vrihi", "diseases": "Granthi, Apachi, Arbuda, Shlipada, Galaganda" },
+        { "layer": "Mamsadhara", "thickness": "2 Vrihi", "diseases": "Bhagandara, Vidradhi, Arsha" }
+      ],
+      "vrihi_note": ""
+    }
+  ]
+}
