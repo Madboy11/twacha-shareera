@@ -3,6 +3,8 @@ extends Node3D
 
 signal settled_near()
 signal leaving_near()
+signal narration_entered()
+signal narration_exited()
 signal energy_pulse_changed(amount: float)
 
 enum State {
@@ -16,6 +18,8 @@ enum State {
 @export_group("Proximity Thresholds")
 @export var enter_radius: float = 2.55
 @export var exit_radius: float = 3.35
+@export var narration_enter_radius: float = 3.55
+@export var narration_exit_radius: float = 4.35
 @export var face_angle_threshold_deg: float = 5.0
 
 @export_group("Heights & Scales")
@@ -63,6 +67,7 @@ var _current_y_offset: float = 0.0
 var _energy_pulse: float = 0.0
 var _player_head_xz: Vector2 = Vector2(0.0, 3.65)
 var _emitted_near: bool = false
+var _narration_near: bool = true
 
 
 func _ready() -> void:
@@ -85,6 +90,14 @@ func get_state() -> State:
 
 func is_near_settled() -> bool:
 	return _state == State.NEAR_STUDY
+
+
+func is_narration_near() -> bool:
+	return _narration_near
+
+
+func set_narration_near(near_state: bool) -> void:
+	_narration_near = near_state
 
 
 func get_facing_yaw() -> float:
@@ -128,6 +141,13 @@ func _process(delta: float) -> void:
 	var to_player: Vector2 = _player_head_xz - body_xz
 	var dist: float = to_player.length()
 	var desired_yaw: float = atan2(to_player.x, to_player.y) if dist > 0.001 else _current_yaw
+
+	if _narration_near and dist > narration_exit_radius:
+		_narration_near = false
+		narration_exited.emit()
+	elif not _narration_near and dist <= narration_enter_radius:
+		_narration_near = true
+		narration_entered.emit()
 
 	var target_pulse: float = 0.0
 	var target_roll: float = 0.0

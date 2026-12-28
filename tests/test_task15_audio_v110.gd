@@ -301,15 +301,20 @@ func _test_main_scene_distance_wiring() -> void:
 	var cues_seen: Array[String] = []
 	audio.cue_played.connect(func(ev: String, _txt: String) -> void: cues_seen.append(ev))
 
-	# Ch01 FloatingBody distance pause/resume wiring.
+	# Ch01 FloatingBody expanded-distance narration pause/resume wiring.
+	_check(absf(body.narration_enter_radius - 3.55) < 0.001, "FloatingBody narration_enter_radius == 3.55")
+	_check(absf(body.narration_exit_radius - 4.35) < 0.001, "FloatingBody narration_exit_radius == 4.35")
 	var p1: float = minf(2.0, audio.get_playback_duration_sec() * 0.4)
 	audio.seek_voice(p1)
 	body.leaving_near.emit()
 	await process_frame
-	_check(audio.is_paused_by_distance(), "Ch01 FloatingBody.leaving_near pauses audio")
-	body.settled_near.emit()
+	_check(not audio.is_paused_by_distance(), "Ch01 FloatingBody.leaving_near (body descent at 3.35m) does not prematurely pause narration")
+	body.narration_exited.emit()
 	await process_frame
-	_check(not audio.is_paused_by_distance(), "Ch01 FloatingBody.settled_near resumes audio")
+	_check(audio.is_paused_by_distance(), "Ch01 FloatingBody.narration_exited (>4.35m) pauses audio")
+	body.narration_entered.emit()
+	await process_frame
+	_check(not audio.is_paused_by_distance(), "Ch01 FloatingBody.narration_entered (<=3.55m) resumes audio")
 	_check(absf(audio.get_playback_position_sec() - p1) < 0.3, "Ch01 resumes near saved pos")
 
 	# Ch05 SkinLayerBlock leave_near / enter_near wiring.

@@ -96,8 +96,8 @@ static func _color_close(a: Color, b: Color, eps: float = COLOR_EPS) -> bool:
 
 @export_range(0.0, 1.0, 0.01) var default_explode: float = 0.0
 @export var default_focus_layer: int = -1
-@export var near_enter_distance: float = 1.65
-@export var near_exit_distance: float = 2.05
+@export var near_enter_distance: float = 2.65
+@export var near_exit_distance: float = 3.05
 @export var show_tags: bool = true
 @export var show_forceps_on_focus: bool = true
 
@@ -217,6 +217,10 @@ var _is_grabbed: bool = false
 var _grab_hand_count: int = 0
 var _grab_in_proximity: bool = false
 var _returning_home: bool = false
+var _active_layer_grab_active: bool = false
+var _active_layer_returning: bool = false
+var _active_layer_grab_index: int = -1
+var _forceps_hidden_for_grab: bool = false
 
 var _explode_t: float = 0.0
 var _explode_target_t: float = 0.0
@@ -356,7 +360,7 @@ func _process(delta: float) -> void:
 		lines_need_rebuild = true
 		_halo_bounds_dirty = true
 
-	if _forceps_layer_idx >= 0 and _forceps_root != null and forceps_pivot.visible:
+	if _forceps_layer_idx >= 0 and _forceps_root != null and forceps_pivot.visible and not _forceps_hidden_for_grab:
 		_forceps_anim_time += dt
 		var gentle_lift: float = sin(_forceps_anim_time * 2.1) * 0.005 * _forceps_slide_t
 		_update_forceps_transform(gentle_lift)
@@ -465,7 +469,9 @@ func _process(delta: float) -> void:
 		_lines_dirty = false
 
 	# 7. Smooth grab-return lerp/slerp back to chapter home pose (cancelable on re-grab).
-	if _returning_home and not _is_grabbed:
+	if _active_layer_returning and not _is_grabbed:
+		_step_active_layer_return(dt)
+	elif _returning_home and not _is_grabbed:
 		_step_return_to_home(dt)
 
 	# 8. Smooth proximity / active-grab halo cue.
@@ -494,11 +500,17 @@ func set_explode(t: float, animate: bool = true) -> void:
 
 
 func set_selection_locked(locked: bool, locked_index: int = -1) -> void:
+	var prev_locked: bool = _selection_locked
+	var prev_idx: int = _locked_layer_index
 	_selection_locked = locked
 	_locked_layer_index = (-1 if locked_index < 0 else clampi(locked_index, 0, LAYER_NAMES.size() - 1)) if locked else -1
 
 	if _selection_locked and _hovered_layer >= 0 and _hovered_layer != _locked_layer_index:
 		_hovered_layer = -1
+
+	if prev_locked != _selection_locked or prev_idx != _locked_layer_index:
+		_reset_active_layer_grab_state(true)
+		_halo_bounds_dirty = true
 
 	if not _is_ready:
 		return
@@ -804,7 +816,35 @@ func get_forceps_layer() -> int:
 
 
 func get_block_center() -> Vector3:
-	return get_world_visual_center()
+	var local_center: Vector3 = get_live_local_aabb().get_center()
+	if model_pivot != null:
+		return model_pivot.global_transform * local_center
+	return global_transform * local_center
+
+
+func is_active_layer_grab_mode() -> bool:
+	return _selection_locked and _locked_layer_index >= 0 and _locked_layer_index < _layer_groups.size()
+
+
+func get_active_layer_group(layer_idx: int = -1) -> Node3D:
+	var idx: int = _locked_layer_index if layer_idx < 0 else layer_idx
+	if idx < 0 or idx >= _layer_groups.size():
+		return null
+	return _layer_groups[idx]
+
+
+func get_active_layer_local_aabb(layer_idx: int = -1) -> AABB:
+	var idx: int = _locked_layer_index if layer_idx < 0 else layer_idx
+	if idx < 0 or idx >= _layer_rest_y_min.size():
+		return get_live_local_aabb()
+	var y_min: float = _layer_rest_y_min[idx]
+	var y_max: float = _layer_rest_y_max[idx]
+	var h: float = maxf(y_max - y_min, 0.042)
+	var mid_y: float = (y_min + y_max) * 0.5
+	return AABB(
+		Vector3(-_layer_slab_half_x, mid_y - h * 0.5, -_layer_slab_half_z),
+		Vector3(_layer_slab_half_x * 2.0, h, _layer_slab_half_z * 2.0)
+	)
 
 
 func get_live_local_aabb() -> AABB:
@@ -823,18 +863,33 @@ func get_live_local_aabb() -> AABB:
 
 
 func get_world_visual_center() -> Vector3:
-	var local_center: Vector3 = get_live_local_aabb().get_center()
-	if model_pivot != null:
-		return model_pivot.global_transform * local_center
-	return global_transform * local_center
+	if is_active_layer_grab_mode():
+		var grp: Node3D = _layer_groups[_locked_layer_index]
+		var box: AABB = get_active_layer_local_aabb(_locked_layer_index)
+		return grp.global_transform * box.get_center()
+	return get_block_center()
+
+
+func get_grab_target_world_center() -> Vector3:
+	return get_world_visual_center()
+
+
+func get_grab_home_scale() -> float:
+	return maxf(_home_scale, 0.05)
 
 
 func get_distance_to_point(world_pos: Vector3) -> float:
 	if not is_inside_tree():
 		return INF
-	var xform: Transform3D = model_pivot.global_transform if model_pivot != null else global_transform
+	var xform: Transform3D
+	var box: AABB
+	if is_active_layer_grab_mode():
+		xform = _layer_groups[_locked_layer_index].global_transform
+		box = get_active_layer_local_aabb(_locked_layer_index)
+	else:
+		xform = model_pivot.global_transform if model_pivot != null else global_transform
+		box = get_live_local_aabb()
 	var local_pt: Vector3 = xform.affine_inverse() * world_pos
-	var box: AABB = get_live_local_aabb()
 	var closest_local := Vector3(
 		clampf(local_pt.x, box.position.x, box.end.x),
 		clampf(local_pt.y, box.position.y, box.end.y),
@@ -851,11 +906,17 @@ func is_point_within_grab_radius(world_pos: Vector3, radius: float = GRAB_RADIUS
 func ray_intersects_block(world_origin: Vector3, world_dir: Vector3, pad: float = 0.04) -> Dictionary:
 	if not is_inside_tree():
 		return {"hit": false}
-	var xform: Transform3D = model_pivot.global_transform if model_pivot != null else global_transform
+	var xform: Transform3D
+	var box: AABB
+	if is_active_layer_grab_mode():
+		xform = _layer_groups[_locked_layer_index].global_transform
+		box = get_active_layer_local_aabb(_locked_layer_index).grow(maxf(pad, 0.0))
+	else:
+		xform = model_pivot.global_transform if model_pivot != null else global_transform
+		box = get_live_local_aabb().grow(maxf(pad, 0.0))
 	var inv_xform: Transform3D = xform.affine_inverse()
 	var local_origin: Vector3 = inv_xform * world_origin
 	var local_dir: Vector3 = (inv_xform.basis * world_dir).normalized()
-	var box: AABB = get_live_local_aabb().grow(maxf(pad, 0.0))
 	var hit_variant: Variant = box.intersects_ray(local_origin, local_dir)
 	if hit_variant == null:
 		return {"hit": false}
@@ -878,6 +939,7 @@ func set_home_pose(pos: Vector3, rot_euler: Vector3, uniform_scale: float, snap_
 		_is_grabbed = false
 		_grab_hand_count = 0
 		_grab_in_proximity = false
+		_reset_active_layer_grab_state(true)
 		position = _home_position
 		basis = Basis(_home_quat).scaled(Vector3.ONE * _home_scale)
 		if model_pivot != null:
@@ -924,8 +986,18 @@ func begin_grab(hand_count: int = 1) -> void:
 	var was_grabbed: bool = _is_grabbed
 	_is_grabbed = true
 	_grab_hand_count = maxi(hand_count, 1)
+	if is_active_layer_grab_mode():
+		_active_layer_grab_active = true
+		_active_layer_grab_index = _locked_layer_index
+		if forceps_pivot != null and forceps_pivot.visible:
+			forceps_pivot.visible = false
+			_forceps_hidden_for_grab = true
+	else:
+		_active_layer_grab_active = false
+		_active_layer_grab_index = -1
 	_halo_alpha_target = 1.0
 	_halo_color_target = HALO_COLOR_HELD
+	_halo_bounds_dirty = true
 	if _grab_halo_root != null:
 		_grab_halo_root.visible = true
 	if not was_grabbed:
@@ -933,10 +1005,33 @@ func begin_grab(hand_count: int = 1) -> void:
 
 
 func update_grab_transform(world_pos: Vector3, world_quat: Quaternion, uniform_scale: float) -> void:
+	var clean_q: Quaternion = world_quat.normalized()
+	if _active_layer_grab_active or is_active_layer_grab_mode():
+		var idx: int = _active_layer_grab_index if _active_layer_grab_index >= 0 else _locked_layer_index
+		if idx >= 0 and idx < _layer_groups.size():
+			_active_layer_grab_index = idx
+			var grp: Node3D = _layer_groups[idx]
+			if layers_container != null and is_inside_tree():
+				var p_xform: Transform3D = layers_container.global_transform
+				var p_scale: float = maxf(p_xform.basis.get_scale().x, 0.001)
+				var clamped_local_s: float = clampf(uniform_scale / p_scale, MIN_GRAB_SCALE, MAX_GRAB_SCALE)
+				var p_quat_inv: Quaternion = p_xform.basis.orthonormalized().get_rotation_quaternion().inverse()
+				grp.position = p_xform.affine_inverse() * world_pos
+				grp.basis = Basis((p_quat_inv * clean_q).normalized()).scaled(Vector3.ONE * clamped_local_s)
+			else:
+				var clamped_local_s_fb: float = clampf(uniform_scale / maxf(_home_scale, 0.05), MIN_GRAB_SCALE, MAX_GRAB_SCALE)
+				grp.position = world_pos
+				grp.basis = Basis(clean_q).scaled(Vector3.ONE * clamped_local_s_fb)
+			if forceps_pivot != null and forceps_pivot.visible and _forceps_layer_idx == idx:
+				forceps_pivot.visible = false
+				_forceps_hidden_for_grab = true
+			_lines_dirty = true
+			_halo_bounds_dirty = true
+			return
+
 	var min_s: float = MIN_GRAB_SCALE * _home_scale
 	var max_s: float = MAX_GRAB_SCALE * _home_scale
 	var clamped_s: float = clampf(uniform_scale, min_s, max_s)
-	var clean_q: Quaternion = world_quat.normalized()
 	var parent_3d: Node3D = get_parent() as Node3D
 	if parent_3d != null and is_inside_tree():
 		var p_inv: Transform3D = parent_3d.global_transform.affine_inverse()
@@ -950,15 +1045,21 @@ func update_grab_transform(world_pos: Vector3, world_quat: Quaternion, uniform_s
 
 func end_grab(return_to_home: bool = true) -> void:
 	var was_grabbed: bool = _is_grabbed
+	var was_layer_grab: bool = _active_layer_grab_active or is_active_layer_grab_mode()
 	_is_grabbed = false
 	_grab_hand_count = 0
+	_active_layer_grab_active = false
 	if _grab_in_proximity:
 		_halo_color_target = HALO_COLOR_NEAR
 		_halo_alpha_target = 0.65
 	else:
 		_halo_alpha_target = 0.0
 	if return_to_home:
-		_returning_home = true
+		if was_layer_grab and _active_layer_grab_index >= 0:
+			_active_layer_returning = true
+			_returning_home = true
+		else:
+			_returning_home = true
 	if was_grabbed:
 		grab_ended.emit()
 
@@ -968,6 +1069,7 @@ func cancel_grab() -> void:
 	_grab_hand_count = 0
 	_grab_in_proximity = false
 	_returning_home = false
+	_reset_active_layer_grab_state(true)
 	_halo_alpha_target = 0.0
 	_halo_alpha_cur = 0.0
 	if _grab_halo_root != null:
@@ -976,6 +1078,7 @@ func cancel_grab() -> void:
 
 func cancel_return() -> void:
 	_returning_home = false
+	_active_layer_returning = false
 
 
 func reset_to_home_pose(animate: bool = true) -> void:
@@ -983,8 +1086,20 @@ func reset_to_home_pose(animate: bool = true) -> void:
 		set_home_pose_from_current()
 	_is_grabbed = false
 	_grab_hand_count = 0
+	_active_layer_grab_active = false
+	if is_active_layer_grab_mode():
+		_active_layer_grab_index = _locked_layer_index
+		if not animate:
+			_reset_active_layer_grab_state(true)
+			_returning_home = false
+			pose_reset_completed.emit()
+			return
+		_active_layer_returning = true
+		_returning_home = true
+		return
 	if not animate:
 		_returning_home = false
+		_reset_active_layer_grab_state(true)
 		position = _home_position
 		basis = Basis(_home_quat).scaled(Vector3.ONE * _home_scale)
 		if model_pivot != null:
@@ -1003,7 +1118,7 @@ func get_grab_hand_count() -> int:
 
 
 func is_returning_home() -> bool:
-	return _returning_home
+	return _returning_home or _active_layer_returning
 
 
 func get_halo_alpha() -> float:
@@ -1011,10 +1126,25 @@ func get_halo_alpha() -> float:
 
 
 func get_relative_scale() -> float:
+	if is_active_layer_grab_mode():
+		return _layer_groups[_locked_layer_index].scale.x
 	return scale.x / maxf(_home_scale, 0.001)
 
 
 func get_world_pose_dict() -> Dictionary:
+	if is_active_layer_grab_mode():
+		var grp: Node3D = _layer_groups[_locked_layer_index]
+		if is_inside_tree():
+			return {
+				"position": grp.global_position,
+				"quat": grp.global_transform.basis.orthonormalized().get_rotation_quaternion(),
+				"scale": grp.global_transform.basis.get_scale().x,
+			}
+		return {
+			"position": grp.position,
+			"quat": grp.basis.orthonormalized().get_rotation_quaternion(),
+			"scale": grp.scale.x,
+		}
 	if is_inside_tree():
 		return {
 			"position": global_position,
@@ -1501,6 +1631,81 @@ func _build_layer_tags() -> void:
 		_tag_hit_areas.append(area)
 
 
+func _get_layer_base_local_pose(idx: int) -> Dictionary:
+	var off_y: float = _layer_current_offset_y[idx]
+	var peel: float = _layer_peel_amount[idx]
+	var nudge: float = _layer_hover_nudge[idx]
+	var pos := Vector3(0.0, off_y + peel * 0.022 + nudge * 0.004, nudge * 0.012)
+	var rot := Vector3(-deg_to_rad(2.8) * peel, 0.0, deg_to_rad(4.0) * peel)
+	var q: Quaternion = Basis.from_euler(rot).orthonormalized().get_rotation_quaternion()
+	var s: float = 1.0 + nudge * 0.014
+	return {"position": pos, "quat": q, "scale": s}
+
+
+func _restore_forceps_after_grab() -> void:
+	if _forceps_hidden_for_grab:
+		_forceps_hidden_for_grab = false
+		if forceps_pivot != null and _forceps_layer_idx >= 0 and _forceps_slide_target > 0.01:
+			forceps_pivot.visible = true
+			_update_forceps_transform(0.0)
+
+
+func _reset_active_layer_grab_state(snap_transform: bool) -> void:
+	var idx: int = _active_layer_grab_index
+	_active_layer_grab_active = false
+	_active_layer_returning = false
+	_active_layer_grab_index = -1
+	_restore_forceps_after_grab()
+	if snap_transform and _is_ready:
+		if idx >= 0 and idx < _layer_groups.size():
+			var base: Dictionary = _get_layer_base_local_pose(idx)
+			var grp: Node3D = _layer_groups[idx]
+			grp.position = base["position"] as Vector3
+			grp.basis = Basis(base["quat"] as Quaternion).scaled(Vector3.ONE * float(base["scale"]))
+		_lines_dirty = true
+		_halo_bounds_dirty = true
+
+
+func _step_active_layer_return(dt: float) -> void:
+	var idx: int = _active_layer_grab_index
+	if idx < 0 or idx >= _layer_groups.size():
+		_active_layer_returning = false
+		_returning_home = false
+		_restore_forceps_after_grab()
+		return
+	var grp: Node3D = _layer_groups[idx]
+	var base: Dictionary = _get_layer_base_local_pose(idx)
+	var target_pos: Vector3 = base["position"] as Vector3
+	var target_q: Quaternion = (base["quat"] as Quaternion).normalized()
+	var target_s: float = float(base["scale"])
+
+	var w: float = 1.0 - exp(-RETURN_LERP_SPEED * dt)
+	var cur_q: Quaternion = grp.basis.orthonormalized().get_rotation_quaternion()
+	var cur_s: float = grp.scale.x
+	var next_pos: Vector3 = grp.position.lerp(target_pos, w)
+	var next_q: Quaternion = cur_q.slerp(target_q, w).normalized()
+	var next_s: float = lerpf(cur_s, target_s, w)
+
+	var pos_done: bool = next_pos.distance_to(target_pos) <= 0.0012
+	var rot_done: bool = next_q.angle_to(target_q) <= 0.002
+	var scale_done: bool = absf(next_s - target_s) <= 0.0015
+	if pos_done and rot_done and scale_done:
+		grp.position = target_pos
+		grp.basis = Basis(target_q).scaled(Vector3.ONE * target_s)
+		_active_layer_returning = false
+		_returning_home = false
+		_active_layer_grab_index = -1
+		_restore_forceps_after_grab()
+		_lines_dirty = true
+		_halo_bounds_dirty = true
+		pose_reset_completed.emit()
+	else:
+		grp.position = next_pos
+		grp.basis = Basis(next_q).scaled(Vector3.ONE * next_s)
+		_lines_dirty = true
+		_halo_bounds_dirty = true
+
+
 func _step_return_to_home(dt: float) -> void:
 	var w: float = 1.0 - exp(-RETURN_LERP_SPEED * dt)
 	var cur_q: Quaternion = basis.orthonormalized().get_rotation_quaternion()
@@ -1539,6 +1744,10 @@ func _step_grab_halo(dt: float) -> void:
 	if _halo_bounds_dirty:
 		_rebuild_grab_halo_geometry()
 		_halo_bounds_dirty = false
+	if is_active_layer_grab_mode():
+		_grab_halo_root.transform = _layer_groups[_locked_layer_index].transform
+	else:
+		_grab_halo_root.transform = Transform3D.IDENTITY
 	var hw: float = 1.0 - exp(-HALO_LERP_SPEED * dt)
 	if absf(_halo_alpha_cur - _halo_alpha_target) > SETTLE_EPS:
 		_halo_alpha_cur = lerpf(_halo_alpha_cur, _halo_alpha_target, hw)
@@ -1605,7 +1814,13 @@ func _build_grab_halo() -> void:
 func _rebuild_grab_halo_geometry() -> void:
 	if _grab_halo_root == null or _grab_halo_shell == null or _grab_halo_frame_mesh == null:
 		return
-	var box: AABB = get_live_local_aabb().grow(0.055)
+	var box: AABB
+	var seg: float = 0.125
+	if is_active_layer_grab_mode():
+		box = get_active_layer_local_aabb(_locked_layer_index).grow(0.032)
+		seg = minf(0.11, box.size.y * 0.45)
+	else:
+		box = get_live_local_aabb().grow(0.055)
 	var center: Vector3 = box.get_center()
 	var bmesh: BoxMesh = _grab_halo_shell.mesh as BoxMesh
 	if bmesh != null:
@@ -1617,7 +1832,6 @@ func _rebuild_grab_halo_geometry() -> void:
 	var hx: float = box.size.x * 0.5
 	var hy: float = box.size.y * 0.5
 	var hz: float = box.size.z * 0.5
-	var seg: float = 0.125
 	var bw: float = 0.0085
 	var white := Color.WHITE
 	for sx: float in [-1.0, 1.0]:
@@ -1817,13 +2031,12 @@ func _compute_layer_and_tag_targets() -> void:
 
 func _apply_layer_transforms() -> void:
 	for i in LAYER_NAMES.size():
-		var off_y: float = _layer_current_offset_y[i]
-		var peel: float = _layer_peel_amount[i]
-		var nudge: float = _layer_hover_nudge[i]
+		if (_active_layer_grab_active or _active_layer_returning) and i == _active_layer_grab_index:
+			continue
+		var base: Dictionary = _get_layer_base_local_pose(i)
 		var grp: Node3D = _layer_groups[i]
-		grp.position = Vector3(0.0, off_y + peel * 0.022 + nudge * 0.004, nudge * 0.012)
-		grp.rotation = Vector3(-deg_to_rad(2.8) * peel, 0.0, deg_to_rad(4.0) * peel)
-		grp.scale = Vector3.ONE * (1.0 + nudge * 0.014)
+		grp.position = base["position"] as Vector3
+		grp.basis = Basis(base["quat"] as Quaternion).scaled(Vector3.ONE * float(base["scale"]))
 
 
 func _update_material_targets(instant: bool) -> void:
@@ -2000,21 +2213,33 @@ func _rebuild_dynamic_lines() -> void:
 		var thickness: float = _layer_leader_w_cur[i]
 
 		var tag_anchor := Vector3(TAG_X + TAG_SIZE.x * 0.5 + 0.016, _tag_current_y[i], TAG_Z)
-		var slab_mid_y: float = _layer_rest_y_center[i] + _layer_groups[i].position.y
+		var grp: Node3D = _layer_groups[i]
+		var is_displaced: bool = (_active_layer_grab_active or _active_layer_returning) and i == _active_layer_grab_index
 		var slab_x: float = -_layer_slab_half_x - 0.018
-		var elbow := Vector3(slab_x - 0.08, _tag_current_y[i], TAG_Z)
-		var target := Vector3(slab_x, slab_mid_y, TAG_Z)
-
-		_add_ribbon_segment(st_leaders, tag_anchor, elbow, thickness, col)
-		_add_ribbon_segment(st_leaders, elbow, target, thickness, col)
-
-		# Tiny vertical height bracket hugging the left front edge of each slab.
 		var half_h: float = maxf((_layer_rest_y_max[i] - _layer_rest_y_min[i]) * 0.44, 0.016)
-		var b_top := Vector3(slab_x, slab_mid_y + half_h, TAG_Z)
-		var b_bot := Vector3(slab_x, slab_mid_y - half_h, TAG_Z)
-		_add_ribbon_segment(st_leaders, b_top, b_bot, thickness * 0.9, col)
-		_add_ribbon_segment(st_leaders, b_top, b_top + Vector3(0.018, 0.0, 0.0), thickness * 0.85, col)
-		_add_ribbon_segment(st_leaders, b_bot, b_bot + Vector3(0.018, 0.0, 0.0), thickness * 0.85, col)
+		if is_displaced:
+			var local_center := Vector3(slab_x, _layer_rest_y_center[i], 0.0)
+			var target_pt: Vector3 = grp.position + grp.basis * local_center
+			var elbow := Vector3(slab_x - 0.08, _tag_current_y[i], TAG_Z)
+			_add_ribbon_segment(st_leaders, tag_anchor, elbow, thickness, col)
+			_add_ribbon_segment(st_leaders, elbow, target_pt, thickness, col)
+			var b_top: Vector3 = grp.position + grp.basis * Vector3(slab_x, _layer_rest_y_center[i] + half_h, 0.0)
+			var b_bot: Vector3 = grp.position + grp.basis * Vector3(slab_x, _layer_rest_y_center[i] - half_h, 0.0)
+			_add_ribbon_segment(st_leaders, b_top, b_bot, thickness * 0.9, col)
+			_add_ribbon_segment(st_leaders, b_top, b_top + grp.basis * Vector3(0.018, 0.0, 0.0), thickness * 0.85, col)
+			_add_ribbon_segment(st_leaders, b_bot, b_bot + grp.basis * Vector3(0.018, 0.0, 0.0), thickness * 0.85, col)
+		else:
+			var slab_mid_y: float = _layer_rest_y_center[i] + grp.position.y
+			var elbow := Vector3(slab_x - 0.08, _tag_current_y[i], TAG_Z)
+			var target := Vector3(slab_x, slab_mid_y, TAG_Z)
+			_add_ribbon_segment(st_leaders, tag_anchor, elbow, thickness, col)
+			_add_ribbon_segment(st_leaders, elbow, target, thickness, col)
+			# Tiny vertical height bracket hugging the left front edge of each slab.
+			var b_top := Vector3(slab_x, slab_mid_y + half_h, TAG_Z)
+			var b_bot := Vector3(slab_x, slab_mid_y - half_h, TAG_Z)
+			_add_ribbon_segment(st_leaders, b_top, b_bot, thickness * 0.9, col)
+			_add_ribbon_segment(st_leaders, b_top, b_top + Vector3(0.018, 0.0, 0.0), thickness * 0.85, col)
+			_add_ribbon_segment(st_leaders, b_bot, b_bot + Vector3(0.018, 0.0, 0.0), thickness * 0.85, col)
 
 	_leader_array_mesh.clear_surfaces()
 	st_leaders.commit(_leader_array_mesh)

@@ -663,7 +663,7 @@ func is_grabbing_block() -> bool:
 	return _grab_left_active or _grab_right_active or _desktop_grab_active
 
 
-func cancel_active_grab() -> void:
+func cancel_active_grab(snap_block: bool = true) -> void:
 	var was_grabbing: bool = is_grabbing_block()
 	_left_grip_held = false
 	_right_grip_held = false
@@ -679,7 +679,7 @@ func cancel_active_grab() -> void:
 		left_hand_visual.set_accent_intensity(1.0)
 	if right_hand_visual != null:
 		right_hand_visual.set_accent_intensity(1.0)
-	if _grabbable_block != null:
+	if snap_block and _grabbable_block != null:
 		_grabbable_block.cancel_grab()
 	if was_grabbing:
 		block_grab_ended.emit()
@@ -840,7 +840,7 @@ func evaluate_hand_grab_state(
 		if prev_count == 0:
 			block_grab_started.emit(cur_count)
 
-	var home_s: float = float(_grabbable_block.get_home_pose().get("scale", 1.0))
+	var home_s: float = _grabbable_block.get_grab_home_scale()
 	if cur_count == 2:
 		var res2: Dictionary = SkinLayerBlock.compute_two_hand_grab(
 			_grab_start_left_pose.origin,
@@ -931,14 +931,14 @@ func _update_desktop_grab(relative_px: Vector2, move_mode: bool) -> void:
 	var cam_right: Vector3 = xr_camera.global_transform.basis.x.normalized()
 	var cam_up: Vector3 = xr_camera.global_transform.basis.y.normalized()
 	if move_mode:
-		var dist: float = maxf(xr_camera.global_position.distance_to(_grabbable_block.get_world_visual_center()), 0.8)
+		var dist: float = maxf(xr_camera.global_position.distance_to(_grabbable_block.get_grab_target_world_center()), 0.8)
 		var pan_scale: float = dist * 0.0014
 		_desktop_grab_pos += cam_right * (relative_px.x * pan_scale) - cam_up * (relative_px.y * pan_scale)
 		_grabbable_block.update_grab_transform(_desktop_grab_pos, _desktop_grab_quat, _desktop_grab_scale)
 		return
 
-	# Pivot free 360-degree trackball rotation around visual center.
-	var center_before: Vector3 = _grabbable_block.get_world_visual_center()
+	# Pivot free 360-degree trackball rotation around grab target visual center.
+	var center_before: Vector3 = _grabbable_block.get_grab_target_world_center()
 	var yaw_q := Quaternion(cam_up, -relative_px.x * 0.009)
 	var pitch_q := Quaternion(cam_right, -relative_px.y * 0.009)
 	var dq: Quaternion = (yaw_q * pitch_q).normalized()
@@ -963,12 +963,12 @@ func _try_desktop_wheel_scale(factor: float) -> bool:
 	if not _desktop_grab_active and not _desktop_ray_hits_block():
 		return false
 	_grabbable_block.cancel_return()
-	var home_s: float = float(_grabbable_block.get_home_pose().get("scale", 1.0))
+	var home_s: float = _grabbable_block.get_grab_home_scale()
 	var bp: Dictionary = _grabbable_block.get_world_pose_dict()
 	var cur_s: float = float(bp["scale"])
 	var next_s: float = clampf(cur_s * factor, SkinLayerBlock.MIN_GRAB_SCALE * home_s, SkinLayerBlock.MAX_GRAB_SCALE * home_s)
 	var ratio: float = next_s / maxf(cur_s, 0.001)
-	var center: Vector3 = _grabbable_block.get_world_visual_center()
+	var center: Vector3 = _grabbable_block.get_grab_target_world_center()
 	var cur_p: Vector3 = bp["position"] as Vector3
 	var cur_q: Quaternion = (bp["quat"] as Quaternion).normalized()
 	var next_p: Vector3 = center + (cur_p - center) * ratio

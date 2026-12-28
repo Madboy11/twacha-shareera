@@ -206,12 +206,86 @@ func _run_all() -> void:
 	_check(not skin.is_grabbed() and not rig.is_grabbing_block(), "Chapter switch cancels active grab in SkinLayerBlock & VRRig")
 	_check(skin.position.distance_to(Vector3(-1.12, 0.94, 0.36)) < 0.002, "Ch05 sets new home pose accurately")
 
-	# --- 10. Reset Pose button in ChapterControls returns displaced block ---
-	skin.update_grab_transform(Vector3(-0.4, 1.5, 0.8), Quaternion(Vector3.UP, 1.4), home_scale * 1.4)
+	# --- 10. Ch05 locked active-layer-only grab (only Layer 0 moves/rotates/scales; other 6 stationary) + Reset Pose ---
+	_check(absf(SkinLayerBlock.GRAB_RADIUS_M - 0.50) < 0.001, "GRAB_RADIUS_M remains 0.50m")
+	_check(absf(skin.near_enter_distance - 2.65) < 0.001 and absf(skin.near_exit_distance - 3.05) < 0.001, "SkinLayerBlock narration distances expanded +1.0m (2.65 / 3.05)")
+	_check(skin.is_active_layer_grab_mode(), "Ch05 enables active-layer-only grab mode")
+	skin.set_explode(0.55, false)
+	skin.set_focus_layer(0, false)
+	await process_frame
+	var block_home_ch05: Vector3 = skin.position
+	var other_rest_ch05: Array[Transform3D] = []
+	for li: int in 7:
+		other_rest_ch05.append(skin.get_active_layer_group(li).transform)
+	var active_grp0: Node3D = skin.get_active_layer_group(0)
+	var active_grp0_rest: Transform3D = active_grp0.transform
+	var active_grp0_world_before: Dictionary = skin.get_world_pose_dict()
+	var active_c0: Vector3 = skin.get_grab_target_world_center()
+	_check(skin.is_point_within_grab_radius(active_c0 + Vector3(0.0, 0.0, 0.40)), "Active layer 0 within 0.50m grab radius")
+	_check(not skin.is_point_within_grab_radius(active_c0 + Vector3(0.0, -1.20, 0.0)), "Point 1.2m below active layer 0 outside 0.50m grab radius")
+	var force_vis_before: bool = skin.forceps_pivot.visible
+	skin.begin_grab(1)
+	if force_vis_before:
+		_check(not skin.forceps_pivot.visible, "Forceps hidden while active layer is grabbed")
+	skin.update_grab_transform(active_c0 + Vector3(0.45, 0.25, 0.35), Quaternion(Vector3.UP, 1.4) * (active_grp0_world_before["quat"] as Quaternion), home_scale * 1.4)
+	_check(skin.position.distance_to(block_home_ch05) < 0.0001, "Ch05 parent SkinLayerBlock stays completely stationary during active-layer grab")
+	_check(active_grp0.position.distance_to(active_grp0_rest.origin) > 0.20, "Ch05 active layer 0 moves freely when grabbed")
+	_check(absf(skin.get_relative_scale() - (1.4 * home_scale / skin.get_grab_home_scale())) < 0.01, "Ch05 active layer 0 scales cleanly")
+	for li: int in range(1, 7):
+		var g_other: Node3D = skin.get_active_layer_group(li)
+		_check(g_other.position.distance_to(other_rest_ch05[li].origin) < 0.0001 and g_other.basis.is_equal_approx(other_rest_ch05[li].basis),
+			"Ch05 ghosted layer %d has zero delta while layer 0 is grabbed" % li)
 	_check(controls.press_button("reset_pose"), "ChapterControls reset_pose button enabled and fires")
-	_check(skin.is_returning_home(), "Reset Pose triggers smooth return to home pose")
+	_check(skin.is_returning_home(), "Reset Pose triggers smooth return of active layer")
 	await create_timer(1.25).timeout
-	_check(not skin.is_returning_home() and skin.position.distance_to(Vector3(-1.12, 0.94, 0.36)) < 0.002, "Reset Pose returns cleanly to Ch05 home")
+	var expected_rest0: Dictionary = skin._get_layer_base_local_pose(0)
+	_check(not skin.is_returning_home() and active_grp0.position.distance_to(expected_rest0["position"] as Vector3) < 0.003,
+		"Reset Pose returns active layer 0 cleanly to rest/exploded pose (err=%.4f)" % active_grp0.position.distance_to(expected_rest0["position"] as Vector3))
+	if force_vis_before:
+		_check(skin.forceps_pivot.visible, "Forceps reappear cleanly after active layer settles home")
+	_check(skin.position.distance_to(block_home_ch05) < 0.001, "Ch05 parent SkinLayerBlock still at exact home")
+
+	# Verify Ch09 (Vedini, index 4) active-layer grab leaves layers 0..3 and 5..6 untouched
+	director.select_chapter(8) # Ch09 Vedini
+	await process_frame
+	skin.set_explode(0.55, false)
+	skin.set_focus_layer(4, false)
+	await process_frame
+	var ch09_rest: Array[Transform3D] = []
+	for li: int in 7:
+		ch09_rest.append(skin.get_active_layer_group(li).transform)
+	var grp4: Node3D = skin.get_active_layer_group(4)
+	var grp4_c: Vector3 = skin.get_grab_target_world_center()
+	skin.begin_grab(2)
+	skin.update_grab_transform(grp4_c + Vector3(0.30, 0.20, 0.35), Quaternion(Vector3.RIGHT, PI), skin.get_grab_home_scale() * 2.1)
+	_check(grp4.position.distance_to(ch09_rest[4].origin) > 0.15, "Ch09 active layer 4 moves when grabbed")
+	_check(absf(skin.get_relative_scale() - 2.1) < 0.01, "Ch09 active layer 4 scales to 2.1x")
+	for li: int in 7:
+		if li == 4:
+			continue
+		var go: Node3D = skin.get_active_layer_group(li)
+		_check(go.position.distance_to(ch09_rest[li].origin) < 0.0001 and go.basis.is_equal_approx(ch09_rest[li].basis),
+			"Ch09 ghosted layer %d stays completely stationary" % li)
+	skin.end_grab(true)
+	_check(skin.is_returning_home(), "Ch09 active layer 4 release starts lerp return")
+	await create_timer(0.14).timeout
+	var mid4_pos: Vector3 = grp4.position
+	_check(mid4_pos.distance_to(ch09_rest[4].origin) > 0.02, "Ch09 active layer 4 mid-return not snapped")
+	skin.begin_grab(1)
+	_check(not skin.is_returning_home(), "Ch09 re-grab cancels active-layer return")
+	await create_timer(0.12).timeout
+	_check(grp4.position.distance_to(mid4_pos) < 0.002, "Ch09 re-grab holds mid-return pose")
+	skin.end_grab(true)
+	await create_timer(1.25).timeout
+	_check(not skin.is_returning_home() and grp4.position.distance_to(ch09_rest[4].origin) < 0.003, "Ch09 active layer 4 settles back at rest/exploded pose")
+
+	# Back to Ch05 for desktop ray-box & Shift+Drag / wheel clamp checks (still active-layer-only!)
+	director.select_chapter(4)
+	await process_frame
+	skin.set_explode(0.55, false)
+	skin.set_focus_layer(0, false)
+	await process_frame
+	var ch05_active_home_q: Quaternion = skin.get_active_layer_group(0).global_transform.basis.orthonormalized().get_rotation_quaternion()
 
 	# --- 11. Desktop ray-box & Shift+Drag / wheel clamp helpers ---
 	var block_center: Vector3 = skin.get_world_visual_center()
@@ -220,15 +294,17 @@ func _run_all() -> void:
 	var ray_miss: Dictionary = skin.ray_intersects_block(block_center + Vector3(4.0, 4.0, 2.0), Vector3(0.0, 0.0, -1.0))
 	_check(not bool(ray_miss.get("hit", false)), "Desktop ray misses far off-block origin")
 
-	# Direct desktop grab update checks free rotation & wheel clamp
+	# Direct desktop grab update checks free rotation & wheel clamp on active layer 0
 	rig._desktop_grab_active = true
-	rig._desktop_grab_pos = skin.global_position
-	rig._desktop_grab_quat = skin.global_transform.basis.orthonormalized().get_rotation_quaternion()
-	rig._desktop_grab_scale = skin.global_transform.basis.get_scale().x
+	var d_pose: Dictionary = skin.get_world_pose_dict()
+	rig._desktop_grab_pos = d_pose["position"] as Vector3
+	rig._desktop_grab_quat = (d_pose["quat"] as Quaternion).normalized()
+	rig._desktop_grab_scale = float(d_pose["scale"])
 	skin.begin_grab(1)
 	rig._update_desktop_grab(Vector2(180.0, -140.0), false)
-	_check(skin.global_transform.basis.orthonormalized().get_rotation_quaternion().angle_to(skin.get_home_pose()["quat"] as Quaternion) > 0.8,
-		"Desktop Shift+Drag rotates freely in 3D")
+	var after_q: Quaternion = skin.get_active_layer_group(0).global_transform.basis.orthonormalized().get_rotation_quaternion()
+	_check(after_q.angle_to(ch05_active_home_q) > 0.8,
+		"Desktop Shift+Drag rotates active layer freely in 3D")
 	rig._try_desktop_wheel_scale(10.0)
 	_check(absf(skin.get_relative_scale() - 2.40) < 0.01, "Desktop wheel up clamps at 2.40x")
 	rig._try_desktop_wheel_scale(0.05)

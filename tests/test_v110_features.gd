@@ -313,16 +313,32 @@ func _test_live_v110_scene_contracts() -> bool:
 	_check(skin.is_hover_pill_visible() and "Layer 6/7" in skin.get_hover_pill_text(), "Scene 12 hover pill visible on Rohini")
 	skin.set_hovered_layer(-1)
 
-	# --- 5. 0.5m grab, 360° transform, two-hand scale clamp, lerp return & re-grab cancel ---
-	director.select_chapter(4) # Scene 05
+	# --- 5. Steering contracts: 0.50m grab, +1.0m narration radii, active-layer-only grab (Ch 05-11) & whole-block (Ch 03/12) ---
+	_check(absf(SkinLayerBlock.GRAB_RADIUS_M - 0.50) < 0.001, "GRAB_RADIUS_M stays 0.50m")
+	_check(absf(skin.near_enter_distance - 2.65) < 0.001 and absf(skin.near_exit_distance - 3.05) < 0.001,
+		"SkinLayerBlock narration distances expanded +1.0m (2.65 / 3.05)")
+	var body: FloatingBody = main.floating_body
+	_check(absf(body.narration_enter_radius - 3.55) < 0.001 and absf(body.narration_exit_radius - 4.35) < 0.001,
+		"FloatingBody narration pause/resume radii expanded +1.0m (3.55 / 4.35)")
+
+	director.select_chapter(4) # Scene 05 (locked to layer 0)
+	await process_frame
+	skin.set_explode(0.55, false)
+	skin.set_focus_layer(0, false)
 	await process_frame
 	var home: Dictionary = skin.get_home_pose()
 	var home_pos: Vector3 = home["position"] as Vector3
 	var home_scale: float = float(home["scale"])
+	var grp0: Node3D = skin.get_active_layer_group(0)
+	var grp0_home_pos: Vector3 = grp0.position
+	var grp0_world_home: Vector3 = grp0.global_position
+	var others_home: Array[Vector3] = []
+	for li: int in 7:
+		others_home.append(skin.get_active_layer_group(li).position)
 
-	var block_center: Vector3 = skin.get_world_visual_center()
-	_check(skin.is_point_within_grab_radius(block_center, 0.50), "Point at block center is within 0.50m grab radius")
-	_check(not skin.is_point_within_grab_radius(block_center + Vector3(2.2, 0.0, 0.0), 0.50), "Point 2.2m away is outside 0.50m grab radius")
+	var layer_center: Vector3 = skin.get_grab_target_world_center()
+	_check(skin.is_point_within_grab_radius(layer_center, 0.50), "Point at active layer center is within 0.50m grab radius")
+	_check(not skin.is_point_within_grab_radius(layer_center + Vector3(2.2, 0.0, 0.0), 0.50), "Point 2.2m away is outside 0.50m grab radius")
 
 	# Two-hand scale clamp verification [0.55, 2.40]
 	var big_res: Dictionary = SkinLayerBlock.compute_two_hand_grab(
@@ -342,28 +358,31 @@ func _test_live_v110_scene_contracts() -> bool:
 	)
 	_check(float(small_res["scale"]) >= home_scale * 0.55 - 0.001, "Two-hand scale clamps lower bound to 0.55x home")
 
-	# One-hand free 360° move/rotate -> release triggers lerp return
+	# Locked Ch05: grab moves/rotates/scales ONLY active layer 0; parent & other 6 layers stationary
 	skin.begin_grab(1)
-	_check(skin.is_grabbed(), "SkinLayerBlock enters grabbed state")
-	var moved_pos: Vector3 = home_pos + Vector3(0.45, 0.25, 0.30)
+	_check(skin.is_grabbed() and skin.is_active_layer_grab_mode(), "Ch05 enters active-layer grabbed state")
+	var moved_pos: Vector3 = grp0_world_home + Vector3(0.45, 0.25, 0.30)
 	var rot_180 := Quaternion(Vector3.UP, PI)
 	skin.update_grab_transform(moved_pos, rot_180, home_scale * 1.4)
+	_check(skin.global_position.distance_to(home_pos) < 0.001, "Ch05 parent block remains stationary during active-layer grab")
+	for li: int in range(1, 7):
+		_check(skin.get_active_layer_group(li).position.distance_to(others_home[li]) < 0.0001, "Ch05 ghosted layer %d untouched" % li)
 	skin.end_grab(true)
-	_check(skin.is_returning_home() and not skin.is_grabbed(), "Releasing grab starts smooth lerp return home")
-	var dist_before: float = skin.global_position.distance_to(home_pos)
+	_check(skin.is_returning_home() and not skin.is_grabbed(), "Releasing active layer starts smooth lerp return home")
+	var dist_before: float = grp0.position.distance_to(grp0_home_pos)
 	await create_timer(0.18).timeout
-	var dist_mid: float = skin.global_position.distance_to(home_pos)
-	_check(dist_mid < dist_before and dist_mid > 0.02, "Lerp return moves smoothly toward home (before=%.3f, mid=%.3f)" % [dist_before, dist_mid])
+	var dist_mid: float = grp0.position.distance_to(grp0_home_pos)
+	_check(dist_mid < dist_before and dist_mid > 0.02, "Active layer lerp return moves smoothly toward home (before=%.3f, mid=%.3f)" % [dist_before, dist_mid])
 
 	# Re-grab mid-return cancels return cleanly without snap
-	var mid_pos: Vector3 = skin.global_position
+	var mid_pos: Vector3 = grp0.position
 	skin.begin_grab(1)
-	_check(skin.is_grabbed() and not skin.is_returning_home(), "Re-grab cancels lerp return cleanly")
+	_check(skin.is_grabbed() and not skin.is_returning_home(), "Re-grab cancels active-layer lerp return cleanly")
 	await create_timer(0.12).timeout
-	_check(skin.global_position.distance_to(mid_pos) < 0.01, "Re-grab holds current mid-return pose without snapping")
+	_check(grp0.position.distance_to(mid_pos) < 0.01, "Re-grab holds current mid-return pose without snapping")
 	skin.end_grab(true)
-	await create_timer(0.95).timeout
-	_check(skin.global_position.distance_to(home_pos) < 0.03, "After release, block settles near home pose (err=%.4f)" % skin.global_position.distance_to(home_pos))
+	await create_timer(1.15).timeout
+	_check(grp0.position.distance_to(grp0_home_pos) < 0.02, "After release, active layer settles near rest pose (err=%.4f)" % grp0.position.distance_to(grp0_home_pos))
 
 	audio.set_ambience_enabled(false)
 	audio.stop_all()

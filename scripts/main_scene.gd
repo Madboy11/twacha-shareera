@@ -272,6 +272,8 @@ func _configure_labels() -> void:
 	if floating_body != null:
 		ChapterDirector.connect_listener_once(floating_body.settled_near, _on_body_settled_near)
 		ChapterDirector.connect_listener_once(floating_body.leaving_near, _on_body_leaving_near)
+		ChapterDirector.connect_listener_once(floating_body.narration_entered, _on_body_narration_entered)
+		ChapterDirector.connect_listener_once(floating_body.narration_exited, _on_body_narration_exited)
 		ChapterDirector.connect_listener_once(floating_body.energy_pulse_changed, _on_chamber_pulse)
 
 
@@ -368,6 +370,7 @@ func _apply_station_layout(chapter: ChapterData) -> void:
 		"body_hub":
 			floating_body.visible = true
 			floating_body.position = _body_home_pos
+			floating_body.set_narration_near(true)
 			_set_chamber_light_palette(Color(0.24, 0.84, 1.0, 1.0), Color(0.35, 0.78, 1.0, 1.0), 1.35, false)
 			_light_target = floating_body.get_visual_center()
 			if chapter_controls != null:
@@ -377,6 +380,7 @@ func _apply_station_layout(chapter: ChapterData) -> void:
 			floating_body.visible = true
 			floating_body.position = Vector3(-0.68, 0.0, -0.05)
 			floating_body.set_facing_yaw_immediate(deg_to_rad(18.0))
+			floating_body.set_narration_near(true)
 			_set_chamber_light_palette(Color(0.98, 0.74, 0.30, 1.0), Color(1.0, 0.84, 0.44, 1.0), 1.45, true)
 			_light_target = Vector3(0.05, 1.25, 0.0)
 
@@ -620,6 +624,14 @@ func _on_body_settled_near() -> void:
 func _on_body_leaving_near() -> void:
 	if _current_chapter != null and _current_chapter.station_type == "body_hub":
 		body_labels.set_revealed(false)
+
+
+func _on_body_narration_entered() -> void:
+	if audio_director != null and audio_director.resume_from_distance():
+		return
+
+
+func _on_body_narration_exited() -> void:
 	if audio_director != null:
 		audio_director.pause_for_distance()
 
@@ -701,7 +713,7 @@ func _on_controls_rotate_requested(dir: float) -> void:
 
 func _on_controls_reset_pose_pressed() -> void:
 	if vr_rig != null:
-		vr_rig.cancel_active_grab()
+		vr_rig.cancel_active_grab(false)
 	if skin_layer_block != null and skin_layer_block.visible:
 		skin_layer_block.reset_to_home_pose(true)
 	elif vrihi_display != null and vrihi_display.visible:
