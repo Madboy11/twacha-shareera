@@ -1,0 +1,310 @@
+{
+  "blender_version": "5.3.1",
+  "all_passed": true,
+  "godot_uv_note": "Verified in Godot 4.7.2: vrihi_grain.glb has y_min=0.0 -> UV.y=1.0 (bottom tip) and y_max=0.55 -> UV.y=0.0 (top tip) due to glTF top-left V flip. Use (1.0 - UV.y) in Godot slice shader for 0=bottom -> 1=top.",
+  "screenshots": [
+    ".agent/screenshots/TASK-2-skin-front.png",
+    ".agent/screenshots/TASK-2-skin-34.png",
+    ".agent/screenshots/TASK-2-skin-exploded.png",
+    ".agent/screenshots/TASK-2-forceps.png",
+    ".agent/screenshots/TASK-2-vrihi.png",
+    ".agent/screenshots/TASK-2-kshira.png"
+  ],
+  "assets": [
+    {
+      "asset": "skin_layers_block",
+      "glb": "assests/models/generated/skin_layers_block.glb",
+      "glb_bytes": 4156056,
+      "tri_budget": 25000,
+      "total_tris": 23814,
+      "mesh_count": 14,
+      "material_count": 15,
+      "materials": [
+        "MAT_Adipose",
+        "MAT_Artery",
+        "MAT_Hair",
+        "MAT_Layer_01_Avabhasini",
+        "MAT_Layer_02_Lohita",
+        "MAT_Layer_03_Shweta",
+        "MAT_Layer_04_Tamra",
+        "MAT_Layer_05_Vedini",
+        "MAT_Layer_06_Rohini",
+        "MAT_Layer_07_Mamsadhara",
+        "MAT_MuscleBase",
+        "MAT_Nerves",
+        "MAT_Sebaceous",
+        "MAT_SweatGland",
+        "MAT_Vein"
+      ],
+      "world_bounds_blender_z_up": {
+        "min": [
+          -0.3757,
+          -0.3799,
+          0.0
+        ],
+        "max": [
+          0.3818,
+          0.3756,
+          0.6459
+        ],
+        "size": [
+          0.7575,
+          0.7555,
+          0.6459
+        ]
+      },
+      "vrihi_uv_check": {},
+      "per_mesh": {
+        "Layer_01_Avabhasini": {
+          "tris": 672,
+          "materials": [
+            "MAT_Layer_01_Avabhasini"
+          ]
+        },
+        "Layer_02_Lohita": {
+          "tris": 672,
+          "materials": [
+            "MAT_Layer_02_Lohita"
+          ]
+        },
+        "Layer_03_Shweta": {
+          "tris": 672,
+          "materials": [
+            "MAT_Layer_03_Shweta"
+          ]
+        },
+        "Layer_04_Tamra": {
+          "tris": 672,
+          "materials": [
+            "MAT_Layer_04_Tamra"
+          ]
+        },
+        "Layer_05_Vedini": {
+          "tris": 672,
+          "materials": [
+            "MAT_Layer_05_Vedini"
+          ]
+        },
+        "Layer_06_Rohini": {
+          "tris": 672,
+          "materials": [
+            "MAT_Layer_06_Rohini"
+          ]
+        },
+        "Layer_07_Mamsadhara": {
+          "tris": 672,
+          "materials": [
+            "MAT_Layer_07_Mamsadhara"
+          ]
+        },
+        "Detail_HairFollicle": {
+          "tris": 1260,
+          "materials": [
+            "MAT_Hair"
+          ]
+        },
+        "Detail_SweatGland": {
+          "tris": 1578,
+          "materials": [
+            "MAT_SweatGland"
+          ]
+        },
+        "Detail_SebaceousGland": {
+          "tris": 1470,
+          "materials": [
+            "MAT_Sebaceous"
+          ]
+        },
+        "Detail_Vessels": {
+          "tris": 2140,
+          "materials": [
+            "MAT_Artery",
+            "MAT_Vein"
+          ]
+        },
+        "Detail_Nerves": {
+          "tris": 3420,
+          "materials": [
+            "MAT_Nerves"
+          ]
+        },
+        "Detail_Adipose": {
+          "tris": 8568,
+          "materials": [
+            "MAT_Adipose"
+          ]
+        },
+        "Detail_MuscleBase": {
+          "tris": 674,
+          "materials": [
+            "MAT_MuscleBase"
+          ]
+        }
+      },
+      "issues": [],
+      "passed": true
+    },
+    {
+      "asset": "surgical_forceps",
+      "glb": "assests/models/generated/surgical_forceps.glb",
+      "glb_bytes": 120540,
+      "tri_budget": 3000,
+      "total_tris": 792,
+      "mesh_count": 2,
+      "material_count": 1,
+      "materials": [
+        "MAT_Stainless_Steel"
+      ],
+      "world_bounds_blender_z_up": {
+        "min": [
+          -0.0197,
+          0.0,
+          -0.0086
+        ],
+        "max": [
+          0.0197,
+          0.34,
+          0.0086
+        ],
+        "size": [
+          0.0394,
+          0.34,
+          0.0172
+        ]
+      },
+      "vrihi_uv_check": {},
+      "per_mesh": {
+        "Forceps_LeftBlade": {
+          "tris": 396,
+          "materials": [
+            "MAT_Stainless_Steel"
+          ]
+        },
+        "Forceps_RightBlade": {
+          "tris": 396,
+          "materials": [
+            "MAT_Stainless_Steel"
+          ]
+        }
+      },
+      "issues": [],
+      "passed": true
+    },
+    {
+      "asset": "vrihi_grain",
+      "glb": "assests/models/generated/vrihi_grain.glb",
+      "glb_bytes": 399192,
+      "tri_budget": 4000,
+      "total_tris": 1872,
+      "mesh_count": 1,
+      "material_count": 1,
+      "materials": [
+        "MAT_Vrihi_Grain"
+      ],
+      "world_bounds_blender_z_up": {
+        "min": [
+          -0.063,
+          -0.0447,
+          0.0
+        ],
+        "max": [
+          0.075,
+          0.0452,
+          0.55
+        ],
+        "size": [
+          0.138,
+          0.0899,
+          0.55
+        ]
+      },
+      "vrihi_uv_check": {
+        "min_v": 0.0,
+        "max_v": 1.0,
+        "max_linear_z_err": 0.0
+      },
+      "per_mesh": {
+        "Vrihi_Grain": {
+          "tris": 1872,
+          "materials": [
+            "MAT_Vrihi_Grain"
+          ]
+        }
+      },
+      "issues": [],
+      "passed": true
+    },
+    {
+      "asset": "kshira_santana",
+      "glb": "assests/models/generated/kshira_santana.glb",
+      "glb_bytes": 562960,
+      "tri_budget": 8000,
+      "total_tris": 6888,
+      "mesh_count": 6,
+      "material_count": 3,
+      "materials": [
+        "MAT_Kadhai_Metal",
+        "MAT_Milk_Surface",
+        "MAT_Santana_Cream"
+      ],
+      "world_bounds_blender_z_up": {
+        "min": [
+          -0.3645,
+          -0.286,
+          0.0
+        ],
+        "max": [
+          0.3645,
+          0.286,
+          0.2409
+        ],
+        "size": [
+          0.729,
+          0.572,
+          0.2409
+        ]
+      },
+      "vrihi_uv_check": {},
+      "per_mesh": {
+        "Kadhai_Vessel": {
+          "tris": 1200,
+          "materials": [
+            "MAT_Kadhai_Metal"
+          ]
+        },
+        "Kadhai_Handles": {
+          "tris": 472,
+          "materials": [
+            "MAT_Kadhai_Metal"
+          ]
+        },
+        "Milk_Surface": {
+          "tris": 608,
+          "materials": [
+            "MAT_Milk_Surface"
+          ]
+        },
+        "Santana_Layer_01": {
+          "tris": 1536,
+          "materials": [
+            "MAT_Santana_Cream"
+          ]
+        },
+        "Santana_Layer_02": {
+          "tris": 1536,
+          "materials": [
+            "MAT_Santana_Cream"
+          ]
+        },
+        "Santana_Layer_03": {
+          "tris": 1536,
+          "materials": [
+            "MAT_Santana_Cream"
+          ]
+        }
+      },
+      "issues": [],
+      "passed": true
+    }
+  ]
+}

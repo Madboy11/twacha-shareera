@@ -9,4 +9,5 @@
 - `scenes/` — Godot scenes (`main.tscn` and reusable `components/`).
 - `scripts/` — Typed GDScript 2.0 logic (future `data/` for custom Resources).
 - `shaders/` — Mobile-Vulkan-compatible `.gdshader` files.
+- `tools/` — Headless Blender `5.3.1` scripts (`blender/`), editable `.blend` sources (`blender_src/`), and `qa_report.json` (`.gdignore`d from Godot).
 - `.agent/` — Ralph Loop PRD, task specs, logs, steering, and screenshots.

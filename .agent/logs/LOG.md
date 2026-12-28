@@ -1,5 +1,15 @@
 # Ralph Loop Activity Log
 
+## 2026-12-28 — TASK-2 — Blender 3D Hero Assets (Skin Block, Forceps, Vrihi, Kshira-Santana)
+- Port `9876` closed, so authored reproducible headless Blender `5.3.1` scripts under `tools/blender/` (`common_utils.py`, `build_skin_layers_block.py`, `build_surgical_forceps.py`, `build_vrihi_grain.py`, `build_kshira_santana.py`, `qa_audit_and_export.py`), using packed `numpy`/`PIL` PBR maps wired directly to `BSDF_PRINCIPLED` (zero Blender-only procedural nodes). Added `tools/.gdignore` so Godot ignores `.blend` sources and intermediate textures.
+- Exported `.blend` sources to `tools/blender_src/` and `+Y Up` GLBs to `assests/models/generated/`:
+  - `skin_layers_block.glb` (`23814 / 25000` tris, `15` mats, `4.16 MB`): `Layer_01_Avabhasini`..`Layer_07_Mamsadhara` (monotonically increasing thickness, translucent pale epidermis, coral Lohita, ivory Shweta, coppery Tamra, nerve-rich Vedini, vascular Rohini, fat+muscle Mamsadhara) + `Detail_HairFollicle`, `Detail_SweatGland`, `Detail_SebaceousGland`, `Detail_Vessels` (`MAT_Artery`/`MAT_Vein`), `Detail_Nerves`, `Detail_Adipose`, `Detail_MuscleBase`.
+  - `surgical_forceps.glb` (`792 / 3000` tris, `1` mat, `121 KB`): brushed stainless steel, pivot at pinch tip `(0,0,0)`, knurled thumb-grip ribs and serrated inner jaws.
+  - `vrihi_grain.glb` (`1872 / 4000` tris, `1` mat, `399 KB`): golden-ivory rice grain (`0.55 m` tall) with exact linear Blender `UV.y` (`0.0` bottom -> `1.0` top, max error `0.0`). **Finding for TASK-5:** Godot `4.7.2` imports glTF V-flipped (`y_min=0.0 -> UV.y=1.0`, `y_max=0.55 -> UV.y=0.0`), so slice shader should use `1.0 - UV.y`.
+  - `kshira_santana.glb` (`6888 / 8000` tris, `3` mats, `563 KB`): hammered dark iron/copper kadhai + handles, simmering milk surface, and 3 draped rippled cream *santanika* sheets (`Santana_Layer_01..03`).
+- Triangulated n-gon caps (`>4` verts) in `finalize_mesh()` so all 4 glTF exports emitted zero tangent warnings.
+- Verified visually via Cycles CPU preview PNGs (`.agent/screenshots/TASK-2-{skin-front,skin-34,skin-exploded,forceps,vrihi,kshira}.png`) after a polish pass, recorded metrics in `tools/blender/qa_report.json` (`ALL_PASSED=True`), and verified Godot headless import + node/UV inspection.
+
 ## 2026-12-28 — TASK-1 — Prerequisites, PDF Assets, Fonts, and Verbatim JSON
 - Verified prerequisites P-1 (`Godot 4.7.2.stable.mono`), P-3 (`Blender 5.3.1`), P-5 (`docs/VR Script 17- NOV-2026.pdf`, 24 pages, 48 images), P-6 (`pdfimages`, `pdftotext`, `pdftoppm`), P-7 (Noto Devanagari fonts), P-8 (`edge-tts 7.4.2`, `ffmpeg`, `ffprobe`), and P-9 (Android export templates at `/home/mbg/.local/share/godot/export_templates/4.7.2.stable.mono/`).
 - Bundled `NotoSerifDevanagari-{Regular,Bold}.ttf` and `NotoSansDevanagariUI-{Regular,Bold}.ttf` into `assests/fonts/`. **Finding for TASK-3:** Noto Devanagari TTFs contain no ASCII Latin glyphs; UI theme/FontVariation must attach a Latin fallback font.
