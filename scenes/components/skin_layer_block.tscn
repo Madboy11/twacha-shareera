@@ -1,0 +1,18 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/skin_layer_block.gd" id="1_skin"]
+
+[node name="SkinLayerBlock" type="Node3D"]
+script = ExtResource("1_skin")
+
+[node name="ModelPivot" type="Node3D" parent="."]
+
+[node name="LayersContainer" type="Node3D" parent="ModelPivot"]
+
+[node name="ForcepsPivot" type="Node3D" parent="ModelPivot"]
+visible = false
+
+[node name="LayerTags" type="Node3D" parent="ModelPivot"]
+
+[node name="LeaderLines" type="MeshInstance3D" parent="ModelPivot"]
+cast_shadow = 0

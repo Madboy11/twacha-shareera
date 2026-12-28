@@ -1,0 +1,35 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/vrihi_display.gd" id="1_vrihi"]
+
+[node name="VrihiDisplay" type="Node3D"]
+script = ExtResource("1_vrihi")
+
+[node name="GrainHolder" type="Node3D" parent="."]
+
+[node name="ScaleRuler" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+
+[node name="BandLabels" type="Node3D" parent="."]
+
+[node name="FractionBadge" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.44, 0)
+
+[node name="ValueLabel" type="Label3D" parent="FractionBadge"]
+pixel_size = 0.00145
+render_priority = 4
+modulate = Color(1, 0.84, 0.34, 1)
+outline_modulate = Color(0.01, 0.02, 0.05, 0.95)
+text = "1/18 Vrihi"
+font_size = 44
+outline_size = 4
+
+[node name="NoteLabel" type="Label3D" parent="FractionBadge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.055, 0)
+visible = false
+pixel_size = 0.00095
+render_priority = 4
+modulate = Color(0.82, 0.92, 1, 0.94)
+outline_modulate = Color(0.01, 0.02, 0.05, 0.95)
+font_size = 24
+outline_size = 2
