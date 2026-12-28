@@ -15,7 +15,7 @@
   "steps": [
     { "step": 1, "description": "Update README & CHANGELOG", "details": "Document all v1.1.0 improvements, controls, Blender v2 rebuild steps, and Quest 3 APK metadata.", "pass": true },
     { "step": 2, "description": "Mark TASK-20 complete & commit docs", "details": "Update .agent/tasks.json, TASK-20.json, .agent/logs/LOG.md, commit explicit paths on main (do NOT stage addons/godot_ai/ or docs/).", "pass": true },
-    { "step": 3, "description": "Secret scan, push, tag & GitHub Release", "details": "Run secret regex check on git diff v1.0.0..HEAD, push origin main, create/push annotated tag v1.1.0, publish GitHub Release 'Twacha-Shareera v1.1.0 (Meta Quest 3 APK)' attaching build/android/twacha-shareera-quest3-v1.1.0.apk, verify via gh release view v1.1.0.", "pass": false },
+    { "step": 3, "description": "Secret scan, push, tag & GitHub Release", "details": "Run secret regex check on git diff v1.0.0..HEAD, push origin main, create/push annotated tag v1.1.0, publish GitHub Release 'Twacha-Shareera v1.1.0 (Meta Quest 3 APK)' attaching build/android/twacha-shareera-quest3-v1.1.0.apk, verify via gh release view v1.1.0.", "pass": true },
     { "step": 4, "description": "Update Obsidian logs", "details": "Append final timestamped release entry to /home/mbg/Applications/Obsidian Vault/Agent-Memory/logs/2026-12-28.md and /home/mbg/Applications/Obsidian Vault/Agent-Memory/logs/projects/Twacha-Shareera.md.", "pass": true }
   ],
   "dependencies": ["TASK-19"],
