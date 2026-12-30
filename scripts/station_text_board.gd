@@ -21,8 +21,8 @@ var _mat_cyan: StandardMaterial3D = null
 
 
 func _ready() -> void:
-	_ui_font_bold = ShlokaScrollPanel.build_ui_font(true)
-	_ui_font_reg = ShlokaScrollPanel.build_ui_font(false)
+	_ui_font_bold = ShlokaScrollPanel.build_latin_ui_font(true)
+	_ui_font_reg = ShlokaScrollPanel.build_latin_ui_font(false)
 	_init_mats()
 	_content_root = Node3D.new()
 	_content_root.name = "BoardContent"
@@ -31,8 +31,8 @@ func _ready() -> void:
 
 func _ensure_ready() -> void:
 	if _content_root == null:
-		_ui_font_bold = ShlokaScrollPanel.build_ui_font(true)
-		_ui_font_reg = ShlokaScrollPanel.build_ui_font(false)
+		_ui_font_bold = ShlokaScrollPanel.build_latin_ui_font(true)
+		_ui_font_reg = ShlokaScrollPanel.build_latin_ui_font(false)
 		_init_mats()
 		_content_root = Node3D.new()
 		_content_root.name = "BoardContent"
@@ -260,13 +260,13 @@ func _make_label(
 	lbl.text = text_val
 	if font_res != null:
 		lbl.font = font_res
-	lbl.font_size = font_size
-	lbl.pixel_size = px_size
+	lbl.font_size = font_size * 2
+	lbl.pixel_size = px_size * 0.52
 	lbl.outline_size = 0
 	lbl.shaded = false
 	lbl.modulate = color
 	lbl.render_priority = priority
-	lbl.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	lbl.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	return lbl
 
 

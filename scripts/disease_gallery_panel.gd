@@ -104,8 +104,8 @@ var _zoom_close_shape: BoxShape3D = null
 
 
 func _ready() -> void:
-	_ui_font_reg = ShlokaScrollPanel.build_ui_font(false)
-	_ui_font_bold = ShlokaScrollPanel.build_ui_font(true)
+	_ui_font_reg = ShlokaScrollPanel.build_latin_ui_font(false)
+	_ui_font_bold = ShlokaScrollPanel.build_latin_ui_font(true)
 	_init_materials()
 	_build_zoom_overlay()
 	_is_ready = true
@@ -195,11 +195,13 @@ func _init_materials() -> void:
 	title_label.modulate = COLOR_CYAN
 	title_label.render_priority = 4
 	title_label.outline_size = 0
+	title_label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 
 	count_label.font = _ui_font_bold
 	count_label.modulate = COLOR_GOLD
 	count_label.render_priority = 4
 	count_label.outline_size = 0
+	count_label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 
 
 func _make_lit_mat(color: Color, metallic: float, roughness: float) -> StandardMaterial3D:
@@ -233,7 +235,7 @@ func _make_photo_mat(tex: Texture2D, priority: int) -> StandardMaterial3D:
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
 	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
 	mat.cull_mode = BaseMaterial3D.CULL_BACK
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	mat.albedo_texture = tex
 	mat.albedo_color = Color.WHITE
 	mat.render_priority = priority
@@ -353,13 +355,13 @@ func _make_label3d(node_name: String, font_res: Font, font_size: int, px_size: f
 	var lbl := Label3D.new()
 	lbl.name = node_name
 	lbl.font = font_res
-	lbl.font_size = font_size
-	lbl.pixel_size = px_size
+	lbl.font_size = font_size * 2
+	lbl.pixel_size = px_size * 0.56
 	lbl.outline_size = 0
 	lbl.modulate = color
 	lbl.render_priority = priority
 	lbl.shaded = false
-	lbl.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	lbl.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	return lbl
 
 
@@ -596,7 +598,7 @@ func _open_zoom(index: int, instant: bool) -> bool:
 	_zoom_close_label.position = Vector3(card_w * 0.5 - 0.042, card_h * 0.5 - 0.048, 0.010)
 
 	_zoom_caption_label.text = label_text
-	_zoom_caption_label.width = (card_w - 0.08) / 0.00062
+	_zoom_caption_label.width = (card_w - 0.08) / _zoom_caption_label.pixel_size
 	_zoom_caption_label.position = Vector3(0.0, -card_h * 0.5 + 0.086, 0.010)
 	_zoom_hint_label.position = Vector3(0.0, -card_h * 0.5 + 0.036, 0.010)
 

@@ -10,20 +10,22 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.45, 0)
 
 [node name="TitleLabel" type="Label3D" parent="Header"]
 text = "TWACHA SHARIR"
-font_size = 56
-pixel_size = 0.0021
-outline_size = 3
-outline_modulate = Color(0.02, 0.08, 0.2, 0.9)
-modulate = Color(0.75, 0.93, 1, 1)
+font_size = 128
+pixel_size = 0.00105
+outline_size = 0
+shaded = false
+texture_filter = 5
+modulate = Color(0.84, 0.95, 1, 1)
 
 [node name="SubtitleLabel" type="Label3D" parent="Header"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.145, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.125, 0)
 text = "Seven Layers of Skin"
-font_size = 28
-pixel_size = 0.0017
-outline_size = 2
-outline_modulate = Color(0.01, 0.05, 0.14, 0.85)
-modulate = Color(0.42, 0.78, 1, 0.92)
+font_size = 76
+pixel_size = 0.00072
+outline_size = 0
+shaded = false
+texture_filter = 5
+modulate = Color(0.56, 0.86, 1, 1)
 
 [node name="Labels" type="Node3D" parent="."]
 

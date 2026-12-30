@@ -313,18 +313,17 @@ func _mark_viewport_dirty(frames: int = 3) -> void:
 
 
 func _init_3d_frame() -> void:
-	viewport.size = VP_SIZE
+	viewport.size = Vector2i(int(round(float(VP_SIZE.x) * 1.5)), int(round(float(VP_SIZE.y) * 1.5)))
+	viewport.size_2d_override = VP_SIZE
+	viewport.size_2d_override_stretch = true
 
 	var quad := QuadMesh.new()
 	quad.size = WORLD_SIZE
-	var quad_mat := StandardMaterial3D.new()
-	quad_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	quad_mat.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
-	quad_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
-	quad_mat.cull_mode = BaseMaterial3D.CULL_BACK
-	quad_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var quad_mat := ShaderMaterial.new()
+	quad_mat.shader = load("res://shaders/ui_panel_aa.gdshader") as Shader
 	quad_mat.render_priority = render_priority_override
-	quad_mat.albedo_texture = viewport.get_texture()
+	quad_mat.set_shader_parameter("panel_tex", viewport.get_texture())
+	quad_mat.set_shader_parameter("tint", Color.WHITE)
 	display_quad.mesh = quad
 	display_quad.material_override = quad_mat
 	display_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

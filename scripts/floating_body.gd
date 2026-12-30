@@ -324,7 +324,12 @@ func _apply_transform() -> void:
 	model_pivot.position.y = _current_height + _current_y_offset + bob
 
 
+const SKIN_DETAIL_NORMAL_PATH: String = "res://assests/textures/lab_pbr/skin_detail_normal.png"
+const SKIN_DETAIL_ROUGH_PATH: String = "res://assests/textures/lab_pbr/skin_detail_rough.png"
+
 func _tune_imported_materials(root: Node) -> void:
+	var skin_norm: Texture2D = load(SKIN_DETAIL_NORMAL_PATH) as Texture2D if ResourceLoader.exists(SKIN_DETAIL_NORMAL_PATH) else null
+	var skin_rough: Texture2D = load(SKIN_DETAIL_ROUGH_PATH) as Texture2D if ResourceLoader.exists(SKIN_DETAIL_ROUGH_PATH) else null
 	var stack: Array[Node] = [root]
 	while not stack.is_empty():
 		var cur: Node = stack.pop_back()
@@ -334,14 +339,30 @@ func _tune_imported_materials(root: Node) -> void:
 				var src_mat := mi.mesh.surface_get_material(0) as StandardMaterial3D
 				if src_mat != null:
 					var mat := src_mat.duplicate() as StandardMaterial3D
+					mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 					if mi.name == "Object_143":
-						mat.roughness = 0.68
+						mat.albedo_color = Color(0.66, 0.52, 0.40, 1.0)
+						mat.metallic = 0.0
+						mat.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
+						mat.rim_enabled = false
+						if skin_norm != null:
+							mat.normal_enabled = true
+							mat.normal_texture = skin_norm
+							mat.normal_scale = 0.62
+						if skin_rough != null:
+							mat.roughness_texture = skin_rough
+							mat.roughness = 0.96
+						else:
+							mat.roughness = 0.64
+						mat.uv1_scale = Vector3(16.0, 16.0, 16.0)
 					elif mi.name == "Object_145":
-						mat.albedo_color = Color(0.72, 0.72, 0.72, 1.0)
-						mat.roughness = 0.32
+						mat.albedo_color = Color(0.76, 0.78, 0.80, 1.0)
+						mat.roughness = 0.28
+						mat.metallic = 0.0
 					elif mi.name == "Object_146":
-						mat.albedo_color = Color(0.08, 0.14, 0.38, 1.0)
-						mat.roughness = 0.25
+						mat.albedo_color = Color(0.09, 0.16, 0.36, 1.0)
+						mat.roughness = 0.22
+						mat.metallic = 0.0
 					mi.set_surface_override_material(0, mat)
 		for child in cur.get_children():
 			stack.append(child)

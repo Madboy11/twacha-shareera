@@ -49,10 +49,11 @@ func _run_all() -> void:
 	var vr_slate: TranscriptSlateView = vr_panel.get_slate_view()
 	var desk_slate: TranscriptSlateView = desk_card.get_slate_view()
 	_check(vr_slate != null and desk_slate != null, "Both VR and Desktop panels have TranscriptSlateView")
-	_check(vr_panel.viewport.size == Vector2i(920, 680), "VR SubViewport is 920x680")
+	_check(vr_panel.viewport.size == ControllerInfoPanel.VP_SIZE * 2, "VR SubViewport is 2x supersampled (1840x1360)")
+	_check(vr_panel.viewport.size_2d_override == ControllerInfoPanel.VP_SIZE and vr_panel.viewport.size_2d_override_stretch, "VR SubViewport keeps logical 920x680 layout via size_2d_override")
 	_check(not vr_panel.viewport.transparent_bg, "VR SubViewport is strictly opaque (transparent_bg=false)")
-	var qmat: StandardMaterial3D = vr_panel.display_quad.material_override as StandardMaterial3D
-	_check(qmat != null and qmat.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED, "VR DisplayQuad material uses TRANSPARENCY_DISABLED")
+	var qmat: ShaderMaterial = vr_panel.display_quad.material_override as ShaderMaterial
+	_check(qmat != null and qmat.shader != null and qmat.shader.resource_path.ends_with("ui_panel_aa.gdshader"), "VR DisplayQuad uses opaque RGSS AA ShaderMaterial")
 	_check(vr_panel.get_hit_area().collision_layer == 16, "VR ControllerInfoPanel HitArea on physics layer 5 (bit 16)")
 
 	# Desktop compact height stays <= 178px (never overlaps SHLOKA pill on Ch 09/10).

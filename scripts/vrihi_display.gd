@@ -49,6 +49,14 @@ func _ready() -> void:
 	if _ui_font != null:
 		badge_label.font = _ui_font
 		note_label.font = _ui_font
+	badge_label.font_size = 88
+	badge_label.pixel_size = 0.00074
+	badge_label.outline_size = 0
+	badge_label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	note_label.font_size = 56
+	note_label.pixel_size = 0.00046
+	note_label.outline_size = 0
+	note_label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 
 	_is_ready = true
 	set_division_config(default_divisions, default_glow_count, default_grain_count, _note_text)
@@ -303,10 +311,11 @@ func _rebuild_ruler_and_labels() -> void:
 			if _ui_font != null:
 				lbl.font = _ui_font
 			var is_lit: bool = (idx >= _glow_index and idx < _glow_index + _glow_count)
-			lbl.font_size = 26 if is_lit else 19
-			lbl.pixel_size = 0.00105 if _divisions <= 12 else 0.00086
-			lbl.outline_size = 2
-			lbl.outline_modulate = Color(0.01, 0.02, 0.05, 0.95)
+			lbl.font_size = 64 if is_lit else 50
+			lbl.pixel_size = (0.00048 if _divisions <= 12 else 0.00040)
+			lbl.outline_size = 0
+			lbl.shaded = false
+			lbl.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 			lbl.modulate = col_gold if is_lit else Color(0.84, 0.90, 0.96, 0.92)
 			lbl.render_priority = 4
 			lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -321,10 +330,11 @@ func _rebuild_ruler_and_labels() -> void:
 			lbl.text = "Grain %d" % (idx + 1)
 			if _ui_font != null:
 				lbl.font = _ui_font
-			lbl.font_size = 22
-			lbl.pixel_size = 0.00105
-			lbl.outline_size = 2
-			lbl.outline_modulate = Color(0.01, 0.02, 0.05, 0.95)
+			lbl.font_size = 56
+			lbl.pixel_size = 0.00048
+			lbl.outline_size = 0
+			lbl.shaded = false
+			lbl.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 			lbl.modulate = col_gold
 			lbl.render_priority = 4
 			lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT

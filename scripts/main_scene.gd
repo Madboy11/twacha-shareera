@@ -49,11 +49,11 @@ var _light_target: Vector3 = Vector3(0.0, 1.35, 0.0)
 var _light_aim_cur: Vector3 = Vector3(0.0, 1.35, 0.0)
 var _target_bottom_col: Color = Color(0.24, 0.84, 1.0, 1.0)
 var _target_rim_col: Color = Color(0.35, 0.78, 1.0, 1.0)
-var _target_bottom_energy: float = 1.35
+var _target_bottom_energy: float = 0.72
 var _target_key_col: Color = Color(1.0, 0.96, 0.91, 1.0)
-var _target_key_energy: float = 6.8
-var _target_fill_col: Color = Color(0.62, 0.84, 1.0, 1.0)
-var _target_fill_energy: float = 1.6
+var _target_key_energy: float = 3.9
+var _target_fill_col: Color = Color(0.68, 0.86, 1.0, 1.0)
+var _target_fill_energy: float = 1.25
 var _lights_initialized: bool = false
 var _body_home_pos: Vector3 = Vector3.ZERO
 var _subtitle_hide_timer: float = 0.0
@@ -245,6 +245,13 @@ func _update_dynamic_tracking(delta: float = 0.016) -> void:
 	if disease_gallery != null and disease_gallery.visible and disease_gallery.is_zoomed():
 		disease_gallery.face_zoom_toward(head_pos)
 
+	if subtitle_bar_3d != null and subtitle_bar_3d.visible and vr_rig != null:
+		var yaw: float = floating_body.get_facing_yaw() if (floating_body != null and floating_body.visible and st == "body_hub") else 0.0
+		var sub_anchor := Vector3(0.0, 0.76, 1.24) if st == "body_hub" else Vector3(0.0, 0.78, 1.18)
+		var rotated_xz := Vector3(sub_anchor.x, 0.0, sub_anchor.z).rotated(Vector3.UP, yaw)
+		subtitle_bar_3d.position = Vector3(rotated_xz.x, sub_anchor.y, rotated_xz.z)
+		subtitle_bar_3d.rotation = Vector3(-deg_to_rad(14.0), yaw, 0.0)
+
 	_aim_chamber_lights(_light_target, delta)
 
 
@@ -371,7 +378,7 @@ func _apply_station_layout(chapter: ChapterData) -> void:
 			floating_body.visible = true
 			floating_body.position = _body_home_pos
 			floating_body.set_narration_near(true)
-			_set_chamber_light_palette(Color(0.24, 0.84, 1.0, 1.0), Color(0.35, 0.78, 1.0, 1.0), 1.35, false)
+			_set_chamber_light_palette(Color(0.24, 0.84, 1.0, 1.0), Color(0.35, 0.78, 1.0, 1.0), 0.72, false)
 			_light_target = floating_body.get_visual_center()
 			if chapter_controls != null:
 				chapter_controls.set_explode_amount(0.0, false)
@@ -381,7 +388,7 @@ func _apply_station_layout(chapter: ChapterData) -> void:
 			floating_body.position = Vector3(-0.68, 0.0, -0.05)
 			floating_body.set_facing_yaw_immediate(deg_to_rad(18.0))
 			floating_body.set_narration_near(true)
-			_set_chamber_light_palette(Color(0.98, 0.74, 0.30, 1.0), Color(1.0, 0.84, 0.44, 1.0), 1.45, true)
+			_set_chamber_light_palette(Color(0.98, 0.74, 0.30, 1.0), Color(1.0, 0.84, 0.44, 1.0), 0.90, true)
 			_light_target = Vector3(0.05, 1.25, 0.0)
 
 			kshira_santana.visible = true
@@ -574,10 +581,10 @@ func _set_chamber_light_palette(bottom_col: Color, rim_col: Color, bottom_energy
 	_target_rim_col = rim_col
 	_target_bottom_energy = bottom_energy
 	_target_key_col = Color(1.0, 0.94, 0.85, 1.0) if warm_clinical else Color(1.0, 0.96, 0.91, 1.0)
-	_target_key_energy = 6.2 if warm_clinical else 6.8
+	_target_key_energy = 3.6 if warm_clinical else 3.9
 	# Warm clinical inspection fill eliminates cold cyan wash over pink/copper/gold skin layers (keeps <= 7 total lights).
-	_target_fill_col = Color(1.0, 0.90, 0.80, 1.0) if warm_clinical else Color(0.62, 0.84, 1.0, 1.0)
-	_target_fill_energy = 2.05 if warm_clinical else 1.6
+	_target_fill_col = Color(1.0, 0.90, 0.80, 1.0) if warm_clinical else Color(0.68, 0.86, 1.0, 1.0)
+	_target_fill_energy = 1.55 if warm_clinical else 1.25
 
 	if not _lights_initialized or _initializing_cli_near:
 		_lights_initialized = true
@@ -610,7 +617,7 @@ func _on_chamber_pulse(amount: float) -> void:
 	if lab_environment != null:
 		lab_environment.set_chamber_pulse(amount)
 	if _current_chapter != null and _current_chapter.station_type == "body_hub":
-		_target_bottom_energy = 1.30 + amount * 1.25
+		_target_bottom_energy = 0.70 + amount * 0.65
 
 
 func _on_body_settled_near() -> void:

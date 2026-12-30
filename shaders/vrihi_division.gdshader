@@ -5,9 +5,9 @@ render_mode cull_back, depth_draw_opaque;
 // bottom tip (y = 0.0) has UV.y = 1.0 and top tip (y = 0.55) has UV.y = 0.0.
 // Flipping to v = 1.0 - UV.y gives 0.0 at bottom -> 1.0 at top.
 
-uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
-uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_enable;
-uniform sampler2D roughness_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D roughness_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 
 uniform bool use_albedo_tex = true;
 uniform bool use_normal_tex = true;

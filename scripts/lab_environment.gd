@@ -28,9 +28,13 @@ var _mat_led_cyan: StandardMaterial3D = null
 var _mat_led_warm: StandardMaterial3D = null
 var _mat_glass_prop: StandardMaterial3D = null
 var _mat_door: StandardMaterial3D = null
+var _mat_shadow_radial: StandardMaterial3D = null
+var _mat_shadow_rect: StandardMaterial3D = null
+var _ui_font_latin_bold: FontVariation = null
 
 
 func _ready() -> void:
+	_ui_font_latin_bold = ShlokaScrollPanel.build_latin_ui_font(true)
 	_init_materials()
 	_build_room_shell()
 	_build_experiment_chamber()
@@ -66,22 +70,23 @@ func set_chamber_pulse(amount: float) -> void:
 
 
 func _init_materials() -> void:
-	_mat_wall = _make_std(Color(0.165, 0.205, 0.265, 1.0), 0.78, 0.06)
-	_mat_dado = _make_std(Color(0.105, 0.135, 0.185, 1.0), 0.64, 0.14)
-	_mat_ceiling = _make_std(Color(0.085, 0.108, 0.145, 1.0), 0.86, 0.05)
-	_mat_trim = _make_std(Color(0.46, 0.52, 0.59, 1.0), 0.44, 0.45)
-	_mat_metal_dark = _make_std(Color(0.11, 0.14, 0.19, 1.0), 0.56, 0.34)
-	_mat_cabinet = _make_std(Color(0.68, 0.73, 0.79, 1.0), 0.52, 0.06)
-	_mat_counter = _make_std(Color(0.13, 0.16, 0.21, 1.0), 0.48, 0.12)
-	_mat_door = _make_std(Color(0.18, 0.23, 0.295, 1.0), 0.52, 0.24)
+	var pbr := "res://assests/textures/lab_pbr/"
+	_mat_wall = _make_pbr_std(Color(0.185, 0.228, 0.292, 1.0), 0.78, 0.06, pbr + "wall_panel_albedo.png", pbr + "wall_panel_normal.png", pbr + "wall_panel_rough.png", 0.42, 0.52)
+	_mat_dado = _make_pbr_std(Color(0.118, 0.152, 0.205, 1.0), 0.64, 0.16, pbr + "dado_albedo.png", pbr + "dado_normal.png", pbr + "dado_rough.png", 0.58, 0.48)
+	_mat_ceiling = _make_pbr_std(Color(0.105, 0.132, 0.175, 1.0), 0.86, 0.05, pbr + "ceiling_albedo.png", pbr + "ceiling_normal.png", pbr + "ceiling_rough.png", 0.44, 0.56)
+	_mat_trim = _make_pbr_std(Color(0.50, 0.56, 0.64, 1.0), 0.42, 0.48, pbr + "brushed_steel_albedo.png", pbr + "brushed_steel_normal.png", pbr + "brushed_steel_rough.png", 1.35, 0.36)
+	_mat_metal_dark = _make_pbr_std(Color(0.115, 0.145, 0.195, 1.0), 0.58, 0.22, pbr + "brushed_steel_albedo.png", pbr + "brushed_steel_normal.png", pbr + "cabinet_rough.png", 1.25, 0.22)
+	_mat_cabinet = _make_pbr_std(Color(0.71, 0.76, 0.82, 1.0), 0.50, 0.06, pbr + "cabinet_albedo.png", pbr + "cabinet_normal.png", pbr + "cabinet_rough.png", 1.05, 0.28)
+	_mat_counter = _make_pbr_std(Color(0.145, 0.175, 0.225, 1.0), 0.46, 0.12, pbr + "wall_panel_albedo.png", "", pbr + "cabinet_rough.png", 1.2, 0.0)
+	_mat_door = _make_pbr_std(Color(0.20, 0.255, 0.325, 1.0), 0.50, 0.26, pbr + "dado_albedo.png", pbr + "brushed_steel_normal.png", pbr + "brushed_steel_rough.png", 0.75, 0.30)
 
 	_mat_led_cyan = StandardMaterial3D.new()
 	_mat_led_cyan.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_mat_led_cyan.albedo_color = Color(0.28, 0.86, 1.0, 1.0)
+	_mat_led_cyan.albedo_color = Color(0.28, 0.84, 1.0, 1.0)
 
 	_mat_led_warm = StandardMaterial3D.new()
 	_mat_led_warm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_mat_led_warm.albedo_color = Color(0.95, 0.94, 0.90, 1.0)
+	_mat_led_warm.albedo_color = Color(0.92, 0.92, 0.88, 1.0)
 
 	_mat_glass_prop = StandardMaterial3D.new()
 	_mat_glass_prop.albedo_color = Color(0.58, 0.86, 1.0, 0.42)
@@ -93,12 +98,64 @@ func _init_materials() -> void:
 	_mat_glass_prop.emission = Color(0.08, 0.30, 0.48, 1.0)
 	_mat_glass_prop.emission_energy_multiplier = 0.35
 
+	_mat_shadow_radial = _make_shadow_mat(pbr + "contact_shadow_radial.png", 0.52)
+	_mat_shadow_rect = _make_shadow_mat(pbr + "contact_shadow_rect.png", 0.46)
+
+
+func _make_pbr_std(albedo: Color, rough: float, metal: float, albedo_path: String, normal_path: String, rough_path: String, triplanar_scale: float, normal_scale: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = albedo
+	m.roughness = rough
+	m.metallic = metal
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3.ONE * triplanar_scale
+	if not albedo_path.is_empty() and ResourceLoader.exists(albedo_path):
+		m.albedo_texture = load(albedo_path) as Texture2D
+	if not normal_path.is_empty() and ResourceLoader.exists(normal_path):
+		m.normal_enabled = true
+		m.normal_texture = load(normal_path) as Texture2D
+		m.normal_scale = normal_scale
+	if not rough_path.is_empty() and ResourceLoader.exists(rough_path):
+		m.roughness_texture = load(rough_path) as Texture2D
+		m.roughness = 1.0
+	return m
+
+
+func _make_shadow_mat(tex_path: String, alpha: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	m.cull_mode = BaseMaterial3D.CULL_BACK
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	m.albedo_color = Color(0.0, 0.0, 0.0, alpha)
+	m.render_priority = -8
+	if ResourceLoader.exists(tex_path):
+		m.albedo_texture = load(tex_path) as Texture2D
+	return m
+
+
+func _add_contact_shadow(parent: Node3D, node_name: String, pos_xz: Vector2, size_xz: Vector2, is_rect: bool, yaw_deg: float = 0.0) -> void:
+	var mi := MeshInstance3D.new()
+	mi.name = node_name
+	var pm := PlaneMesh.new()
+	pm.size = size_xz
+	mi.mesh = pm
+	mi.material_override = _mat_shadow_rect if is_rect else _mat_shadow_radial
+	mi.position = Vector3(pos_xz.x, 0.004, pos_xz.y)
+	mi.rotation_degrees = Vector3(0.0, yaw_deg, 0.0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+
 
 func _make_std(albedo: Color, rough: float, metal: float) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = albedo
 	m.roughness = rough
 	m.metallic = metal
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	return m
 
 
@@ -187,10 +244,15 @@ func _build_room_shell() -> void:
 
 	var door_sign := Label3D.new()
 	door_sign.text = "SECTOR 01  •  AYURVEDA ANATOMY LAB"
-	door_sign.font_size = 38
-	door_sign.pixel_size = 0.0018
-	door_sign.modulate = Color(0.55, 0.88, 1.0, 0.95)
-	door_sign.position = Vector3(0.0, 2.74, ROOM_HALF_D - 0.09)
+	if _ui_font_latin_bold != null:
+		door_sign.font = _ui_font_latin_bold
+	door_sign.font_size = 96
+	door_sign.pixel_size = 0.00078
+	door_sign.outline_size = 0
+	door_sign.shaded = false
+	door_sign.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	door_sign.modulate = Color(0.68, 0.92, 1.0, 1.0)
+	door_sign.position = Vector3(0.0, 2.76, ROOM_HALF_D - 0.09)
 	door_sign.rotation = Vector3(0.0, PI, 0.0)
 	shell.add_child(door_sign)
 
@@ -400,21 +462,29 @@ func _add_wall_plaque(parent: Node3D, pos: Vector3, yaw: float, size: Vector2, t
 
 	var t := Label3D.new()
 	t.text = title
-	t.font_size = 64
-	t.pixel_size = 0.00142
+	if _ui_font_latin_bold != null:
+		t.font = _ui_font_latin_bold
+	t.font_size = 112
+	t.pixel_size = 0.00086
 	t.outline_size = 0
-	t.modulate = Color(0.86, 0.97, 1.0, 1.0)
-	t.position = Vector3(0.0, size.y * 0.19, 0.022)
+	t.shaded = false
+	t.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	t.modulate = Color(0.92, 0.98, 1.0, 1.0)
+	t.position = Vector3(0.0, size.y * 0.20, 0.024)
 	root.add_child(t)
 
 	var s := Label3D.new()
 	s.text = subtitle
-	s.font_size = 36
-	s.pixel_size = 0.00124
+	if _ui_font_latin_bold != null:
+		s.font = _ui_font_latin_bold
+	s.font_size = 76
+	s.pixel_size = 0.00072
 	s.outline_size = 0
-	s.line_spacing = 6.0
-	s.modulate = Color(0.68, 0.89, 1.0, 0.98)
-	s.position = Vector3(0.0, -size.y * 0.19, 0.022)
+	s.shaded = false
+	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	s.line_spacing = 8.0
+	s.modulate = Color(0.76, 0.92, 1.0, 1.0)
+	s.position = Vector3(0.0, -size.y * 0.18, 0.024)
 	root.add_child(s)
 
 
@@ -458,27 +528,45 @@ func _build_tables_and_props() -> void:
 		_tune_whiteboard_materials(wb)
 		var wb_title := Label3D.new()
 		wb_title.text = "SAPTA TWACHA"
-		wb_title.font_size = 54
-		wb_title.pixel_size = 0.00145
+		if _ui_font_latin_bold != null:
+			wb_title.font = _ui_font_latin_bold
+		wb_title.font_size = 96
+		wb_title.pixel_size = 0.00084
 		wb_title.outline_size = 0
-		wb_title.modulate = Color(0.05, 0.16, 0.34, 1.0)
+		wb_title.shaded = false
+		wb_title.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		wb_title.modulate = Color(0.04, 0.14, 0.30, 1.0)
 		wb_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		wb_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		wb_title.position = Vector3(1.58, 1.72, -4.165)
+		wb_title.position = Vector3(1.58, 1.77, -4.165)
 		furniture.add_child(wb_title)
 
 		var wb_note := Label3D.new()
 		wb_note.text = "1. Avabhasini   —   1/18 Vrihi\n2. Lohita           —   1/16 Vrihi\n3. Shweta          —   1/12 Vrihi\n4. Tamra            —   1/8 Vrihi\n5. Vedini            —   1/5 Vrihi\n6. Rohini            —   1 Vrihi\n7. Mamsadhara   —   2 Vrihi"
-		wb_note.font_size = 38
-		wb_note.pixel_size = 0.00138
+		if _ui_font_latin_bold != null:
+			wb_note.font = _ui_font_latin_bold
+		wb_note.font_size = 76
+		wb_note.pixel_size = 0.00066
 		wb_note.outline_size = 0
-		wb_note.line_spacing = 8.0
-		wb_note.modulate = Color(0.07, 0.16, 0.28, 1.0)
+		wb_note.shaded = false
+		wb_note.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		wb_note.line_spacing = 10.0
+		wb_note.modulate = Color(0.06, 0.14, 0.26, 1.0)
 		wb_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		wb_note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		wb_note.position = Vector3(0.90, 1.26, -4.165)
+		wb_note.position = Vector3(0.92, 1.35, -4.165)
 		furniture.add_child(wb_note)
 	_obstacle_rects.append(Rect2(0.65, -4.56, 1.86, 0.68))
+	_add_contact_shadow(furniture, "Shadow_ChamberPad", Vector2(0.0, 0.0), Vector2(3.3, 3.3), false)
+	_add_contact_shadow(furniture, "Shadow_ChemBack", Vector2(-2.55, -3.75), Vector2(5.4, 2.35), true)
+	_add_contact_shadow(furniture, "Shadow_ChemLeft", Vector2(-4.48, -1.62), Vector2(1.4, 2.55), true)
+	_add_contact_shadow(furniture, "Shadow_Whiteboard", Vector2(1.58, -4.22), Vector2(2.15, 0.92), true)
+	_add_contact_shadow(furniture, "Shadow_SinkCounter", Vector2(3.86, -4.34), Vector2(2.35, 1.25), true)
+	_add_contact_shadow(furniture, "Shadow_SkeletonPed", Vector2(-4.05, 1.05), Vector2(1.45, 1.45), false)
+	_add_contact_shadow(furniture, "Shadow_SideLeft", Vector2(-4.52, 3.05), Vector2(1.22, 2.18), true)
+	_add_contact_shadow(furniture, "Shadow_AutopsyBay", Vector2(3.82, -0.82), Vector2(2.45, 3.65), true)
+	_add_contact_shadow(furniture, "Shadow_MedScreen", Vector2(4.10, 1.86), Vector2(1.38, 0.85), true, -25.0)
+	_add_contact_shadow(furniture, "Shadow_SideRight", Vector2(4.52, 3.38), Vector2(1.22, 2.08), true)
 
 	# Back-Right Sink Counter with recessed kitchen_sink.glb
 	var sink_counter_pos := Vector3(3.86, 0.0, -4.34)

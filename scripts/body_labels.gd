@@ -73,8 +73,13 @@ var _animating: bool = false
 
 
 func _ready() -> void:
-	_ui_font_bold = ShlokaScrollPanel.build_ui_font(true)
+	_ui_font_bold = ShlokaScrollPanel.build_latin_ui_font(true)
 	_init_shared_resources()
+	if _ui_font_bold != null:
+		header_title.font = _ui_font_bold
+		header_subtitle.font = _ui_font_bold
+	header_title.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	header_subtitle.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	_entries = SceneCatalog.SCENES.duplicate(true)
 	_build_labels()
 	_update_visual_states()
@@ -87,10 +92,10 @@ func _init_shared_resources() -> void:
 	_panel_quad.size = panel_size
 
 	_accent_quad = QuadMesh.new()
-	_accent_quad.size = Vector2(0.015, panel_size.y)
+	_accent_quad.size = Vector2(0.018, panel_size.y)
 
 	_edge_quad = QuadMesh.new()
-	_edge_quad.size = Vector2(panel_size.x, 0.005)
+	_edge_quad.size = Vector2(panel_size.x, 0.010)
 
 	_dot_quad = QuadMesh.new()
 	_dot_quad.size = Vector2(0.022, 0.022)
@@ -113,7 +118,8 @@ func _init_shared_resources() -> void:
 	_mat_connector.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_mat_connector.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_mat_connector.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	_mat_connector.albedo_color = Color(0.22, 0.76, 1.0, 0.50)
+	_mat_connector.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_mat_connector.albedo_color = Color(0.28, 0.80, 1.0, 0.56)
 	_mat_connector.render_priority = 0
 
 	_line_mesh = ArrayMesh.new()
@@ -179,18 +185,18 @@ func _build_labels() -> void:
 		var top_edge := MeshInstance3D.new()
 		top_edge.mesh = _edge_quad
 		top_edge.material_override = _mat_border_dim
-		top_edge.position = Vector3(0.0, panel_size.y * 0.5 - 0.0025, 0.002)
+		top_edge.position = Vector3(0.0, panel_size.y * 0.5 - 0.005, 0.002)
 		root.add_child(top_edge)
 
 		var bottom_edge := MeshInstance3D.new()
 		bottom_edge.mesh = _edge_quad
 		bottom_edge.material_override = _mat_border_dim
-		bottom_edge.position = Vector3(0.0, -panel_size.y * 0.5 + 0.0025, 0.002)
+		bottom_edge.position = Vector3(0.0, -panel_size.y * 0.5 + 0.005, 0.002)
 		root.add_child(bottom_edge)
 
 		var accent := MeshInstance3D.new()
 		accent.mesh = _accent_quad
-		accent.position = Vector3(-side * (panel_size.x * 0.5 - 0.0075), 0.0, 0.003)
+		accent.position = Vector3(-side * (panel_size.x * 0.5 - 0.009), 0.0, 0.003)
 		root.add_child(accent)
 
 		var dot := MeshInstance3D.new()
@@ -205,32 +211,32 @@ func _build_labels() -> void:
 		num_label.text = "%02d" % num_val
 		if _ui_font_bold != null:
 			num_label.font = _ui_font_bold
-		num_label.font_size = 64
-		num_label.pixel_size = 0.00068
+		num_label.font_size = 112
+		num_label.pixel_size = 0.00044
 		num_label.outline_size = 0
 		num_label.shaded = false
 		num_label.render_priority = 3
-		num_label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		num_label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		num_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		num_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		num_label.position = Vector3(-panel_size.x * 0.5 + 0.068, 0.0, 0.006)
+		num_label.position = Vector3(-panel_size.x * 0.5 + 0.068, 0.0, 0.007)
 		root.add_child(num_label)
 
 		var title_label := Label3D.new()
 		title_label.text = str(entry.get("title", "Chapter %d" % (i + 1)))
 		if _ui_font_bold != null:
 			title_label.font = _ui_font_bold
-		title_label.font_size = 56
-		title_label.pixel_size = 0.00046
+		title_label.font_size = 96
+		title_label.pixel_size = 0.00032
 		title_label.outline_size = 0
 		title_label.shaded = false
 		title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		title_label.width = (panel_size.x - 0.165) / title_label.pixel_size
 		title_label.render_priority = 3
-		title_label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		title_label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		title_label.position = Vector3(-panel_size.x * 0.5 + 0.118, 0.024, 0.006)
+		title_label.position = Vector3(-panel_size.x * 0.5 + 0.120, 0.025, 0.007)
 		root.add_child(title_label)
 
 		var available: bool = SceneCatalog.is_available(entry)
@@ -238,15 +244,15 @@ func _build_labels() -> void:
 		tag_label.text = "Active Scene" if (i == _selected_index and available) else ("Open Scene" if available else "Coming soon")
 		if _ui_font_bold != null:
 			tag_label.font = _ui_font_bold
-		tag_label.font_size = 46
-		tag_label.pixel_size = 0.00040
+		tag_label.font_size = 84
+		tag_label.pixel_size = 0.00028
 		tag_label.outline_size = 0
 		tag_label.shaded = false
 		tag_label.render_priority = 3
-		tag_label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		tag_label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		tag_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		tag_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		tag_label.position = Vector3(-panel_size.x * 0.5 + 0.118, -0.052, 0.006)
+		tag_label.position = Vector3(-panel_size.x * 0.5 + 0.120, -0.050, 0.007)
 		root.add_child(tag_label)
 
 		var area := Area3D.new()
@@ -515,7 +521,7 @@ func _update_visual_states() -> void:
 func _update_orbit_and_connectors() -> void:
 	# Rotate the entire left/right column arc with the body so labels follow the player seamlessly.
 	labels_root.rotation = Vector3(0.0, _orbit_yaw, 0.0)
-	header_root.position = Vector3(0.0, _body_head_top_y + 0.30 + (1.0 - _header_reveal) * 0.14, 0.0)
+	header_root.position = Vector3(0.0, _body_head_top_y + 0.22 + (1.0 - _header_reveal) * 0.14, 0.0)
 	header_root.rotation = Vector3(0.0, _orbit_yaw, 0.0)
 	_apply_header_alpha()
 
@@ -523,9 +529,10 @@ func _update_orbit_and_connectors() -> void:
 	if not connectors_mesh.visible or _global_reveal <= 0.01:
 		return
 
-	var vertices := PackedVector3Array()
-	vertices.resize(_label_roots.size() * 2)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var body_anchor_x: float = 0.40 * _body_scale
+	var half_h: float = 0.0024
 
 	for i in _label_roots.size():
 		var root: Node3D = _label_roots[i]
@@ -534,12 +541,14 @@ func _update_orbit_and_connectors() -> void:
 		var start_world: Vector3 = root.to_global(inner_local)
 		var start_local: Vector3 = connectors_mesh.to_local(start_world)
 		var anchor_rotated := Vector3(side * body_anchor_x, 0.0, 0.0).rotated(Vector3.UP, _orbit_yaw)
-		vertices[i * 2] = start_local
-		vertices[i * 2 + 1] = Vector3(anchor_rotated.x, start_local.y, anchor_rotated.z)
+		var end_local := Vector3(anchor_rotated.x, start_local.y, anchor_rotated.z)
+		var up := Vector3(0.0, half_h, 0.0)
+		st.add_vertex(start_local - up)
+		st.add_vertex(start_local + up)
+		st.add_vertex(end_local + up)
+		st.add_vertex(start_local - up)
+		st.add_vertex(end_local + up)
+		st.add_vertex(end_local - up)
 
 	_line_mesh.clear_surfaces()
-	if not vertices.is_empty():
-		var arrays := []
-		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = vertices
-		_line_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_LINES, arrays)
+	st.commit(_line_mesh)

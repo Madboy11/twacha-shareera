@@ -31,7 +31,7 @@ var _anim_fade: float = 1.0
 var _is_animating_open_close: bool = false
 var _is_active_scene: bool = true
 
-var _quad_mat: StandardMaterial3D = null
+var _quad_mat: ShaderMaterial = null
 var _rail_mat: StandardMaterial3D = null
 var _slate_view: TranscriptSlateView = null
 var _pending_chapter: ChapterData = null
@@ -219,20 +219,18 @@ func mark_dirty(frames: int = 3) -> void:
 
 
 func _init_3d_frame() -> void:
-	viewport.size = VP_SIZE
+	viewport.size = VP_SIZE * 2
+	viewport.size_2d_override = VP_SIZE
+	viewport.size_2d_override_stretch = true
 	viewport.transparent_bg = false
 
 	var quad := QuadMesh.new()
 	quad.size = WORLD_SIZE
-	_quad_mat = StandardMaterial3D.new()
-	_quad_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	# Strictly opaque to avoid transparency bleed over the blue grid floor on Mobile Vulkan.
-	_quad_mat.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
-	_quad_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
-	_quad_mat.cull_mode = BaseMaterial3D.CULL_BACK
-	_quad_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_quad_mat = ShaderMaterial.new()
+	_quad_mat.shader = load("res://shaders/ui_panel_aa.gdshader") as Shader
 	_quad_mat.render_priority = render_priority_override
-	_quad_mat.albedo_texture = viewport.get_texture()
+	_quad_mat.set_shader_parameter("panel_tex", viewport.get_texture())
+	_quad_mat.set_shader_parameter("tint", Color.WHITE)
 	display_quad.mesh = quad
 	display_quad.material_override = _quad_mat
 	display_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -311,7 +309,7 @@ func _apply_open_visuals() -> void:
 		display_root.visible = show_node
 		display_root.scale = Vector3.ONE * _anim_scale
 	if _quad_mat != null:
-		_quad_mat.albedo_color = Color(_anim_fade, _anim_fade, _anim_fade, 1.0)
+		_quad_mat.set_shader_parameter("tint", Color(_anim_fade, _anim_fade, _anim_fade, 1.0))
 	if hit_area != null:
 		hit_area.collision_layer = UI_LAYER_BIT if is_open else 0
 	if not is_open and not _is_animating_open_close and viewport != null:

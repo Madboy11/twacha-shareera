@@ -1,35 +1,59 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene format=3 uid="uid://b0gkai5hqe8f4"]
 
-[ext_resource type="Script" path="res://scripts/main_scene.gd" id="1_main"]
+[ext_resource type="Script" uid="uid://bkamp5we3b4xh" path="res://scripts/main_scene.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/components/lab_environment.tscn" id="2_lab"]
 [ext_resource type="PackedScene" path="res://scenes/components/floating_body.tscn" id="3_body"]
 [ext_resource type="PackedScene" path="res://scenes/components/vr_rig.tscn" id="4_rig"]
 [ext_resource type="PackedScene" path="res://scenes/components/body_labels.tscn" id="5_labels"]
-[ext_resource type="Script" path="res://scripts/chapter_director.gd" id="6_director"]
-[ext_resource type="Script" path="res://scripts/audio_director.gd" id="7_audio"]
+[ext_resource type="Script" uid="uid://b3s10qq7br1u8" path="res://scripts/chapter_director.gd" id="6_director"]
+[ext_resource type="Script" uid="uid://t8tn50e727dr" path="res://scripts/audio_director.gd" id="7_audio"]
 [ext_resource type="PackedScene" path="res://scenes/components/skin_layer_block.tscn" id="8_skin"]
 [ext_resource type="PackedScene" path="res://scenes/components/vrihi_display.tscn" id="9_vrihi"]
-[ext_resource type="Script" path="res://scripts/kshira_santana_prop.gd" id="10_kshira"]
+[ext_resource type="Script" uid="uid://ssdbwxna862a" path="res://scripts/kshira_santana_prop.gd" id="10_kshira"]
 [ext_resource type="PackedScene" path="res://scenes/components/shloka_scroll_panel.tscn" id="11_shloka"]
 [ext_resource type="PackedScene" path="res://scenes/components/disease_gallery_panel.tscn" id="12_gallery"]
 [ext_resource type="PackedScene" path="res://scenes/components/chapter_controls.tscn" id="13_controls"]
-[ext_resource type="Script" path="res://scripts/station_text_board.gd" id="14_board"]
-[ext_resource type="Script" path="res://scripts/subtitle_bar_3d.gd" id="15_sub3d"]
+[ext_resource type="Script" uid="uid://bgwoscxyhmivf" path="res://scripts/station_text_board.gd" id="14_board"]
+[ext_resource type="Script" uid="uid://dcjw1pl46if6n" path="res://scripts/subtitle_bar_3d.gd" id="15_sub3d"]
 [ext_resource type="PackedScene" path="res://scenes/components/summary_table_panel.tscn" id="16_summary"]
-[ext_resource type="Script" path="res://scripts/desktop_info_card.gd" id="17_info_card"]
+[ext_resource type="Script" uid="uid://du6mtvj3hwu56" path="res://scripts/desktop_info_card.gd" id="17_info_card"]
 
 [sub_resource type="Environment" id="Environment_lab"]
 background_mode = 1
 background_color = Color(0.015, 0.025, 0.045, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.45, 0.56, 0.72, 1)
-ambient_light_energy = 0.50
+ambient_light_color = Color(0.48, 0.58, 0.74, 1)
+ambient_light_energy = 0.58
 tonemap_mode = 4
 glow_enabled = true
-glow_intensity = 0.42
-glow_strength = 0.85
-glow_hdr_threshold = 1.08
-glow_blend_mode = 1
+glow_intensity = 0.16
+glow_strength = 0.52
+glow_bloom = 0.0
+glow_hdr_threshold = 1.65
+glow_hdr_scale = 1.5
+glow_levels/1 = 0.0
+glow_levels/2 = 0.65
+glow_levels/3 = 0.35
+glow_levels/4 = 0.0
+glow_levels/5 = 0.0
+glow_levels/6 = 0.0
+glow_levels/7 = 0.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hint"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+bg_color = Color(0.012, 0.036, 0.092, 0.78)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.32, 0.9, 1, 0.28)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_subtitle"]
 bg_color = Color(0.012, 0.036, 0.092, 0.92)
@@ -43,143 +67,124 @@ corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hint"]
-bg_color = Color(0.012, 0.036, 0.092, 0.78)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.32, 0.9, 1, 0.28)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-content_margin_left = 10.0
-content_margin_top = 4.0
-content_margin_right = 10.0
-content_margin_bottom = 4.0
-
-[node name="Main" type="Node3D"]
+[node name="Main" type="Node3D" unique_id=17945947]
 script = ExtResource("1_main")
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1901737775]
 environment = SubResource("Environment_lab")
 
-[node name="LabEnvironment" parent="." instance=ExtResource("2_lab")]
+[node name="LabEnvironment" parent="." unique_id=1721846196 instance=ExtResource("2_lab")]
 
-[node name="LabLights" type="Node3D" parent="."]
+[node name="LabLights" type="Node3D" parent="." unique_id=739290462]
 
-[node name="CeilingAmbientLight" type="OmniLight3D" parent="LabLights"]
+[node name="CeilingAmbientLight" type="OmniLight3D" parent="LabLights" unique_id=1426212377]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.95, 1.85)
 light_color = Color(0.86, 0.92, 1, 1)
 light_energy = 1.45
 omni_range = 13.0
 omni_attenuation = 1.15
 
-[node name="BackBenchWash" type="OmniLight3D" parent="LabLights"]
+[node name="BackBenchWash" type="OmniLight3D" parent="LabLights" unique_id=580316215]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.35, 2.85, -3.15)
 light_color = Color(0.98, 0.96, 0.92, 1)
 light_energy = 1.55
 omni_range = 11.5
 omni_attenuation = 1.2
 
-[node name="RearRoomFill" type="OmniLight3D" parent="LabLights"]
+[node name="RearRoomFill" type="OmniLight3D" parent="LabLights" unique_id=1756617670]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.85, 2.85)
-light_color = Color(0.82, 0.90, 1, 1)
-light_energy = 1.0
+light_color = Color(0.82, 0.9, 1, 1)
 omni_range = 9.0
 omni_attenuation = 1.25
 
-[node name="ChamberLights" type="Node3D" parent="."]
+[node name="ChamberLights" type="Node3D" parent="." unique_id=303340746]
 
-[node name="BottomRingLight" type="OmniLight3D" parent="ChamberLights"]
+[node name="BottomRingLight" type="OmniLight3D" parent="ChamberLights" unique_id=1329380963]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 0)
 light_color = Color(0.24, 0.84, 1, 1)
-light_energy = 1.35
-omni_range = 3.8
-omni_attenuation = 1.5
+light_energy = 0.72
+omni_range = 3.6
+omni_attenuation = 1.65
 
-[node name="Lighting" type="Node3D" parent="."]
+[node name="Lighting" type="Node3D" parent="." unique_id=1333743111]
 
-[node name="BodyKeyLight" type="SpotLight3D" parent="Lighting"]
+[node name="BodyKeyLight" type="SpotLight3D" parent="Lighting" unique_id=1403247341]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.1, 3.25, 1.9)
 light_color = Color(1, 0.96, 0.91, 1)
-light_energy = 6.8
+light_energy = 3.9
 spot_range = 7.5
-spot_angle = 34.0
-spot_angle_attenuation = 1.8
+spot_angle = 36.0
+spot_angle_attenuation = 1.7
 
-[node name="BodyFillLight" type="SpotLight3D" parent="Lighting"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 1.45, 2.0)
-light_color = Color(0.62, 0.84, 1, 1)
-light_energy = 1.6
+[node name="BodyFillLight" type="SpotLight3D" parent="Lighting" unique_id=1372285180]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 1.45, 2)
+light_color = Color(0.68, 0.86, 1, 1)
+light_energy = 1.25
 spot_range = 6.5
-spot_angle = 40.0
-spot_angle_attenuation = 2.0
+spot_angle = 42.0
+spot_angle_attenuation = 1.9
 
-[node name="BodyRimLight" type="SpotLight3D" parent="Lighting"]
+[node name="BodyRimLight" type="SpotLight3D" parent="Lighting" unique_id=1048846127]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.35, -2.3)
 light_color = Color(0.35, 0.78, 1, 1)
-light_energy = 5.8
+light_energy = 2.75
 spot_range = 6.5
 spot_angle = 38.0
 spot_angle_attenuation = 1.6
 
-[node name="ChapterDirector" type="Node" parent="."]
+[node name="ChapterDirector" type="Node" parent="." unique_id=972815582]
 script = ExtResource("6_director")
 
-[node name="AudioDirector" type="Node" parent="."]
+[node name="AudioDirector" type="Node" parent="." unique_id=1653271277]
 script = ExtResource("7_audio")
 auto_start_ambience = true
 
-[node name="FloatingBody" parent="." instance=ExtResource("3_body")]
+[node name="FloatingBody" parent="." unique_id=894993133 instance=ExtResource("3_body")]
 
-[node name="BodyLabels" parent="." instance=ExtResource("5_labels")]
+[node name="BodyLabels" parent="." unique_id=1352909939 instance=ExtResource("5_labels")]
 
-[node name="ChamberStationRoot" type="Node3D" parent="."]
+[node name="ChamberStationRoot" type="Node3D" parent="." unique_id=742595223]
 
-[node name="SkinLayerBlock" parent="ChamberStationRoot" instance=ExtResource("8_skin")]
+[node name="SkinLayerBlock" parent="ChamberStationRoot" unique_id=613889551 instance=ExtResource("8_skin")]
 visible = false
 
-[node name="VrihiDisplay" parent="ChamberStationRoot" instance=ExtResource("9_vrihi")]
+[node name="VrihiDisplay" parent="ChamberStationRoot" unique_id=1874816531 instance=ExtResource("9_vrihi")]
 visible = false
 
-[node name="KshiraSantanaProp" type="Node3D" parent="ChamberStationRoot"]
+[node name="KshiraSantanaProp" type="Node3D" parent="ChamberStationRoot" unique_id=450207861]
 visible = false
 script = ExtResource("10_kshira")
 
-[node name="ShlokaScrollPanel" parent="." instance=ExtResource("11_shloka")]
+[node name="ShlokaScrollPanel" parent="." unique_id=438449901 instance=ExtResource("11_shloka")]
 visible = false
 
-[node name="DiseaseGalleryPanel" parent="." instance=ExtResource("12_gallery")]
+[node name="DiseaseGalleryPanel" parent="." unique_id=808864341 instance=ExtResource("12_gallery")]
 visible = false
 
-[node name="SummaryTablePanel" parent="." instance=ExtResource("16_summary")]
+[node name="SummaryTablePanel" parent="." unique_id=1493845108 instance=ExtResource("16_summary")]
 visible = false
 
-[node name="StationTextBoard" type="Node3D" parent="."]
+[node name="StationTextBoard" type="Node3D" parent="." unique_id=426364709]
 visible = false
 script = ExtResource("14_board")
 
-[node name="ChapterControls" parent="." instance=ExtResource("13_controls")]
-transform = Transform3D(0.76, 0, 0, 0, 0.738666, 0.178685, 0, -0.178685, 0.738666, 0, 0.91, 1.00)
+[node name="ChapterControls" parent="." unique_id=142143268 instance=ExtResource("13_controls")]
+transform = Transform3D(0.76, 0, 0, 0, 0.738666, 0.178685, 0, -0.178685, 0.738666, 0, 0.91, 1)
 visible = false
 
-[node name="SubtitleBar3D" type="Node3D" parent="."]
-transform = Transform3D(0.76, 0, 0, 0, 0.738666, 0.178685, 0, -0.178685, 0.738666, 0, 1.10, 0.94)
+[node name="SubtitleBar3D" type="Node3D" parent="." unique_id=253352330]
+transform = Transform3D(0.84, 0, 0, 0, 0.81642, 0.197494, 0, -0.197494, 0.81642, 0, 0.78, 1.24)
 visible = false
 script = ExtResource("15_sub3d")
 
-[node name="VRRig" parent="." instance=ExtResource("4_rig")]
+[node name="VRRig" parent="." unique_id=288745751 instance=ExtResource("4_rig")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3.65)
 
-[node name="HUD" type="CanvasLayer" parent="."]
+[node name="HUD" type="CanvasLayer" parent="." unique_id=2104519343]
 
-[node name="HintLabel" type="Label" parent="HUD"]
+[node name="HintLabel" type="Label" parent="HUD" unique_id=1350066670]
 anchors_preset = 2
-anchor_left = 0.0
 anchor_top = 1.0
-anchor_right = 0.0
 anchor_bottom = 1.0
 offset_left = 18.0
 offset_top = -36.0
@@ -191,40 +196,38 @@ theme_override_font_sizes/font_size = 13
 theme_override_styles/normal = SubResource("StyleBoxFlat_hint")
 text = "WASD/Arrows: Walk  |  N/P/H: Chapters  |  E: Explode  |  M: Mute  |  Tab/I: Info  |  R: Recenter"
 
-[node name="SubtitleToast" type="PanelContainer" parent="HUD"]
+[node name="SubtitleToast" type="PanelContainer" parent="HUD" unique_id=194673692]
 visible = false
-anchors_preset = 0
 offset_left = 18.0
 offset_top = 14.0
 offset_right = 438.0
 offset_bottom = 86.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_subtitle")
 
-[node name="Margin" type="MarginContainer" parent="HUD/SubtitleToast"]
+[node name="Margin" type="MarginContainer" parent="HUD/SubtitleToast" unique_id=1976990570]
 layout_mode = 2
 theme_override_constants/margin_left = 14
 theme_override_constants/margin_top = 7
 theme_override_constants/margin_right = 14
 theme_override_constants/margin_bottom = 7
 
-[node name="VBox" type="VBoxContainer" parent="HUD/SubtitleToast/Margin"]
+[node name="VBox" type="VBoxContainer" parent="HUD/SubtitleToast/Margin" unique_id=1466511395]
 layout_mode = 2
 theme_override_constants/separation = 2
 
-[node name="SpeakerLabel" type="Label" parent="HUD/SubtitleToast/Margin/VBox"]
+[node name="SpeakerLabel" type="Label" parent="HUD/SubtitleToast/Margin/VBox" unique_id=2066169587]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.32, 0.9, 1, 1)
 theme_override_font_sizes/font_size = 11
 text = "NARRATION"
 
-[node name="TextLabel" type="Label" parent="HUD/SubtitleToast/Margin/VBox"]
+[node name="TextLabel" type="Label" parent="HUD/SubtitleToast/Margin/VBox" unique_id=899898069]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.97, 1, 0.96)
 theme_override_font_sizes/font_size = 13
-text = ""
 autowrap_mode = 3
 
-[node name="InfoCard" type="PanelContainer" parent="HUD"]
+[node name="InfoCard" type="PanelContainer" parent="HUD" unique_id=1280884288]
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0

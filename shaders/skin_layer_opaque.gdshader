@@ -1,10 +1,10 @@
 shader_type spatial;
 render_mode cull_back, depth_draw_opaque;
 
-uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
-uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_enable;
-uniform sampler2D roughness_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
-uniform sampler2D ao_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D roughness_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D ao_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 
 uniform bool use_albedo_tex = true;
 uniform bool use_normal_tex = true;
@@ -127,6 +127,6 @@ void light() {
 	vec3 f0 = mix(vec3(fresnel_s), ALBEDO * max(fresnel_s, 0.65), METALLIC);
 	vec3 base_spec = f0 * pow(ndh, spec_pow) * spec_norm * lambert * 0.35;
 	float coat_lobe = pow(ndh, 52.0) * coat_sheen * (0.28 + 0.72 * pow(1.0 - ndv, 3.0)) * lambert;
-	SPECULAR_LIGHT += light_irr * (base_spec + vec3(coat_lobe * 0.45));
+	SPECULAR_LIGHT += clamp(light_irr * (base_spec + vec3(coat_lobe * 0.45)), vec3(0.0), vec3(8.0));
 }
 

@@ -51,16 +51,21 @@ enabled=PackedStringArray("res://addons/godot_ai/plugin.cfg")
 rendering_device/driver.windows="d3d12"
 renderer/rendering_method="mobile"
 textures/vram_compression/import_etc2_astc=true
-anti_aliasing/quality/msaa_3d=1
+textures/default_filters/anisotropic_filtering_level=4
+anti_aliasing/quality/msaa_3d=2
+anti_aliasing/quality/use_debanding=true
+textures/default_filters/texture_mipmap_bias=-0.25
 
 [xr]
 
 openxr/enabled=true
 openxr/reference_space=1
-openxr/foveation_level=3
-openxr/foveation_dynamic=true
+openxr/foveation_level=0
 openxr/startup_alert=false
 openxr/extensions/hand_tracking=true
 openxr/extensions/hand_interaction_profile=true
-openxr/extensions/meta/hand_tracking_mesh=true
 shaders/enabled=true
+openxr/extensions/meta/hand_tracking_mesh=true
+openxr/extensions/meta/dynamic_resolution=false
+openxr/extensions/meta/composition_layer_settings/main_projection_layer/filtering/supersampling_mode=2
+openxr/extensions/meta/composition_layer_settings/main_projection_layer/filtering/sharpening_mode=2

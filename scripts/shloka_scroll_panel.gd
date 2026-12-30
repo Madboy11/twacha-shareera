@@ -82,7 +82,7 @@ var _scroll_y_target: float = 0.0
 var _scroll_lerping: bool = false
 
 var _quad_mesh: QuadMesh = null
-var _quad_mat: StandardMaterial3D = null
+var _quad_mat: ShaderMaterial = null
 var _backing_mesh: BoxMesh = null
 var _rail_mesh: BoxMesh = null
 
@@ -143,6 +143,21 @@ static func build_ui_font(bold: bool = false) -> FontVariation:
 	var base_path: String = FONT_UI_BOLD_PATH if bold else FONT_UI_REG_PATH
 	var latin_path: String = FONT_SANS_LATIN_BOLD_PATH if bold else FONT_SANS_LATIN_REG_PATH
 	var fv := _make_font_chain(base_path, latin_path)
+	_font_cache[key] = fv
+	return fv
+
+
+static func build_latin_ui_font(bold: bool = false) -> FontVariation:
+	# Pure Latin NotoSans MSDF chain for razor-sharp 3D Label3D text without Devanagari mismatch.
+	var key: String = "latin_ui_bold" if bold else "latin_ui_reg"
+	if _font_cache.has(key):
+		return _font_cache[key] as FontVariation
+	var base_path: String = FONT_SANS_LATIN_BOLD_PATH if bold else FONT_SANS_LATIN_REG_PATH
+	var fv := FontVariation.new()
+	var base_font: Font = load(base_path) as Font
+	if base_font != null:
+		fv.base_font = base_font
+	fv.spacing_glyph = 0
 	_font_cache[key] = fv
 	return fv
 
@@ -391,14 +406,11 @@ func _init_shared_styles() -> void:
 func _init_3d_materials() -> void:
 	_quad_mesh = QuadMesh.new()
 	_quad_mesh.size = COMPACT_WORLD_SIZE
-	_quad_mat = StandardMaterial3D.new()
-	_quad_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_quad_mat.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
-	_quad_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
-	_quad_mat.cull_mode = BaseMaterial3D.CULL_BACK
-	_quad_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_quad_mat = ShaderMaterial.new()
+	_quad_mat.shader = load("res://shaders/ui_panel_aa.gdshader") as Shader
 	_quad_mat.render_priority = render_priority_override
-	_quad_mat.albedo_texture = viewport.get_texture()
+	_quad_mat.set_shader_parameter("panel_tex", viewport.get_texture())
+	_quad_mat.set_shader_parameter("tint", Color.WHITE)
 	display_quad.mesh = _quad_mesh
 	display_quad.material_override = _quad_mat
 	display_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -444,9 +456,14 @@ func _init_3d_materials() -> void:
 func _apply_mode_geometry() -> void:
 	var target_vp: Vector2i = SCROLL_VP_SIZE if is_scroll_mode else COMPACT_VP_SIZE
 	var target_size: Vector2 = SCROLL_WORLD_SIZE if is_scroll_mode else COMPACT_WORLD_SIZE
+	var render_vp := Vector2i(int(round(float(target_vp.x) * 1.5)), int(round(float(target_vp.y) * 1.5)))
 
-	if viewport.size != target_vp:
-		viewport.size = target_vp
+	if viewport.size != render_vp:
+		viewport.size = render_vp
+	viewport.size_2d_override = target_vp
+	viewport.size_2d_override_stretch = true
+	if _quad_mat != null:
+		_quad_mat.set_shader_parameter("panel_tex", viewport.get_texture())
 
 	_quad_mesh.size = target_size
 	display_quad.position = Vector3(0.0, 0.0, 0.0)

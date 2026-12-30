@@ -21,30 +21,33 @@ cast_shadow = 0
 cast_shadow = 0
 
 [node name="HeaderLabel" type="Label3D" parent="DockRoot"]
-pixel_size = 0.00042
+pixel_size = 0.00023
 shaded = false
 render_priority = 4
+texture_filter = 5
 outline_size = 0
 text = "CHAPTER CONTROLS"
-font_size = 54
+font_size = 108
 horizontal_alignment = 0
 
 [node name="ChapterBadge" type="Label3D" parent="DockRoot"]
-pixel_size = 0.00042
+pixel_size = 0.00023
 shaded = false
 render_priority = 4
+texture_filter = 5
 outline_size = 0
 text = "01 / 12"
-font_size = 54
+font_size = 108
 horizontal_alignment = 0
 
 [node name="KeyHintLabel" type="Label3D" parent="DockRoot"]
-pixel_size = 0.00042
+pixel_size = 0.00023
 shaded = false
 render_priority = 4
+texture_filter = 5
 outline_size = 0
 text = "VR Laser / Keys"
-font_size = 48
+font_size = 96
 horizontal_alignment = 2
 
 [node name="ButtonsRoot" type="Node3D" parent="DockRoot"]

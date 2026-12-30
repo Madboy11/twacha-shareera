@@ -92,8 +92,8 @@ var _is_ready: bool = false
 
 
 func _ready() -> void:
-	_ui_font_reg = ShlokaScrollPanel.build_ui_font(false)
-	_ui_font_bold = ShlokaScrollPanel.build_ui_font(true)
+	_ui_font_reg = ShlokaScrollPanel.build_latin_ui_font(false)
+	_ui_font_bold = ShlokaScrollPanel.build_latin_ui_font(true)
 	_init_materials()
 	_build_frame()
 	_build_buttons()
@@ -410,21 +410,21 @@ func _build_frame() -> void:
 	header_label.modulate = COLOR_CYAN
 	header_label.outline_size = 0
 	header_label.render_priority = 4
-	header_label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	header_label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	header_label.position = Vector3(-DOCK_WIDTH * 0.5 + 0.066, 0.103, 0.008)
 
 	chapter_badge.font = _ui_font_bold
 	chapter_badge.modulate = COLOR_GOLD
 	chapter_badge.outline_size = 0
 	chapter_badge.render_priority = 4
-	chapter_badge.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	chapter_badge.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	chapter_badge.position = Vector3(-0.04, 0.103, 0.008)
 
 	key_hint_label.font = _ui_font_bold
 	key_hint_label.modulate = COLOR_TEXT_MUTED
 	key_hint_label.outline_size = 0
 	key_hint_label.render_priority = 4
-	key_hint_label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	key_hint_label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	key_hint_label.position = Vector3(DOCK_WIDTH * 0.5 - 0.042, 0.103, 0.008)
 
 
@@ -513,27 +513,28 @@ func _build_buttons() -> void:
 		var lbl := Label3D.new()
 		lbl.name = "Label"
 		lbl.font = _ui_font_bold
-		lbl.font_size = 64
-		lbl.pixel_size = 0.00044
+		lbl.font_size = 112
+		lbl.pixel_size = 0.00028
 		lbl.outline_size = 0
 		lbl.shaded = false
+		lbl.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		lbl.render_priority = 4
 		lbl.text = str(s["label"])
-		lbl.position = Vector3(0.0, 0.013, 0.011)
+		lbl.position = Vector3(0.0, 0.015, 0.011)
 		btn.add_child(lbl)
 
 		var key_lbl := Label3D.new()
 		key_lbl.name = "KeyLabel"
 		key_lbl.font = _ui_font_bold
-		key_lbl.font_size = 52
-		key_lbl.pixel_size = 0.00044
+		key_lbl.font_size = 92
+		key_lbl.pixel_size = 0.00026
 		key_lbl.outline_size = 0
 		key_lbl.shaded = false
-		key_lbl.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		key_lbl.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		key_lbl.modulate = COLOR_TEXT_MUTED
 		key_lbl.render_priority = 4
 		key_lbl.text = str(s["key"])
-		key_lbl.position = Vector3(0.0, -0.029, 0.011)
+		key_lbl.position = Vector3(0.0, -0.028, 0.011)
 		btn.add_child(key_lbl)
 
 		var area := Area3D.new()
@@ -591,10 +592,11 @@ func _build_slider() -> void:
 	var caption := Label3D.new()
 	caption.name = "SliderLabel"
 	caption.font = _ui_font_bold
-	caption.font_size = 52
-	caption.pixel_size = 0.00040
+	caption.font_size = 96
+	caption.pixel_size = 0.00024
 	caption.outline_size = 0
 	caption.shaded = false
+	caption.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	caption.modulate = COLOR_GOLD
 	caption.render_priority = 4
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -635,10 +637,11 @@ func _build_slider() -> void:
 	_slider_value_label = Label3D.new()
 	_slider_value_label.name = "SliderValue"
 	_slider_value_label.font = _ui_font_bold
-	_slider_value_label.font_size = 52
-	_slider_value_label.pixel_size = 0.00040
+	_slider_value_label.font_size = 96
+	_slider_value_label.pixel_size = 0.00024
 	_slider_value_label.outline_size = 0
 	_slider_value_label.shaded = false
+	_slider_value_label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	_slider_value_label.modulate = COLOR_CYAN
 	_slider_value_label.render_priority = 4
 	_slider_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT

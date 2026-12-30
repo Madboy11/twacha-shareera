@@ -34,6 +34,7 @@ const PINCH_RELEASE_DIST_M: float = 0.045
 @export var show_aim_ray: bool = true
 @export var default_ray_length: float = 2.2
 @export var max_ray_length: float = 6.0
+@export_range(0.75, 1.5, 0.05) var vr_render_target_multiplier: float = 1.25
 
 @export_group("Desktop Fallback")
 @export var desktop_eye_height: float = 1.65
@@ -208,6 +209,7 @@ func _init_xr() -> void:
 		_activate_desktop()
 		return
 
+	_xr_interface.render_target_size_multiplier = vr_render_target_multiplier
 	if _xr_interface.is_initialized() or _xr_interface.initialize():
 		_activate_vr()
 	else:
@@ -218,6 +220,10 @@ func _activate_vr() -> void:
 	is_vr_active = true
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	get_viewport().use_xr = true
+	_xr_interface.render_target_size_multiplier = vr_render_target_multiplier
+	if _xr_interface.is_foveation_supported():
+		_xr_interface.foveation_level = 0
+		_xr_interface.foveation_dynamic = false
 
 	var supported_modes: Array = _xr_interface.get_supported_environment_blend_modes()
 	if XRInterface.XR_ENV_BLEND_MODE_OPAQUE in supported_modes:

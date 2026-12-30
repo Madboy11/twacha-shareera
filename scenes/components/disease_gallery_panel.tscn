@@ -24,21 +24,23 @@ cast_shadow = 0
 cast_shadow = 0
 
 [node name="TitleLabel" type="Label3D" parent="PanelRoot"]
-pixel_size = 0.00050
+pixel_size = 0.00028
 shaded = false
 render_priority = 4
+texture_filter = 5
 outline_size = 0
 text = "CLINICAL GALLERY"
-font_size = 64
+font_size = 128
 horizontal_alignment = 0
 
 [node name="CountLabel" type="Label3D" parent="PanelRoot"]
-pixel_size = 0.00044
+pixel_size = 0.00025
 shaded = false
 render_priority = 4
+texture_filter = 5
 outline_size = 0
 text = "0 PHOTOS"
-font_size = 52
+font_size = 104
 horizontal_alignment = 2
 
 [node name="CardsRoot" type="Node3D" parent="PanelRoot"]
