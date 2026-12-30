@@ -35,6 +35,7 @@ const PINCH_RELEASE_DIST_M: float = 0.045
 @export var default_ray_length: float = 2.2
 @export var max_ray_length: float = 6.0
 @export_range(0.75, 1.5, 0.05) var vr_render_target_multiplier: float = 1.25
+@export_range(1.25, 1.90, 0.01) var target_eye_height: float = 1.62
 
 @export_group("Desktop Fallback")
 @export var desktop_eye_height: float = 1.65
@@ -195,8 +196,18 @@ func recenter_to_spawn() -> void:
 	)
 	global_position.x = _spawn_origin_xz.x - head_offset_xz.x
 	global_position.z = _spawn_origin_xz.y - head_offset_xz.y
+	_recenter_eye_height()
 
 	_enforce_head_bounds()
+
+
+func _recenter_eye_height() -> void:
+	if not is_vr_active or xr_camera == null:
+		global_position.y = 0.0
+		return
+	var local_head_y: float = xr_camera.position.y
+	if local_head_y >= 0.25 and local_head_y <= 2.40:
+		global_position.y = clampf(target_eye_height - local_head_y, -0.45, 0.90)
 
 
 func _init_xr() -> void:
@@ -281,6 +292,7 @@ func _on_xr_session_stopping() -> void:
 
 func _on_xr_pose_recentered() -> void:
 	XRServer.center_on_hmd(XRServer.RESET_BUT_KEEP_TILT, true)
+	_recenter_eye_height()
 	_enforce_head_bounds()
 
 

@@ -2216,31 +2216,22 @@ func _rebuild_dynamic_lines() -> void:
 		var tag_anchor := Vector3(TAG_X + TAG_SIZE.x * 0.5 + 0.016, _tag_current_y[i], TAG_Z)
 		var grp: Node3D = _layer_groups[i]
 		var is_displaced: bool = (_active_layer_grab_active or _active_layer_returning) and i == _active_layer_grab_index
+		if is_displaced:
+			# Hide the label leader line & bracket ticks while a detached Kala layer is grabbed or returning home.
+			continue
 		var slab_x: float = -_layer_slab_half_x - 0.018
 		var half_h: float = maxf((_layer_rest_y_max[i] - _layer_rest_y_min[i]) * 0.44, 0.016)
-		if is_displaced:
-			var local_center := Vector3(slab_x, _layer_rest_y_center[i], 0.0)
-			var target_pt: Vector3 = grp.position + grp.basis * local_center
-			var elbow := Vector3(slab_x - 0.08, _tag_current_y[i], TAG_Z)
-			_add_ribbon_segment(st_leaders, tag_anchor, elbow, thickness, col)
-			_add_ribbon_segment(st_leaders, elbow, target_pt, thickness, col)
-			var b_top: Vector3 = grp.position + grp.basis * Vector3(slab_x, _layer_rest_y_center[i] + half_h, 0.0)
-			var b_bot: Vector3 = grp.position + grp.basis * Vector3(slab_x, _layer_rest_y_center[i] - half_h, 0.0)
-			_add_ribbon_segment(st_leaders, b_top, b_bot, thickness * 0.9, col)
-			_add_ribbon_segment(st_leaders, b_top, b_top + grp.basis * Vector3(0.018, 0.0, 0.0), thickness * 0.85, col)
-			_add_ribbon_segment(st_leaders, b_bot, b_bot + grp.basis * Vector3(0.018, 0.0, 0.0), thickness * 0.85, col)
-		else:
-			var slab_mid_y: float = _layer_rest_y_center[i] + grp.position.y
-			var elbow := Vector3(slab_x - 0.08, _tag_current_y[i], TAG_Z)
-			var target := Vector3(slab_x, slab_mid_y, TAG_Z)
-			_add_ribbon_segment(st_leaders, tag_anchor, elbow, thickness, col)
-			_add_ribbon_segment(st_leaders, elbow, target, thickness, col)
-			# Tiny vertical height bracket hugging the left front edge of each slab.
-			var b_top := Vector3(slab_x, slab_mid_y + half_h, TAG_Z)
-			var b_bot := Vector3(slab_x, slab_mid_y - half_h, TAG_Z)
-			_add_ribbon_segment(st_leaders, b_top, b_bot, thickness * 0.9, col)
-			_add_ribbon_segment(st_leaders, b_top, b_top + Vector3(0.018, 0.0, 0.0), thickness * 0.85, col)
-			_add_ribbon_segment(st_leaders, b_bot, b_bot + Vector3(0.018, 0.0, 0.0), thickness * 0.85, col)
+		var slab_mid_y: float = _layer_rest_y_center[i] + grp.position.y
+		var elbow := Vector3(slab_x - 0.08, _tag_current_y[i], TAG_Z)
+		var target := Vector3(slab_x, slab_mid_y, TAG_Z)
+		_add_ribbon_segment(st_leaders, tag_anchor, elbow, thickness, col)
+		_add_ribbon_segment(st_leaders, elbow, target, thickness, col)
+		# Tiny vertical height bracket hugging the left front edge of each slab.
+		var b_top := Vector3(slab_x, slab_mid_y + half_h, TAG_Z)
+		var b_bot := Vector3(slab_x, slab_mid_y - half_h, TAG_Z)
+		_add_ribbon_segment(st_leaders, b_top, b_bot, thickness * 0.9, col)
+		_add_ribbon_segment(st_leaders, b_top, b_top + Vector3(0.018, 0.0, 0.0), thickness * 0.85, col)
+		_add_ribbon_segment(st_leaders, b_bot, b_bot + Vector3(0.018, 0.0, 0.0), thickness * 0.85, col)
 
 	_leader_array_mesh.clear_surfaces()
 	st_leaders.commit(_leader_array_mesh)

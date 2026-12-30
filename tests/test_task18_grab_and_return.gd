@@ -312,6 +312,52 @@ func _run_all() -> void:
 	rig._end_desktop_grab()
 	_check(skin.is_returning_home(), "Ending desktop drag starts smooth return")
 
+	# --- 12. v1.3.0: Detached layer hides stretched leader line; seated VR recenter levels eye height ---
+	skin.cancel_grab()
+	await process_frame
+	skin._rebuild_dynamic_lines()
+	var resting_verts: int = (skin._leader_array_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() if skin._leader_array_mesh.get_surface_count() > 0 else 0
+	skin.begin_grab(1)
+	skin.update_grab_transform(block_center + Vector3(0.45, 0.25, 0.55), Quaternion.IDENTITY, 1.0)
+	skin._rebuild_dynamic_lines()
+	var grabbed_verts: int = (skin._leader_array_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() if skin._leader_array_mesh.get_surface_count() > 0 else 0
+	_check(resting_verts == 210 and grabbed_verts == 180,
+		"Leader line hides for grabbed detached layer (%d -> %d verts)" % [resting_verts, grabbed_verts])
+	skin.end_grab(true)
+	skin._rebuild_dynamic_lines()
+	var returning_verts: int = (skin._leader_array_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() if skin._leader_array_mesh.get_surface_count() > 0 else 0
+	_check(returning_verts == 180, "Leader line stays hidden while layer smoothly returns home (%d verts)" % returning_verts)
+	for _f: int in 90:
+		skin._process(1.0 / 60.0)
+	skin._rebuild_dynamic_lines()
+	var restored_verts: int = (skin._leader_array_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() if skin._leader_array_mesh.get_surface_count() > 0 else 0
+	_check(restored_verts == 210, "Leader line restores cleanly after layer settles home (%d verts)" % restored_verts)
+
+	# Seated / lower / tall / invalid-tracking eye-height recenter checks
+	var prev_vr: bool = rig.is_vr_active
+	rig.is_vr_active = true
+	rig.xr_camera.position = Vector3(0.1, 1.15, 0.05)
+	rig.recenter_to_spawn()
+	_check(absf(rig.global_position.y - (rig.target_eye_height - 1.15)) < 0.001,
+		"Seated VR recenter raises rig Y to target eye height (got %.3f)" % rig.global_position.y)
+	_check(absf(rig.xr_camera.global_position.y - rig.target_eye_height) < 0.001,
+		"Seated VR head reaches target eye height %.2fm (got %.3f)" % [rig.target_eye_height, rig.xr_camera.global_position.y])
+	rig.xr_camera.position = Vector3(0.0, 1.92, 0.0)
+	rig.recenter_to_spawn()
+	_check(absf(rig.global_position.y - (rig.target_eye_height - 1.92)) < 0.001,
+		"Tall VR recenter lowers rig Y to target eye height (got %.3f)" % rig.global_position.y)
+	rig.xr_camera.position = Vector3(0.0, rig.target_eye_height, 0.0)
+	rig.recenter_to_spawn()
+	_check(absf(rig.global_position.y) < 0.001,
+		"Standing VR recenter returns rig Y to 0.0 (got %.3f)" % rig.global_position.y)
+	rig.global_position.y = 0.42
+	rig.xr_camera.position = Vector3(0.0, 0.0, 0.0)
+	rig.recenter_to_spawn()
+	_check(absf(rig.global_position.y - 0.42) < 0.001,
+		"Invalid 0m head height leaves rig Y untouched (got %.3f)" % rig.global_position.y)
+	rig.is_vr_active = prev_vr
+	rig.global_position.y = 0.0
+
 	audio.set_ambience_enabled(false)
 	audio.stop_all()
 	main.queue_free()
