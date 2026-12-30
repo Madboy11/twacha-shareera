@@ -46,7 +46,7 @@ shaded = false
 render_priority = 4
 texture_filter = 5
 outline_size = 0
-text = "VR Laser / Keys"
+text = "Hold Meta: Recenter"
 font_size = 96
 horizontal_alignment = 2
 

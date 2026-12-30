@@ -89,6 +89,7 @@ var _slider_visual_amount: float = 0.0
 var _muted: bool = false
 var _next_custom_label: String = ""
 var _is_ready: bool = false
+var _is_vr_mode: bool = false
 
 
 func _ready() -> void:
@@ -156,8 +157,12 @@ func _process(delta: float) -> void:
 			_slider_thumb_mesh.scale = Vector3.ONE * ns
 
 
+func set_vr_mode(active: bool) -> void:
+	_is_vr_mode = active
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if not enable_keyboard_shortcuts or not is_visible_in_tree():
+	if _is_vr_mode or not enable_keyboard_shortcuts or not is_visible_in_tree():
 		return
 	if event is InputEventKey:
 		var ke := event as InputEventKey
@@ -430,17 +435,17 @@ func _build_frame() -> void:
 
 func _build_buttons() -> void:
 	var specs: Array[Dictionary] = [
-		{"id": "prev", "w": 0.148, "label": "‹ Prev", "key": "[P]"},
-		{"id": "hub", "w": 0.126, "label": "Hub", "key": "[H]"},
-		{"id": "next", "w": 0.184, "label": "Next ›", "key": "[N]"},
+		{"id": "prev", "w": 0.148, "label": "‹ Prev", "key": "[X]"},
+		{"id": "hub", "w": 0.126, "label": "Hub", "key": "[B]"},
+		{"id": "next", "w": 0.184, "label": "Next ›", "key": "[A]"},
 		{"id": "div1", "divider": true},
-		{"id": "explode", "w": 0.194, "label": "Explode", "key": "[E]"},
-		{"id": "rot_left", "w": 0.114, "label": "Rot -", "key": "["},
-		{"id": "rot_right", "w": 0.114, "label": "Rot +", "key": "]"},
-		{"id": "reset_pose", "w": 0.156, "label": "Reset", "key": "[0]"},
+		{"id": "explode", "w": 0.194, "label": "Explode", "key": "[Y]"},
+		{"id": "rot_left", "w": 0.114, "label": "Rot -", "key": "[Grip]"},
+		{"id": "rot_right", "w": 0.114, "label": "Rot +", "key": "[Grip]"},
+		{"id": "reset_pose", "w": 0.156, "label": "Reset", "key": "[R-Click]"},
 		{"id": "div2", "divider": true},
-		{"id": "replay", "w": 0.168, "label": "Replay", "key": "[Space]"},
-		{"id": "mute", "w": 0.168, "label": "Audio ON", "key": "[M]"},
+		{"id": "replay", "w": 0.168, "label": "Replay", "key": "[Trigger]"},
+		{"id": "mute", "w": 0.168, "label": "Audio ON", "key": "[L-Click]"},
 	]
 
 	var gap: float = 0.012
@@ -526,8 +531,8 @@ func _build_buttons() -> void:
 		var key_lbl := Label3D.new()
 		key_lbl.name = "KeyLabel"
 		key_lbl.font = _ui_font_bold
-		key_lbl.font_size = 92
-		key_lbl.pixel_size = 0.00026
+		key_lbl.font_size = 84
+		key_lbl.pixel_size = 0.00022
 		key_lbl.outline_size = 0
 		key_lbl.shaded = false
 		key_lbl.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC

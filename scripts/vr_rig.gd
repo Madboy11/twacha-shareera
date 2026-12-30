@@ -10,6 +10,7 @@ signal info_panel_toggled(is_open: bool)
 signal hand_tracking_state_changed(is_left: bool, is_bare_hand: bool)
 signal block_grab_started(hand_count: int)
 signal block_grab_ended()
+signal shortcut_action_requested(action_id: String)
 
 const UI_LAYER_BIT: int = 16 # Physics layer 5 ("ui")
 const BARE_HAND_TRACKING_SOURCE_UNOBSTRUCTED: int = 1 # XRHandTracker.HAND_TRACKING_SOURCE_UNOBSTRUCTED
@@ -412,10 +413,13 @@ func _process_vr_input(delta: float) -> void:
 			_boundary_haptic_cooldown = 0.28
 
 	# Right thumbstick X: comfort snap turn; Right thumbstick Y: scroll open wrist slate transcript
+	# Dominant-axis gating prevents diagonal thumbstick pushes from triggering both at once.
 	var right_stick: Vector2 = right_controller.get_vector2("primary")
+	var slate_open: bool = info_panel != null and info_panel.is_open
+	var turn_dominant: bool = (not slate_open) or (absf(right_stick.x) > absf(right_stick.y))
 	var turn_x: float = right_stick.x
 	if _snap_turn_armed:
-		if absf(turn_x) >= snap_turn_threshold:
+		if turn_dominant and absf(turn_x) >= snap_turn_threshold:
 			var turn_rad: float = -signf(turn_x) * deg_to_rad(snap_turn_deg)
 			_rotate_origin_around_head(turn_rad)
 			_pulse_haptic(right_controller, 0.20, 0.04)
@@ -423,7 +427,7 @@ func _process_vr_input(delta: float) -> void:
 	elif absf(turn_x) <= snap_turn_reset:
 		_snap_turn_armed = true
 
-	if info_panel != null and info_panel.is_open and absf(right_stick.y) > stick_deadzone:
+	if slate_open and absf(right_stick.y) > stick_deadzone and absf(right_stick.y) >= absf(right_stick.x):
 		var sy: float = clampf((absf(right_stick.y) - stick_deadzone) / (1.0 - stick_deadzone), 0.0, 1.0)
 		info_panel.scroll_transcript(-signf(right_stick.y) * sy * 420.0 * delta, true)
 
@@ -551,6 +555,15 @@ func _on_left_button_pressed(action_name: String) -> void:
 		"menu_button":
 			_pulse_haptic(left_controller, 0.22, 0.045)
 			toggle_info_panel()
+		"ax_button": # Left X: Previous chapter
+			_pulse_haptic(left_controller, 0.24, 0.040)
+			shortcut_action_requested.emit("prev")
+		"by_button": # Left Y: Explode / Assemble toggle
+			_pulse_haptic(left_controller, 0.24, 0.040)
+			shortcut_action_requested.emit("explode")
+		"primary_click": # Left Stick Click: Mute / Unmute audio
+			_pulse_haptic(left_controller, 0.22, 0.040)
+			shortcut_action_requested.emit("mute")
 		"trigger_click":
 			if _grab_left_active:
 				return
@@ -564,9 +577,15 @@ func _on_left_button_pressed(action_name: String) -> void:
 
 func _on_right_button_pressed(action_name: String) -> void:
 	match action_name:
-		"primary_click":
-			_pulse_haptic(right_controller, 0.30, 0.06)
-			recenter_to_spawn()
+		"ax_button": # Right A: Next chapter
+			_pulse_haptic(right_controller, 0.24, 0.040)
+			shortcut_action_requested.emit("next")
+		"by_button": # Right B: Return to Hub (Scene 01)
+			_pulse_haptic(right_controller, 0.24, 0.040)
+			shortcut_action_requested.emit("hub")
+		"primary_click": # Right Stick Click: Reset object pose (Meta hold handles recenter)
+			_pulse_haptic(right_controller, 0.26, 0.050)
+			shortcut_action_requested.emit("reset_pose")
 		"trigger_click":
 			if _grab_right_active:
 				return

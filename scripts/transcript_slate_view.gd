@@ -745,7 +745,7 @@ func _build_layout() -> void:
 
 	if not compact_mode:
 		_footer_lbl = Label.new()
-		_footer_lbl.text = "[Menu] Hide/Show  •  [R-Stick Y] Scroll  •  [Trigger] Interact"
+		_footer_lbl.text = "[Menu] Hide/Show  •  [R-Stick Y] Scroll  •  [Hold Meta] Recenter"
 		_footer_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_footer_lbl.add_theme_font_override("font", _ui_bold)
 		_footer_lbl.add_theme_font_size_override("font_size", 15)

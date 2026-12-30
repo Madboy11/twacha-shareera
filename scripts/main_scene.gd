@@ -269,6 +269,7 @@ func _configure_rig() -> void:
 	ChapterDirector.connect_listener_once(vr_rig.ui_collider_hovered, _on_rig_ui_hovered)
 	ChapterDirector.connect_listener_once(vr_rig.ui_collider_clicked, _on_rig_ui_clicked)
 	ChapterDirector.connect_listener_once(vr_rig.info_panel_toggled, _on_info_panel_toggled)
+	ChapterDirector.connect_listener_once(vr_rig.shortcut_action_requested, _on_rig_shortcut_action)
 
 
 func _configure_labels() -> void:
@@ -859,11 +860,44 @@ func _set_subtitle_display(speaker: String, text: String) -> void:
 
 
 func _on_vr_mode_changed(is_active: bool) -> void:
+	if chapter_controls != null:
+		chapter_controls.set_vr_mode(is_active)
 	if hint_label != null:
 		hint_label.visible = not is_active and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED
 	if desktop_info_card != null:
 		desktop_info_card.set_open((not is_active) and vr_rig.is_info_panel_open(), true)
 	_set_subtitle_display(_subtitle_speaker, _subtitle_text)
+
+
+func _on_rig_shortcut_action(action_id: String) -> void:
+	match action_id:
+		"prev":
+			if _current_scene_index > 0:
+				audio_director.play_sfx("select", 0.03)
+				chapter_director.prev_chapter()
+		"next":
+			if chapter_director != null and _current_scene_index < chapter_director.get_chapter_count() - 1:
+				audio_director.play_sfx("select", 0.03)
+				chapter_director.next_chapter()
+		"hub":
+			audio_director.play_sfx("select", 0.03)
+			chapter_director.go_hub()
+		"explode":
+			if skin_layer_block != null and skin_layer_block.visible:
+				var next_exploded: bool = skin_layer_block.get_explode() < 0.35
+				skin_layer_block.set_explode(1.0 if next_exploded else 0.0, true)
+				if chapter_controls != null:
+					chapter_controls.set_exploded(next_exploded, false)
+				audio_director.play_sfx("select", 0.03)
+		"reset_pose":
+			_on_controls_reset_pose_pressed()
+			audio_director.play_sfx("select", 0.03)
+		"mute":
+			var next_mute: bool = not audio_director.is_muted()
+			chapter_director.set_muted(next_mute)
+			audio_director.set_muted(next_mute)
+			if chapter_controls != null:
+				chapter_controls.set_muted(next_mute, false)
 
 
 func _on_info_panel_toggled(is_open: bool) -> void:
