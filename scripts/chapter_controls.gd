@@ -83,6 +83,7 @@ var _slider_area: Area3D = null
 var _hovered_id: String = ""
 var _chapter_index: int = 0
 var _chapter_total: int = 12
+var _max_chapter_index: int = 11
 var _exploded: bool = false
 var _explode_amount: float = 0.0
 var _slider_visual_amount: float = 0.0
@@ -192,9 +193,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
-func set_chapter_state(index: int, total: int, label_text: String = "") -> void:
+func set_chapter_state(index: int, total: int, label_text: String = "", max_available_index: int = -1) -> void:
 	_chapter_total = maxi(total, 1)
 	_chapter_index = clampi(index, 0, _chapter_total - 1)
+	_max_chapter_index = _chapter_total - 1 if max_available_index < 0 else clampi(max_available_index, 0, _chapter_total - 1)
 	if chapter_badge != null:
 		var suffix: String = ("  •  " + label_text.strip_edges()) if not label_text.strip_edges().is_empty() else ""
 		chapter_badge.text = "%02d / %02d%s" % [_chapter_index + 1, _chapter_total, suffix]
@@ -289,7 +291,7 @@ func press_button(control_id: String) -> bool:
 			prev_pressed.emit()
 			return true
 		"next":
-			if _chapter_index >= _chapter_total - 1:
+			if _chapter_index >= _max_chapter_index:
 				return false
 			haptic_requested.emit(0.26, 0.042)
 			next_pressed.emit()
@@ -702,7 +704,7 @@ func _refresh_all_visuals(instant: bool = false) -> void:
 		var accent_mat: StandardMaterial3D = rec["accent_mat"] as StandardMaterial3D
 		var lbl: Label3D = rec["label"] as Label3D
 
-		var disabled: bool = (cid == "prev" and _chapter_index <= 0) or (cid == "next" and _chapter_index >= _chapter_total - 1)
+		var disabled: bool = (cid == "prev" and _chapter_index <= 0) or (cid == "next" and _chapter_index >= _max_chapter_index)
 		var is_hover: bool = (cid == _hovered_id) and not disabled
 		var is_active: bool = (cid == "explode" and _exploded)
 		var is_muted_btn: bool = (cid == "mute" and _muted)

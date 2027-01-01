@@ -148,11 +148,12 @@ func _resolve_initial_chapter_index() -> int:
 	if arg_val.is_valid_int():
 		var num: int = int(arg_val)
 		if num >= 1 and num <= chapter_director.get_chapter_count():
-			return num - 1
+			var idx: int = num - 1
+			return idx if chapter_director.is_chapter_available(idx) else 0
 	for i: int in chapter_director.get_chapter_count():
 		var ch: ChapterData = chapter_director.get_chapter(i)
 		if ch != null and (ch.id == arg_val or ch.id.begins_with(arg_val)):
-			return i
+			return i if chapter_director.is_chapter_available(i) else 0
 	return 0
 
 
@@ -341,7 +342,10 @@ func _on_chapter_changed(index: int, chapter: ChapterData) -> void:
 
 	if chapter_controls != null:
 		var badge: String = chapter.title.replace("SCENE %d – " % chapter.number, "")
-		chapter_controls.set_chapter_state(index, chapter_director.get_chapter_count(), badge)
+		if SceneCatalog.DEMO_MODE_ENABLED:
+			badge = "DEMO  •  " + badge
+		var display_total: int = chapter_director.get_available_chapter_count() if SceneCatalog.DEMO_MODE_ENABLED else chapter_director.get_chapter_count()
+		chapter_controls.set_chapter_state(index, display_total, badge, chapter_director.get_max_available_index())
 		chapter_controls.set_next_button_label("Next Laye" if chapter.number == 5 else "")
 		chapter_controls.visible = (chapter.station_type != "body_hub")
 
@@ -750,12 +754,14 @@ func _on_ui_haptic(amplitude: float, duration_sec: float) -> void:
 func _on_rig_label_hover_changed(index: int) -> void:
 	if body_labels != null and body_labels.visible:
 		body_labels.set_hovered_index(index)
-		if index >= 0:
+		if index >= 0 and chapter_director.is_chapter_available(index):
 			audio_director.play_sfx("hover", 0.04)
 
 
 func _on_rig_label_selected(index: int) -> void:
 	if body_labels != null and body_labels.visible:
+		if not chapter_director.is_chapter_available(index):
+			return
 		audio_director.play_sfx("select", 0.03)
 		body_labels.select_chapter(index)
 
@@ -819,7 +825,9 @@ func _on_chapter_selected(index: int) -> void:
 
 
 func _apply_scene_info(_index: int, chapter: ChapterData) -> void:
-	var total: int = chapter_director.get_chapter_count() if chapter_director != null else 12
+	var total: int = 12
+	if chapter_director != null:
+		total = chapter_director.get_available_chapter_count() if SceneCatalog.DEMO_MODE_ENABLED else chapter_director.get_chapter_count()
 	if vr_rig != null:
 		vr_rig.set_chapter_data(chapter, true, total)
 	if desktop_info_card != null:
@@ -876,7 +884,7 @@ func _on_rig_shortcut_action(action_id: String) -> void:
 				audio_director.play_sfx("select", 0.03)
 				chapter_director.prev_chapter()
 		"next":
-			if chapter_director != null and _current_scene_index < chapter_director.get_chapter_count() - 1:
+			if chapter_director != null and chapter_director.has_next_chapter():
 				audio_director.play_sfx("select", 0.03)
 				chapter_director.next_chapter()
 		"hub":
