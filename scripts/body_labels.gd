@@ -356,12 +356,16 @@ func get_hovered_index() -> int:
 func set_selected_index(index: int) -> void:
 	if index < 0 or index >= _entries.size():
 		return
+	if not SceneCatalog.is_available(_entries[index]):
+		return
 	_selected_index = index
 	_update_visual_states()
 
 
 func select_chapter(index: int) -> void:
 	if index < 0 or index >= _entries.size():
+		return
+	if not SceneCatalog.is_available(_entries[index]):
 		return
 	_selected_index = index
 	_update_visual_states()
@@ -376,7 +380,8 @@ func _process(delta: float) -> void:
 	_step_reveal_animation(delta)
 
 	for i in _label_roots.size():
-		var target_hover: float = 1.07 if i == _hovered_index else (1.03 if i == _selected_index else 1.0)
+		var available: bool = SceneCatalog.is_available(_entries[i])
+		var target_hover: float = (1.07 if available else 1.01) if i == _hovered_index else (1.03 if i == _selected_index else 1.0)
 		_label_hover_scale[i] = lerpf(_label_hover_scale[i], target_hover, 1.0 - exp(-14.0 * delta))
 		_apply_label_transform_and_alpha(i)
 
@@ -470,20 +475,28 @@ func _update_visual_states() -> void:
 		var is_selected: bool = (i == _selected_index)
 		var is_visited: bool = bool(_visited_indices.get(i, false))
 
+		if not available:
+			_label_bg_meshes[i].material_override = _mat_locked
+			_label_accents[i].material_override = _mat_accent_dim
+			_label_numbers[i].modulate = Color(0.50, 0.66, 0.84, 0.78)
+			_label_titles[i].modulate = Color(0.76, 0.82, 0.90, 0.80)
+			_label_tags[i].text = "Locked • Coming soon" if is_hovered else "Coming soon"
+			_label_tags[i].modulate = Color(0.68, 0.76, 0.88, 0.92) if is_hovered else Color(0.54, 0.68, 0.84, 0.76)
+			_label_dots[i].visible = false
+			continue
+
 		if is_hovered:
 			_label_bg_meshes[i].material_override = _mat_hover
 		elif is_selected:
 			_label_bg_meshes[i].material_override = _mat_selected
-		elif available:
-			_label_bg_meshes[i].material_override = _mat_normal
 		else:
-			_label_bg_meshes[i].material_override = _mat_locked
+			_label_bg_meshes[i].material_override = _mat_normal
 
 		if is_selected:
 			_label_accents[i].material_override = _mat_accent_gold
 			_label_numbers[i].modulate = Color(1.0, 0.85, 0.36, 1.0)
 			_label_titles[i].modulate = Color(1.0, 0.99, 0.94, 1.0)
-			_label_tags[i].text = "Active Scene" if available else "Selected • Coming soon"
+			_label_tags[i].text = "Active Scene"
 			_label_tags[i].modulate = Color(1.0, 0.82, 0.42, 1.0)
 			_label_dots[i].material_override = _mat_accent_gold
 			_label_dots[i].visible = true
@@ -491,11 +504,11 @@ func _update_visual_states() -> void:
 			_label_accents[i].material_override = _mat_accent_cyan
 			_label_numbers[i].modulate = Color(0.45, 0.94, 1.0, 1.0)
 			_label_titles[i].modulate = Color(1.0, 1.0, 1.0, 1.0)
-			_label_tags[i].text = "Click / Trigger to open" if available else "Click / Trigger to preview"
+			_label_tags[i].text = "Click / Trigger to open"
 			_label_tags[i].modulate = Color(0.55, 0.92, 1.0, 1.0)
 			_label_dots[i].material_override = _mat_accent_visited
 			_label_dots[i].visible = is_visited
-		elif available:
+		else:
 			_label_accents[i].material_override = _mat_accent_visited if is_visited else _mat_accent_cyan
 			_label_numbers[i].modulate = Color(0.32, 0.96, 0.72, 1.0) if is_visited else Color(0.32, 0.88, 1.0, 1.0)
 			_label_titles[i].modulate = Color(0.95, 0.98, 1.0, 1.0)
@@ -503,13 +516,6 @@ func _update_visual_states() -> void:
 			_label_tags[i].modulate = Color(0.38, 0.94, 0.72, 0.96) if is_visited else Color(0.50, 0.84, 1.0, 0.95)
 			_label_dots[i].material_override = _mat_accent_visited
 			_label_dots[i].visible = is_visited
-		else:
-			_label_accents[i].material_override = _mat_accent_dim
-			_label_numbers[i].modulate = Color(0.54, 0.76, 0.96, 0.92)
-			_label_titles[i].modulate = Color(0.86, 0.92, 0.98, 0.95)
-			_label_tags[i].text = "Coming soon"
-			_label_tags[i].modulate = Color(0.56, 0.74, 0.90, 0.86)
-			_label_dots[i].visible = false
 
 
 func _update_orbit_and_connectors() -> void:

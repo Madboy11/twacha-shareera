@@ -22,7 +22,8 @@ var _initialized: bool = false
 func _ready() -> void:
 	initialize(progress_path)
 	if auto_restore_last_chapter and _progress != null:
-		select_chapter(_progress.last_chapter_index, true)
+		if not select_chapter(_progress.last_chapter_index, true) and not _chapters.is_empty():
+			select_chapter(0, true)
 	elif not _chapters.is_empty():
 		select_chapter(_current_index, true)
 
@@ -44,6 +45,46 @@ func initialize(custom_progress_path: String = "") -> void:
 func get_chapter_count() -> int:
 	_ensure_initialized()
 	return _chapters.size()
+
+
+func get_available_chapter_count() -> int:
+	_ensure_initialized()
+	var count: int = 0
+	for chapter in _chapters:
+		if SceneCatalog.is_chapter_data_available(chapter):
+			count += 1
+	return count
+
+
+func get_max_available_index() -> int:
+	_ensure_initialized()
+	for i in range(_chapters.size() - 1, -1, -1):
+		if SceneCatalog.is_chapter_data_available(_chapters[i]):
+			return i
+	return -1
+
+
+func is_chapter_available(index: int) -> bool:
+	_ensure_initialized()
+	if index < 0 or index >= _chapters.size():
+		return false
+	return SceneCatalog.is_chapter_data_available(_chapters[index])
+
+
+func has_next_chapter() -> bool:
+	_ensure_initialized()
+	for i in range(_current_index + 1, _chapters.size()):
+		if SceneCatalog.is_chapter_data_available(_chapters[i]):
+			return true
+	return false
+
+
+func has_prev_chapter() -> bool:
+	_ensure_initialized()
+	for i in range(_current_index - 1, -1, -1):
+		if SceneCatalog.is_chapter_data_available(_chapters[i]):
+			return true
+	return false
 
 
 func get_current_index() -> int:
@@ -93,6 +134,8 @@ func select_chapter(index: int, force_emit: bool = false) -> bool:
 	_ensure_initialized()
 	if index < 0 or index >= _chapters.size():
 		return false
+	if not SceneCatalog.is_chapter_data_available(_chapters[index]):
+		return false
 	if index == _current_index and not force_emit:
 		return false
 
@@ -115,16 +158,18 @@ func select_chapter(index: int, force_emit: bool = false) -> bool:
 
 func next_chapter() -> bool:
 	_ensure_initialized()
-	if _current_index + 1 >= _chapters.size():
-		return false
-	return select_chapter(_current_index + 1)
+	for i in range(_current_index + 1, _chapters.size()):
+		if SceneCatalog.is_chapter_data_available(_chapters[i]):
+			return select_chapter(i)
+	return false
 
 
 func prev_chapter() -> bool:
 	_ensure_initialized()
-	if _current_index <= 0:
-		return false
-	return select_chapter(_current_index - 1)
+	for i in range(_current_index - 1, -1, -1):
+		if SceneCatalog.is_chapter_data_available(_chapters[i]):
+			return select_chapter(i)
+	return false
 
 
 func go_hub() -> bool:
@@ -135,6 +180,8 @@ func restore_last_chapter() -> bool:
 	_ensure_initialized()
 	if _progress == null:
 		return false
+	if not is_chapter_available(_progress.last_chapter_index):
+		return select_chapter(0, true)
 	return select_chapter(_progress.last_chapter_index, true)
 
 

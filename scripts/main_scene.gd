@@ -144,11 +144,12 @@ func _resolve_initial_chapter_index() -> int:
 	if arg_val.is_valid_int():
 		var num: int = int(arg_val)
 		if num >= 1 and num <= chapter_director.get_chapter_count():
-			return num - 1
+			var idx: int = num - 1
+			return idx if chapter_director.is_chapter_available(idx) else 0
 	for i: int in chapter_director.get_chapter_count():
 		var ch: ChapterData = chapter_director.get_chapter(i)
 		if ch != null and (ch.id == arg_val or ch.id.begins_with(arg_val)):
-			return i
+			return i if chapter_director.is_chapter_available(i) else 0
 	return 0
 
 
@@ -296,7 +297,10 @@ func _on_chapter_changed(index: int, chapter: ChapterData) -> void:
 
 	if chapter_controls != null:
 		var badge: String = chapter.title.replace("SCENE %d – " % chapter.number, "")
-		chapter_controls.set_chapter_state(index, chapter_director.get_chapter_count(), badge)
+		if SceneCatalog.DEMO_MODE_ENABLED:
+			badge = "DEMO  •  " + badge
+		var display_total: int = chapter_director.get_available_chapter_count() if SceneCatalog.DEMO_MODE_ENABLED else chapter_director.get_chapter_count()
+		chapter_controls.set_chapter_state(index, display_total, badge, chapter_director.get_max_available_index())
 		chapter_controls.set_next_button_label("Next Laye" if chapter.number == 5 else "")
 		chapter_controls.visible = (chapter.station_type != "body_hub")
 
@@ -650,12 +654,14 @@ func _on_ui_haptic(amplitude: float, duration_sec: float) -> void:
 func _on_rig_label_hover_changed(index: int) -> void:
 	if body_labels != null and body_labels.visible:
 		body_labels.set_hovered_index(index)
-		if index >= 0:
+		if index >= 0 and chapter_director.is_chapter_available(index):
 			audio_director.play_sfx("hover", 0.04)
 
 
 func _on_rig_label_selected(index: int) -> void:
 	if body_labels != null and body_labels.visible:
+		if not chapter_director.is_chapter_available(index):
+			return
 		audio_director.play_sfx("select", 0.03)
 		body_labels.select_chapter(index)
 
@@ -716,7 +722,8 @@ func _apply_scene_info(_index: int, chapter: ChapterData) -> void:
 		vr_rig.set_scene_info(entry, true)
 
 	if desktop_status_label != null:
-		desktop_status_label.text = "ACTIVE SCENE  •  %02d / %02d" % [chapter.number, chapter_director.get_chapter_count()]
+		var total_disp: int = chapter_director.get_available_chapter_count() if SceneCatalog.DEMO_MODE_ENABLED else chapter_director.get_chapter_count()
+		desktop_status_label.text = "ACTIVE SCENE  •  %02d / %02d" % [chapter.number, total_disp]
 		desktop_status_label.modulate = Color(0.32, 0.90, 1.0, 1.0)
 	if desktop_title_label != null:
 		desktop_title_label.text = chapter.title

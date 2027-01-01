@@ -1,6 +1,12 @@
 class_name SceneCatalog
 extends RefCounted
 
+const DEMO_MODE_ENABLED: bool = true
+const DEMO_ALLOWED_CHAPTER_IDS: PackedStringArray = [
+	"ch01_welcome",
+	"ch02_intro_twacha",
+]
+
 const CHAPTER_PATHS: PackedStringArray = [
 	"res://data/chapters/01_welcome.tres",
 	"res://data/chapters/02_intro_twacha.tres",
@@ -43,13 +49,32 @@ static func reload() -> void:
 			push_warning("SceneCatalog: failed to load ChapterData at %s" % path)
 			continue
 		_chapters.append(chapter)
-		SCENES.append(chapter.to_catalog_entry())
+		var entry: Dictionary = chapter.to_catalog_entry()
+		entry["available"] = is_chapter_data_available(chapter)
+		SCENES.append(entry)
 	_loaded = _chapters.size() == CHAPTER_PATHS.size()
 
 
 static func get_count() -> int:
 	_ensure_loaded()
 	return _chapters.size()
+
+
+static func get_available_count() -> int:
+	_ensure_loaded()
+	var count: int = 0
+	for chapter in _chapters:
+		if is_chapter_data_available(chapter):
+			count += 1
+	return count
+
+
+static func get_max_available_index() -> int:
+	_ensure_loaded()
+	for i in range(_chapters.size() - 1, -1, -1):
+		if is_chapter_data_available(_chapters[i]):
+			return i
+	return -1
 
 
 static func get_chapter(index: int) -> ChapterData:
@@ -71,9 +96,27 @@ static func get_scene(index: int) -> Dictionary:
 	return SCENES[index]
 
 
+static func is_chapter_data_available(chapter: ChapterData) -> bool:
+	if chapter == null:
+		return false
+	if DEMO_MODE_ENABLED:
+		return DEMO_ALLOWED_CHAPTER_IDS.has(chapter.id)
+	return true
+
+
+static func is_chapter_available(index: int) -> bool:
+	_ensure_loaded()
+	if index < 0 or index >= _chapters.size():
+		return false
+	return is_chapter_data_available(_chapters[index])
+
+
 static func is_available(entry: Dictionary) -> bool:
 	if entry.is_empty():
 		return false
+	var entry_id: String = str(entry.get("id", ""))
+	if DEMO_MODE_ENABLED and not entry_id.is_empty():
+		return DEMO_ALLOWED_CHAPTER_IDS.has(entry_id)
 	if bool(entry.get("available", false)):
 		return true
 	var path: String = str(entry.get("scene_path", ""))

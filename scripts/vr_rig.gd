@@ -225,7 +225,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			if col is Area3D and (col as Area3D).has_meta("chapter_index"):
 				var hit_idx: int = int((col as Area3D).get_meta("chapter_index"))
 				_set_hovered_index(hit_idx, null)
-				label_selected.emit(hit_idx)
+				if SceneCatalog.is_chapter_available(hit_idx):
+					label_selected.emit(hit_idx)
 			elif col != null:
 				ui_collider_clicked.emit(col, hit_pos)
 			elif Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and DisplayServer.get_name() != "headless":
@@ -420,6 +421,9 @@ func _on_left_button_pressed(action_name: String) -> void:
 			toggle_info_panel()
 		"trigger_click":
 			if _left_hovered >= 0:
+				if not SceneCatalog.is_chapter_available(_left_hovered):
+					_pulse_haptic(left_controller, 0.08, 0.025)
+					return
 				_pulse_haptic(left_controller, 0.32, 0.05)
 				label_selected.emit(_left_hovered)
 			elif _left_hit_col != null:
@@ -434,6 +438,9 @@ func _on_right_button_pressed(action_name: String) -> void:
 			recenter_to_spawn()
 		"trigger_click":
 			if _right_hovered >= 0:
+				if not SceneCatalog.is_chapter_available(_right_hovered):
+					_pulse_haptic(right_controller, 0.08, 0.025)
+					return
 				_pulse_haptic(right_controller, 0.32, 0.05)
 				label_selected.emit(_right_hovered)
 			elif _right_hit_col != null:
