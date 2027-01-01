@@ -102,31 +102,5 @@ void fragment() {
 	EMISSION = emission_out;
 }
 
-void light() {
-	float ndl = dot(NORMAL, LIGHT);
-	float wrap_ndl = clamp((ndl + sss_wrap) / (1.0 + sss_wrap), 0.0, 1.0);
-	float lambert = max(ndl, 0.0);
-	vec3 light_irr = (LIGHT_COLOR / PI) * ATTENUATION;
-
-	// Soft warm subsurface terminator scatter (stronger on non-metallic living tissue).
-	float sss_band = clamp(wrap_ndl - lambert, 0.0, 1.0) * 2.2;
-	float view_back = pow(clamp(dot(VIEW, -LIGHT), 0.0, 1.0), 3.0) * 0.35;
-	float tissue_mask = 1.0 - METALLIC * 0.85;
-	vec3 sss_term = sss_color.rgb * (sss_band * 0.85 + view_back * (0.35 + 0.65 * wrap_ndl)) * sss_strength * tissue_mask;
-	// Godot multiplies DIFFUSE_LIGHT by ALBEDO after light(); sss_term adds warm scatter energy directly to light response.
-	DIFFUSE_LIGHT += light_irr * (lambert + (wrap_ndl - lambert) * 0.38 * tissue_mask + sss_term);
-
-	// Energy-bounded Blinn-Phong + moist tissue coat lobe for crisp normal-map relief on Quest 3.
-	vec3 half_vec = normalize(LIGHT + VIEW);
-	float ndh = max(dot(NORMAL, half_vec), 0.0);
-	float ndv = max(dot(NORMAL, VIEW), 0.001);
-	float alpha_r = max(ROUGHNESS * ROUGHNESS, 0.04);
-	float spec_pow = clamp(2.0 / (alpha_r * alpha_r) - 2.0, 4.0, 128.0);
-	float spec_norm = (spec_pow + 2.0) / 8.0;
-	float fresnel_s = 0.04 + 0.96 * pow(1.0 - max(dot(VIEW, half_vec), 0.0), 5.0);
-	vec3 f0 = mix(vec3(fresnel_s), ALBEDO * max(fresnel_s, 0.65), METALLIC);
-	vec3 base_spec = f0 * pow(ndh, spec_pow) * spec_norm * lambert * 0.35;
-	float coat_lobe = pow(ndh, 52.0) * coat_sheen * (0.28 + 0.72 * pow(1.0 - ndv, 3.0)) * lambert;
-	SPECULAR_LIGHT += clamp(light_irr * (base_spec + vec3(coat_lobe * 0.45)), vec3(0.0), vec3(8.0));
-}
+// Custom void light() removed for Quest 3 Mobile Vulkan XR compatibility (prevents stereo shader compile/hang on startup).
 

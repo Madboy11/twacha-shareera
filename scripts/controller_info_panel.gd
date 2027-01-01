@@ -26,6 +26,7 @@ const CLOSE_LERP_SPEED: float = 18.0
 var is_open: bool = true
 var _is_ready: bool = false
 var _vp_dirty_frames: int = 0
+var _startup_defer_frames: int = 15
 var _anim_scale: float = 1.0
 var _anim_fade: float = 1.0
 var _is_animating_open_close: bool = false
@@ -56,10 +57,9 @@ func _ready() -> void:
 	_anim_scale = 1.0 if is_open else 0.08
 	_anim_fade = 1.0 if is_open else 0.0
 	_apply_open_visuals()
+	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	if is_open:
-		mark_dirty(5)
-	else:
-		viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		_vp_dirty_frames = 3
 
 
 func _process(delta: float) -> void:
@@ -80,10 +80,14 @@ func _process(delta: float) -> void:
 			_is_animating_open_close = false
 		_apply_open_visuals()
 
-	if _vp_dirty_frames > 0:
+	if _startup_defer_frames > 0:
+		_startup_defer_frames -= 1
+		return
+
+	if _vp_dirty_frames > 0 and is_open:
 		_vp_dirty_frames -= 1
-		if _vp_dirty_frames == 0:
-			viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		if viewport != null:
+			viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 func bind_audio_director(director: AudioDirector) -> void:
@@ -214,8 +218,8 @@ func mark_dirty(frames: int = 3) -> void:
 	if not _is_ready or (not is_open and not _is_animating_open_close):
 		return
 	_vp_dirty_frames = maxi(_vp_dirty_frames, frames)
-	if viewport != null:
-		viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	if _startup_defer_frames == 0 and viewport != null:
+		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 func _init_3d_frame() -> void:
