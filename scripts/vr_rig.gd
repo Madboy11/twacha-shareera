@@ -35,7 +35,7 @@ const PINCH_RELEASE_DIST_M: float = 0.045
 @export var show_aim_ray: bool = true
 @export var default_ray_length: float = 2.2
 @export var max_ray_length: float = 6.0
-@export_range(0.75, 1.5, 0.05) var vr_render_target_multiplier: float = 1.25
+@export_range(0.75, 1.5, 0.05) var vr_render_target_multiplier: float = 1.0
 @export_range(1.25, 1.90, 0.01) var target_eye_height: float = 1.62
 
 @export_group("Desktop Fallback")
@@ -234,8 +234,8 @@ func _activate_vr() -> void:
 	get_viewport().use_xr = true
 	_xr_interface.render_target_size_multiplier = vr_render_target_multiplier
 	if _xr_interface.is_foveation_supported():
-		_xr_interface.foveation_level = 0
-		_xr_interface.foveation_dynamic = false
+		_xr_interface.foveation_level = 2
+		_xr_interface.foveation_dynamic = true
 
 	var supported_modes: Array = _xr_interface.get_supported_environment_blend_modes()
 	if XRInterface.XR_ENV_BLEND_MODE_OPAQUE in supported_modes:
