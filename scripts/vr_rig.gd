@@ -1041,14 +1041,13 @@ func set_hand_tracking_enabled(enabled: bool) -> void:
 
 
 func _setup_optional_bare_hand_tracking() -> void:
+	var mesh_ext_on: bool = bool(ProjectSettings.get_setting("xr/openxr/extensions/meta/hand_tracking_mesh", false))
 	_bare_hand_tracking_supported = (
-		ClassDB.class_exists("OpenXRFbHandTrackingMesh")
+		mesh_ext_on
+		and ClassDB.class_exists("OpenXRFbHandTrackingMesh")
 		and ClassDB.class_exists("XRHandTracker")
 	)
 	if not _bare_hand_tracking_supported:
-		return
-	var mesh_ext_on: bool = bool(ProjectSettings.get_setting("xr/openxr/extensions/meta/hand_tracking_mesh", false))
-	if not mesh_ext_on:
 		return
 	if _left_bare_hand_mesh != null or _right_bare_hand_mesh != null:
 		return

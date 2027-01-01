@@ -70,7 +70,8 @@ func _cache_pivots_and_materials() -> void:
 			_pivots[jname] = n3
 			_rest_quats[jname] = n3.quaternion
 
-	# Duplicate cyan glow material so left/right cuff glow intensity can pulse independently.
+	# Sanitize every GLB hand material for Quest 3 Mobile Vulkan XR (disable clearcoat pipeline variant)
+	# and duplicate cyan glow materials so left/right cuff glow intensity can pulse independently.
 	var meshes: Array[Node] = find_children("*", "MeshInstance3D", true, false)
 	for mnode: Node in meshes:
 		var mi := mnode as MeshInstance3D
@@ -78,11 +79,14 @@ func _cache_pivots_and_materials() -> void:
 			continue
 		for si: int in mi.mesh.get_surface_count():
 			var mat: Material = mi.get_active_material(si)
-			if mat is StandardMaterial3D and mat.resource_name.contains("CyanGlow"):
+			if mat is StandardMaterial3D:
 				var dup := (mat as StandardMaterial3D).duplicate() as StandardMaterial3D
-				dup.emission_energy_multiplier = base_accent_energy
+				dup.clearcoat_enabled = false
+				dup.clearcoat = 0.0
+				if dup.resource_name.contains("CyanGlow"):
+					dup.emission_energy_multiplier = base_accent_energy
+					_glow_mats.append(dup)
 				mi.set_surface_override_material(si, dup)
-				_glow_mats.append(dup)
 
 
 func set_input_values(trigger_val: float, grip_val: float, thumb_touch: float = 0.0) -> void:
