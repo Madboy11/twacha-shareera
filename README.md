@@ -1,4 +1,31 @@
-# Twacha-Shareera
+<div align="center">
+
+<img src="docs/media/twacha-hero.svg" alt="Twacha-Shareera — Interactive Meta Quest 3 VR Anatomy Experience" width="100%" />
+
+[![Godot](https://img.shields.io/badge/Godot-4.7_OpenXR-22B8CF?style=for-the-badge&logo=godotengine&logoColor=white)](./project.godot)
+[![Quest 3](https://img.shields.io/badge/Platform-Meta_Quest_3_%2B_Desktop-0B1B28?style=for-the-badge)](https://github.com/Madboy11/twacha-shareera/releases)
+[![Chapters](https://img.shields.io/badge/Chapters-12_Interactive-E59F3E?style=for-the-badge)](./docs/media)
+
+</div>
+
+> **Educational Visualization Disclaimer:** *Twacha-Shareera* is an educational 3D/VR module illustrating Acharya Sushruta's seven layers of skin. It is **not** a medical device or clinical diagnostic tool. See [PRIVACY.md](./PRIVACY.md), [SECURITY.md](./SECURITY.md), and [CONTRIBUTING.md](./CONTRIBUTING.md).
+
+## Visual Gallery (Real Godot Captures)
+
+<table>
+  <tr>
+    <td><img src="docs/media/ch01-welcome.png" alt="Chapter 01 Welcome Lab" width="100%" /><br/><sub><b>Ch 01 — Persistent Anatomy Lab</b></sub></td>
+    <td><img src="docs/media/ch03-skin-layers.png" alt="Chapter 03 Seven Skin Layers" width="100%" /><br/><sub><b>Ch 03 — 7-Layer Skin Block & Sanskrit Scroll</b></sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/media/ch05-locked-kala.png" alt="Chapter 05 Locked Kala Focus" width="100%" /><br/><sub><b>Ch 05 — Locked <i>Kala</i> Layer Focus</b></sub></td>
+    <td><img src="docs/media/vr-hands-info.png" alt="VR Hands & Wrist Slate" width="100%" /><br/><sub><b>VR Hands &amp; Live Transcript Slate</b></sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/media/vr-grab-inspect.png" alt="360 Degree Side-Trigger Grab" width="100%" /><br/><sub><b>0.50 m Side-Trigger 360° Grab &amp; Inspect</b></sub></td>
+    <td><img src="docs/media/ch12-summary.png" alt="Chapter 12 Summary" width="100%" /><br/><sub><b>Ch 12 — Full 7-Layer Summary</b></sub></td>
+  </tr>
+</table>
 
 A Godot `4.7.2.stable.mono` VR anatomy exploration module built for **Meta Quest 3** (OpenXR, Mobile Vulkan renderer) with automatic desktop fallback controls. The experience teaches *Twacha Sharir* (the seven layers of skin described by Acharya Sushruta) across all **12 interactive chapters** inside an enclosed 3D anatomy lab featuring an open circular-light experiment chamber.
 
